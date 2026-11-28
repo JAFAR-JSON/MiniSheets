@@ -24,7 +24,6 @@ internal sealed class MainWindow : Window
 
         var workbook = new Workbook();
         var sheet = new Sheet("Sheet1");
-        workbook.AddSheet(sheet);
         var spreadsheetEngine = new SpreadsheetEngine(workbook);
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);
@@ -47,10 +46,6 @@ internal sealed class MainWindow : Window
             Background = new SolidColorBrush(Color.Parse("#aca3a38e")),
             Margin = new Thickness(0),
             Padding = new Thickness(0)
-        });
-        footer.Children.Add(new SheetTabs(workbook)
-        {
-            [DockPanel.DockProperty] = Dock.Top
         });
         footer.Children.Add(new Separator
         {
