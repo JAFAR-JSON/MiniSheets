@@ -13,18 +13,18 @@ class SpreadsheetProviderService
         _spreadsheetEngine = spreadsheetEngine;
     }
 
-    public string GetFormattedCellValue(int sheetIndex, CellKey cellValue)
+    public string GetFormattedCellValue(CellKey cellValue)
     {
-        return _spreadsheetEngine.GetFormattedCellText(sheetIndex, cellValue);
+        return _spreadsheetEngine.GetFormattedCellText(cellValue);
     }
 
-    public string GetRawCellValue(int sheetIndex, CellKey cellValue)
+    public string GetRawCellValue(CellKey cellValue)
     {
-        return _spreadsheetEngine.GetRawCellText(sheetIndex, cellValue);
+        return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public void SetCellValue(int sheetIndex, CellKey cellKey, string value)
+    public void SetCellValue(CellKey cellKey, string value)
     {
-        _spreadsheetEngine.SetCellText(sheetIndex, cellKey, value);
+        _spreadsheetEngine.SetCellText(cellKey, value);
     }
 }

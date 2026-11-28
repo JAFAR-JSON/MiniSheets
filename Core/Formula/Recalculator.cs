@@ -7,22 +7,23 @@ namespace MiniSheets.Core.Formula;
 public class Recalculator
 {
     private readonly Workbook  _workbook;
-    public Dictionary<Guid, DependencyGraph<CellKey>> SheetDependencies { get; } = new();
+    private DependencyGraph<CellKey> _dependencyGraph { get; set; } = new();
+    private bool _isCalculated = false;
 
     public Recalculator(Workbook workbook)
     {
         _workbook  = workbook;
     }
 
-    public List<CellKey> CalculateSheet(Guid sheetId)
+    public List<CellKey> CalculateSheet()
     {
-        if (SheetDependencies.ContainsKey(sheetId))
+        if (_isCalculated)
         {
-            throw new ArgumentException("Sheet already has a graph.");
+            throw new UnreachableException();
         }
+        _isCalculated = true;
 
-        DependencyGraph<CellKey> dependencyGraph = new();
-        Sheet sheet = _workbook.Sheets[sheetId];
+        Sheet sheet = _workbook.Sheet;
 
         foreach (var kvp in sheet.Cells)
         {
@@ -35,35 +36,32 @@ public class Recalculator
             }
 
             List<CellKey> dependencies = GetDependencies(cell.Ast);
-            dependencyGraph.Add(cellKey, dependencies);
+            _dependencyGraph.Add(cellKey, dependencies);
         }
 
-        SheetDependencies[sheet.Id] = dependencyGraph;
-
-        return dependencyGraph.Sort().Item1;
+        return _dependencyGraph.Sort().Item1;
     }
 
     // TODO: This is quite inefficient, fix later.
-    public RecalculationInfo RecalculateCell(Guid sheetId, CellKey cellKey)
+    public RecalculationInfo RecalculateCell(CellKey cellKey)
     {
-        if (!SheetDependencies.ContainsKey(sheetId))
+        if (!_isCalculated)
         {
             throw new ArgumentException("Sheet does not already exist.");
         }
 
-        Cell cell = _workbook.Sheets[sheetId].GetCell(cellKey);
+        Cell cell = _workbook.Sheet.GetCell(cellKey);
         if (cell.Ast is null)
         {
             throw new UnreachableException();
         }
 
-        DependencyGraph<CellKey> dependencyGraph = SheetDependencies[sheetId];
         List<CellKey> dependencies = GetDependencies(cell.Ast);
         // Console.WriteLine($"DEBUG: RecalculateCell({dependencies.Count})");
-        dependencyGraph.RemoveAllDependencies(cellKey);
-        dependencyGraph.Add(cellKey, dependencies);
+        _dependencyGraph.RemoveAllDependencies(cellKey);
+        _dependencyGraph.Add(cellKey, dependencies);
 
-        var sortedGraph = dependencyGraph.Sort();
+        var sortedGraph = _dependencyGraph.Sort();
         return new RecalculationInfo(sortedGraph.Item1, sortedGraph.Item2);
     }
 
