@@ -1,6 +1,3 @@
-// I'm not really sure how to rewrite to not use multiplesheets without breaking functionality,
-// so I'm commenting it out for the time being.
-/*
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -45,59 +42,50 @@ public class WorkbookSerializer
         // and identical styles are saved only once (8).
         List<MsheetStyle> styles = new() { new MsheetStyle() };
         Dictionary<MsheetStyle, int> newStyleIds = new() { [new MsheetStyle()] = 0 };
-        List<MsheetSheet> sheets = new();
+        Sheet sheet = workbook.Sheet;
+        Dictionary<string, MsheetCell> cells = new();
 
-        foreach (Guid sheetId in workbook.SheetIds)
+        IEnumerable<KeyValuePair<CellKey, Cell>> orderedCells = sheet.Cells
+            .OrderBy(pair => pair.Key.Row)
+            .ThenBy(pair => pair.Key.Column);
+
+        foreach (KeyValuePair<CellKey, Cell> pair in orderedCells)
         {
-            Sheet sheet = workbook.Sheets[sheetId];
-            Dictionary<string, MsheetCell> cells = new();
-
-            IEnumerable<KeyValuePair<CellKey, Cell>> orderedCells = sheet.Cells
-                .OrderBy(pair => pair.Key.Row)
-                .ThenBy(pair => pair.Key.Column);
-
-            foreach (KeyValuePair<CellKey, Cell> pair in orderedCells)
+            MsheetStyle style = ToMsheetStyle(workbook.Styles.GetValueOrDefault(pair.Value.StyleId) ?? new CellStyle());
+            if (!newStyleIds.TryGetValue(style, out int newStyleId))
             {
-                MsheetStyle style = ToMsheetStyle(workbook.Styles.GetValueOrDefault(pair.Value.StyleId) ?? new CellStyle());
-                if (!newStyleIds.TryGetValue(style, out int newStyleId))
-                {
-                    newStyleId = styles.Count;
-                    newStyleIds[style] = newStyleId;
-                    styles.Add(style);
-                }
-
-                // A cell with an empty raw and the default style counts as removed, so it isn't saved.
-                if (pair.Value.Raw == "" && newStyleId == 0)
-                {
-                    continue;
-                }
-
-                cells[ToAddress(pair.Key)] = new MsheetCell
-                (
-                    Raw: pair.Value.Raw,
-                    Style: newStyleId != 0 ? newStyleId : null
-                );
+                newStyleId = styles.Count;
+                newStyleIds[style] = newStyleId;
+                styles.Add(style);
             }
 
-            sheets.Add
+            // A cell with an empty raw and the default style counts as removed, so it isn't saved.
+            if (pair.Value.Raw == "" && newStyleId == 0)
+            {
+                continue;
+            }
+
+            cells[ToAddress(pair.Key)] = new MsheetCell
             (
-                new MsheetSheet
-                (
-                    Id: sheet.Id.ToString(),
-                    Name: sheet.Name,
-                    ColWidths: new Dictionary<int, int>(sheet.ColumnWidths),
-                    RowHeights: new Dictionary<int, int>(sheet.RowHeights),
-                    Cells: cells
-                )
+                Raw: pair.Value.Raw,
+                Style: newStyleId != 0 ? newStyleId : null
             );
         }
 
-        // If no sheet was made active yet, the first one is used, since the file needs a valid one.
-        Guid activeSheetId = workbook.ActiveSheetId;
-        if (!workbook.Sheets.ContainsKey(activeSheetId) && workbook.SheetCount > 0)
+        // File still needs a sheet id
+        Guid sheetId = Guid.NewGuid();
+
+        List<MsheetSheet> sheets = new()
         {
-            activeSheetId = workbook.SheetIds[0];
-        }
+            new MsheetSheet
+            (
+                Id: sheetId.ToString(),
+                Name: sheet.Name,
+                ColWidths: new Dictionary<int, int>(sheet.ColumnWidths),
+                RowHeights: new Dictionary<int, int>(sheet.RowHeights),
+                Cells: cells
+            )
+        };
 
         MsheetFile file = new MsheetFile
         (
@@ -106,7 +94,7 @@ public class WorkbookSerializer
             Id: workbook.Id.ToString(),
             CreatedAt: ToDateText(workbook.CreatedAt),
             ModifiedAt: ToDateText(workbook.ModifiedAt),
-            ActiveSheetId: activeSheetId.ToString(),
+            ActiveSheetId: sheetId.ToString(),
             Styles: styles,
             Sheets: sheets
         );
@@ -143,32 +131,28 @@ public class WorkbookSerializer
             workbook.Styles[styleId] = ToCellStyle(styles[styleId]);
         }
 
-        foreach (MsheetSheet msheetSheet in file.Sheets ?? new())
+        MsheetSheet msheetSheet = file.Sheets![0];
+        Sheet sheet = new Sheet(msheetSheet.Name ?? "");
+
+        foreach (KeyValuePair<int, int> pair in msheetSheet.ColWidths ?? new())
         {
-            Sheet sheet = new Sheet(Guid.Parse(msheetSheet.Id!), msheetSheet.Name ?? "");
-
-            foreach (KeyValuePair<int, int> pair in msheetSheet.ColWidths ?? new())
-            {
-                sheet.ColumnWidths[pair.Key] = pair.Value;
-            }
-
-            foreach (KeyValuePair<int, int> pair in msheetSheet.RowHeights ?? new())
-            {
-                sheet.RowHeights[pair.Key] = pair.Value;
-            }
-
-            foreach (KeyValuePair<string, MsheetCell> pair in msheetSheet.Cells ?? new())
-            {
-                Cell cell = new Cell();
-                cell.Raw = pair.Value.Raw!;
-                cell.StyleId = pair.Value.Style ?? 0;
-                sheet.Cells[ToCellKey(pair.Key)!.Value] = cell;
-            }
-
-            workbook.AddSheet(sheet);
+            sheet.ColumnWidths[pair.Key] = pair.Value;
         }
 
-        workbook.ActiveSheetId = Guid.Parse(file.ActiveSheetId!);
+        foreach (KeyValuePair<int, int> pair in msheetSheet.RowHeights ?? new())
+        {
+            sheet.RowHeights[pair.Key] = pair.Value;
+        }
+
+        foreach (KeyValuePair<string, MsheetCell> pair in msheetSheet.Cells ?? new())
+        {
+            Cell cell = new Cell();
+            cell.Raw = pair.Value.Raw!;
+            cell.StyleId = pair.Value.Style ?? 0;
+            sheet.Cells[ToCellKey(pair.Key)!.Value] = cell;
+        }
+
+        workbook.Sheet = sheet;
 
         return workbook;
     }
@@ -253,4 +237,3 @@ public class WorkbookSerializer
     private static DateTime ParseDateText(string text)
         => DateTime.ParseExact(text, dateFormats, CultureInfo.InvariantCulture, dateStyles);
 }
-*/
