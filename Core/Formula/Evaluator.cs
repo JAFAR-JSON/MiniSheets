@@ -29,43 +29,43 @@ public class Evaluator
     /// Evaluates every kind of AstNode, with the exception of ranges,<br/>
     /// which have to be handled manually (i.e. during function evaluation).<br/>
     /// </summary>
-    public CellValue Evaluate(Guid sheetId, AstNode expr)
+    public CellValue Evaluate(AstNode expr)
         => expr switch
         {
             AstNode.Literal e => e.Value,
-            AstNode.Unary   e => EvaluateUnary(sheetId, e),
-            AstNode.Binary  e => EvaluateBinary(sheetId, e),
+            AstNode.Unary   e => EvaluateUnary(e),
+            AstNode.Binary  e => EvaluateBinary(e),
 
             // AstNode.Primary.Function e => EvaluateFunction(e),
-            AstNode.Call e => EvaluateFunction(sheetId, e),
+            AstNode.Call e => EvaluateFunction(e),
             AstNode.Primary.Text   e => new CellValue.Text(e.Value),
             AstNode.Primary.Date   e => new CellValue.Date(e.Value),
             AstNode.Primary.Number e => EvaluateNumber(e.Value),
             AstNode.Primary.Error  e => new CellValue.Error(e.Value),
-            AstNode.Primary.Cell   e => GetCellValue(sheetId, e.Column, e.Row),
+            AstNode.Primary.Cell   e => GetCellValue(e.Column, e.Row),
             AstNode.Primary.Range  e => new CellValue.Error("#ERROR!"),
 
             _ => throw new UnreachableException(expr.ToString())
         };
     
-    private CellValue GetCellValue(Guid sheetId, int column, int row)
-        => GetCellValue(sheetId, new CellKey(column, row));
+    private CellValue GetCellValue(int column, int row)
+        => GetCellValue(new CellKey(column, row));
 
-    private CellValue GetCellValue(Guid sheetId, CellKey key)
-        => _workbook.Sheets[sheetId].GetCell(key).Value;
+    private CellValue GetCellValue(CellKey key)
+        => _workbook.Sheet.GetCell(key).Value;
 
     // TODO: Implement the rest of the function registry functions,
     // and test out the existing ones.
-    private CellValue EvaluateFunction(Guid sheetId, AstNode.Call astCall)
+    private CellValue EvaluateFunction(AstNode.Call astCall)
         => astCall.Name switch
         {
-            "SUM"     => EvaluateFunctionSum     (sheetId, astCall.Arguments),
-            "AVERAGE" => EvaluateFunctionAverage (sheetId, astCall.Arguments),
-            "MIN"     => EvaluateFunctionMin     (sheetId, astCall.Arguments),
-            "MAX"     => EvaluateFunctionMax     (sheetId, astCall.Arguments),
-            "COUNT"   => EvaluateFunctionCount   (sheetId, astCall.Arguments),
-            "ROUND"   => EvaluateFunctionRound   (sheetId, astCall.Arguments),
-            "ABS"     => EvaluateFunctionAbs     (sheetId, astCall.Arguments),
+            "SUM"     => EvaluateFunctionSum     (astCall.Arguments),
+            "AVERAGE" => EvaluateFunctionAverage (astCall.Arguments),
+            "MIN"     => EvaluateFunctionMin     (astCall.Arguments),
+            "MAX"     => EvaluateFunctionMax     (astCall.Arguments),
+            "COUNT"   => EvaluateFunctionCount   (astCall.Arguments),
+            "ROUND"   => EvaluateFunctionRound   (astCall.Arguments),
+            "ABS"     => EvaluateFunctionAbs     (astCall.Arguments),
             _ => new CellValue.Error("#NAME?"),
         };
 
@@ -117,9 +117,9 @@ public class Evaluator
         }
     }
 
-    private CellValue EvaluateUnary(Guid sheetId, AstNode.Unary astUnary)
+    private CellValue EvaluateUnary(AstNode.Unary astUnary)
     {
-        CellValue body = Evaluate(sheetId, astUnary.Body);
+        CellValue body = Evaluate(astUnary.Body);
         UnaryAstNodeOperator unaryOperator = astUnary.Op;
 
         return unaryOperator switch
@@ -217,10 +217,10 @@ public class Evaluator
             _ => body
         };
 
-    private CellValue EvaluateBinary(Guid sheetId, AstNode.Binary astBinary)
+    private CellValue EvaluateBinary(AstNode.Binary astBinary)
     {
-        CellValue left  = Evaluate(sheetId, astBinary.Left );
-        CellValue right = Evaluate(sheetId, astBinary.Right);
+        CellValue left  = Evaluate(astBinary.Left );
+        CellValue right = Evaluate(astBinary.Right);
         BinaryAstNodeOperator binaryOperator = astBinary.Op;
 
         switch (binaryOperator)
@@ -518,7 +518,7 @@ public class Evaluator
     // NOT_SPECIFICATION: Function Registry has not been implemented as a seperate module.
     // ================================================================================
 
-    private CellValue EvaluateFunctionSum(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionSum(AstNode[] arguments)
     {
         decimal total = 0;
         bool decimalWasFound = false;
@@ -527,7 +527,7 @@ public class Evaluator
         {
             if (argument is AstNode.Primary.Range r)
             {
-                var cellValues = EvaluateRange(sheetId, r);
+                var cellValues = EvaluateRange(r);
 
                 foreach (CellValue cellValue in cellValues)
                 {
@@ -541,7 +541,7 @@ public class Evaluator
                 continue;
             }
 
-            CellValue result = EvaluateArgument(sheetId, argument);
+            CellValue result = EvaluateArgument(argument);
 
             if (result is CellValue.Error)
             {
@@ -560,7 +560,7 @@ public class Evaluator
             : new CellValue.Number((double) total);
     }
 
-    private CellValue EvaluateFunctionAverage(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionAverage(AstNode[] arguments)
     {
         int valuesFound = 0;
         decimal total = 0;
@@ -570,7 +570,7 @@ public class Evaluator
         {
             if (argument is AstNode.Primary.Range r)
             {
-                var cellValues = EvaluateRange(sheetId, r);
+                var cellValues = EvaluateRange(r);
 
                 foreach (CellValue cellValue in cellValues)
                 {
@@ -588,7 +588,7 @@ public class Evaluator
                 continue;
             }
 
-            CellValue result = EvaluateArgument(sheetId, argument);
+            CellValue result = EvaluateArgument(argument);
 
             if (result is CellValue.Error)
             {
@@ -624,16 +624,16 @@ public class Evaluator
         }
     }
 
-    private CellValue EvaluateFunctionMin(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionMin(AstNode[] arguments)
         => EvaluateFunctionGetExtreme
-            (sheetId, arguments, (o) => o is Ordering.LT);
+            (arguments, (o) => o is Ordering.LT);
 
-    private CellValue EvaluateFunctionMax(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionMax(AstNode[] arguments)
         => EvaluateFunctionGetExtreme
-            (sheetId, arguments, (o) => o is Ordering.GT );
+            (arguments, (o) => o is Ordering.GT );
 
     private CellValue EvaluateFunctionGetExtreme
-        (Guid sheetId, AstNode[] arguments, Func<Ordering, bool> predicate)
+        (AstNode[] arguments, Func<Ordering, bool> predicate)
     {
         if (arguments.Length == 0) return new CellValue.Number(0);
 
@@ -643,7 +643,7 @@ public class Evaluator
         {
             if (argument is AstNode.Primary.Range r)
             {
-                var cellValues = EvaluateRange(sheetId, r);
+                var cellValues = EvaluateRange(r);
 
                 foreach (CellValue cellValue in cellValues)
                 {
@@ -663,7 +663,7 @@ public class Evaluator
                 continue;
             }
 
-            CellValue result = EvaluateArgument(sheetId, argument);
+            CellValue result = EvaluateArgument(argument);
 
             if (result is CellValue.Error)
             {
@@ -708,7 +708,7 @@ public class Evaluator
         }
     }
 
-    private CellValue EvaluateFunctionCount(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionCount(AstNode[] arguments)
     {
         if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
 
@@ -718,7 +718,7 @@ public class Evaluator
         {
             if (argument is AstNode.Primary.Range r)
             {
-                var cellValues = EvaluateRange(sheetId, r);
+                var cellValues = EvaluateRange(r);
 
                 foreach (CellValue cellValue in cellValues)
                 {
@@ -735,7 +735,7 @@ public class Evaluator
                 continue;
             }
 
-            count += EvaluateArgument(sheetId, argument) switch
+            count += EvaluateArgument(argument) switch
             {
                 CellValue.Number  => 1,
                 CellValue.Decimal => 1,
@@ -747,7 +747,7 @@ public class Evaluator
         return new CellValue.Number((double) count);
     }
 
-    private CellValue EvaluateFunctionRound(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionRound(AstNode[] arguments)
     {
         if (arguments.Length != 2) return new CellValue.Error("#ERROR!");
 
@@ -755,7 +755,7 @@ public class Evaluator
         int placesToRound = 0;
         bool isDecimalFound = false;
 
-        CellValue number = Evaluate(sheetId, arguments[0]);
+        CellValue number = Evaluate(arguments[0]);
         switch (number)
         {
             case CellValue.Number   v: numberToRound = (decimal) v.Value; break;
@@ -767,7 +767,7 @@ public class Evaluator
             default: return new CellValue.Error("#VALUE!");
         };
 
-        CellValue places = Evaluate(sheetId, arguments[0]);
+        CellValue places = Evaluate(arguments[0]);
         switch (places)
         {
             case CellValue.Number   v: placesToRound = (int)  double.Round(v.Value); break;
@@ -781,11 +781,11 @@ public class Evaluator
             : new CellValue.Number ((double) decimal.Round(numberToRound, placesToRound));
     }
 
-    private CellValue EvaluateFunctionAbs(Guid sheetId, AstNode[] arguments)
+    private CellValue EvaluateFunctionAbs(AstNode[] arguments)
     {
         if (arguments.Length != 1) return new CellValue.Error("#ERROR!");
 
-        CellValue result = Evaluate(sheetId, arguments[0]);
+        CellValue result = Evaluate(arguments[0]);
         return result switch
         {
             CellValue.Number  v => v with { Value = v.Value < 0 ? (-1) * v.Value : v.Value },
@@ -794,15 +794,15 @@ public class Evaluator
         };
     }
 
-    private CellValue EvaluateArgument(Guid sheetId, AstNode argument)
-        => AttemptConvertByArithmetic(Evaluate(sheetId, argument));
+    private CellValue EvaluateArgument(AstNode argument)
+        => AttemptConvertByArithmetic(Evaluate(argument));
 
     /// <summary>
     /// Yields the CellValue of every Cell in range.<br/>
     /// This function DOES NOT do arithmetic conversions.
     /// </summary>
     private IEnumerable<CellValue> EvaluateRange
-        (Guid sheetId, AstNode.Primary.Range range)
+        (AstNode.Primary.Range range)
     {
         CanonRange canonRange = RangeCanonizer.GetCanonRange(range);
 
@@ -810,13 +810,13 @@ public class Evaluator
         {
             for (int j = canonRange.RowStart; j < canonRange.RowStart + canonRange.RowLength; ++j)
             {
-                AstNode? node = _workbook.GetCell(sheetId, new CellKey(i, j)).Ast;
+                AstNode? node = _workbook.GetCell(new CellKey(i, j)).Ast;
                 if (node is null)
                 {
                     throw new UnreachableException("node is null");
                 }
 
-                yield return Evaluate(sheetId, node);
+                yield return Evaluate(node);
             }
         }
     }

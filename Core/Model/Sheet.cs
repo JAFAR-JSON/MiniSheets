@@ -8,7 +8,7 @@ namespace MiniSheets.Core.Model;
 // or whatever are not entirely unwelcome.
 public class Sheet
 {
-    public Guid Id { get; } = Guid.NewGuid();
+    // public Guid Id { get; } = Guid.NewGuid();
     public string Name { get; set; } = "";
 
     public Dictionary<CellKey, Cell> Cells   { get; } = new();
@@ -17,8 +17,9 @@ public class Sheet
 
     public Sheet() { }
     public Sheet(string name) { this.Name = name; }
+
     // Used when opening a file, the id has to stay the same as in the file.
-    public Sheet(Guid id, string name) { this.Id = id; this.Name = name; }
+    // public Sheet(Guid id, string name) { this.Id = id; this.Name = name; }
 
     public Cell GetCell(CellKey cellKey)
     {

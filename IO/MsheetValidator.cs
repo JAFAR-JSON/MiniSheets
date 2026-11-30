@@ -1,3 +1,4 @@
+/*
 using MiniSheets.Core.Model;
 
 namespace MiniSheets.IO;
@@ -146,3 +147,4 @@ public class MsheetValidator
     private static bool IsGuid(string? text)
         => Guid.TryParse(text, out _);
 }
+*/

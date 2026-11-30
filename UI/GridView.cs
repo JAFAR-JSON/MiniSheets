@@ -235,7 +235,7 @@ internal class GridView : Border
             BorderThickness = new Thickness(0.6),
             Child = new TextBlock
             {
-                Text = _spreadsheetProviderService.GetFormattedCellValue(0, new CellKey(rowIndex, columnIndex)),
+                Text = _spreadsheetProviderService.GetFormattedCellValue(new CellKey(rowIndex, columnIndex)),
                 FontSize = 14,
                 Foreground = new SolidColorBrush(Color.Parse("#374151")),
                 Padding = new Thickness(4, 0, 0, 0),
@@ -290,7 +290,7 @@ internal class GridView : Border
 
         var textBox = new TextBox
         {
-            Text = _spreadsheetProviderService.GetRawCellValue(0, cellKey),//(cell.Child as TextBlock)?.Text ?? "",//_spreadsheetProviderService.GetRawCellValue(0, cellKey),
+            Text = _spreadsheetProviderService.GetRawCellValue(cellKey),//(cell.Child as TextBlock)?.Text ?? "",//_spreadsheetProviderService.GetRawCellValue(0, cellKey),
             FontSize = 14,
             Foreground = new SolidColorBrush(Color.Parse("#374151")),
             BorderThickness = new Thickness(0),
@@ -530,17 +530,17 @@ internal class GridView : Border
 
         // Update the raw value of the selected cell
         var cellKey = new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell));
-        _spreadsheetProviderService.SetCellValue(0, cellKey, text);
+        _spreadsheetProviderService.SetCellValue(cellKey, text);
 
         Console.WriteLine($"DEBUG: UpdateSelectedCellContent({cellKey}, {text})");
 
         if (_selectedCell.Child is TextBlock textBlock)
         {
-            textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(0, cellKey);
+            textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
         }
         else if (_selectedCell.Child is TextBox textBox)
         {
-            textBox.Text = _spreadsheetProviderService.GetRawCellValue(0, cellKey);
+            textBox.Text = _spreadsheetProviderService.GetRawCellValue(cellKey);
         }
 
         NotifySelectedCellChanged(_selectedCell);
@@ -641,10 +641,10 @@ internal class GridView : Border
         var row = Grid.GetRow(cell);
         var column = Grid.GetColumn(cell);
 
-        var cellKey = new CellKey(row - 1, column - 1);
+        var cellKey = new CellKey(column - 1, row);
         var cellName = $"{GetColumnName(column - 1)}{row}";
 
-        var rawText = _spreadsheetProviderService.GetRawCellValue(0, cellKey);
+        var rawText = _spreadsheetProviderService.GetRawCellValue(cellKey);
 
         SelectedCellChanged?.Invoke(this, (cellName, rawText));
     }
@@ -872,12 +872,12 @@ internal class GridView : Border
         if (editingCell.Child is TextBox)
         {
             var cellKey = new CellKey(Grid.GetColumn(editingCell) - 1, Grid.GetRow(editingCell));
-            _spreadsheetProviderService.SetCellValue(0, cellKey, textBox.Text);
+            _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
 
          
 
             string formattedText =
-            _spreadsheetProviderService.GetFormattedCellValue(0, cellKey);
+            _spreadsheetProviderService.GetFormattedCellValue(cellKey);
 
             var cellContent = new TextBlock
             {
@@ -901,23 +901,6 @@ internal class GridView : Border
 
     private string GetColumnName(int index)
         => ColumnEncodingConverter.Encode(index) ?? "";
-    // {
-    //     string result = "";
-    //
-    //     if (index == -1)
-    //     {
-    //         return "";
-    //     }
-    //
-    //     while (index >= 0)
-    //     {
-    //         // Convert number into a letter
-    //         result = (char)('A' + index % 26) + result;
-    //         index = index / 26 - 1;
-    //     }
-    //
-    //     return result;
-    // }
 
     public void GoToCell(string columnName, string rowName)
     {
@@ -932,17 +915,6 @@ internal class GridView : Border
 
     private int ColumnNameToIndex(string columnName)
         => ColumnEncodingConverter.Decode(columnName) ?? 0;
-    // {
-    //     int result = 0;
-    //     foreach (char c in columnName)
-    //     {
-    //         if (char.IsLetter(c))
-    //         {
-    //             result = result * 26 + (char.ToUpper(c) - 'A' + 1);
-    //         }
-    //     }
-    //     return result;
-    // }
 
     private Style CreateTextBoxFocusStyle()
     {

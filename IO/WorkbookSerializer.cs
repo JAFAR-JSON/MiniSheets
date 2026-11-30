@@ -1,3 +1,6 @@
+// I'm not really sure how to rewrite to not use multiplesheets without breaking functionality,
+// so I'm commenting it out for the time being.
+/*
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -250,3 +253,4 @@ public class WorkbookSerializer
     private static DateTime ParseDateText(string text)
         => DateTime.ParseExact(text, dateFormats, CultureInfo.InvariantCulture, dateStyles);
 }
+*/

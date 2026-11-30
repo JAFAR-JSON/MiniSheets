@@ -29,51 +29,37 @@ public class SpreadsheetEngine
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
         // Calculate paths for all of that.
-        foreach (var kpv in _workbook.Sheets)
+        Sheet sheet = _workbook.Sheet;
+
+        // Parse workbook.
+        foreach (var cellKpv in sheet.Cells)
         {
-            Guid sheetId = kpv.Key;
-            Sheet sheet = kpv.Value;
-
-            // Parse workbook.
-            foreach (var cellKpv in sheet.Cells)
-            {
-                Cell cell = cellKpv.Value;
-                cell.Ast = _valueParser.Parse(cell);
-            }
-
-            // Evaluate every dependency in order.
-            List<CellKey> cellKeys = _recalculator.CalculateSheet(sheetId);
-            foreach (CellKey cellKey in cellKeys)
-            {
-                Cell cell  = sheet.GetCell(cellKey);
-                if (cell.Ast is null)
-                {
-                    throw new UnreachableException();
-                }
-                cell.Value = _evaluator.Evaluate(sheetId, cell.Ast);
-            }
+            Cell cell = cellKpv.Value;
+            cell.Ast = _valueParser.Parse(cell);
         }
-    }
 
-    /// <exception cref="ArgumentOutOfRange">
-    /// When accessing a non-existant sheet.
-    /// </exception>
-    public List<CellKey> SetCellText(int sheetIndex, CellKey cellKey, string text)
-    {
-        Guid sheetId = _workbook.SheetIds[sheetIndex];
-
-        return SetCellText(sheetId, cellKey, text);
+        // Evaluate every dependency in order.
+        List<CellKey> cellKeys = _recalculator.CalculateSheet();
+        foreach (CellKey cellKey in cellKeys)
+        {
+            Cell cell  = sheet.GetCell(cellKey);
+            if (cell.Ast is null)
+            {
+                throw new UnreachableException();
+            }
+            cell.Value = _evaluator.Evaluate(cell.Ast);
+        }
     }
 
     /// <summary>
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
     /// Currently, it returns EVERY cell.
     /// </summary>
-    public List<CellKey> SetCellText(Guid sheetId, CellKey cellKey, string text)
+    public List<CellKey> SetCellText(CellKey cellKey, string text)
     {
         Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
         Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
-        Sheet sheet = _workbook.Sheets[sheetId];
+        Sheet sheet = _workbook.Sheet;
         Cell  cell  = sheet.GetCell(cellKey);
 
         cell.Raw = text;
@@ -81,7 +67,7 @@ public class SpreadsheetEngine
         // Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
 
         // Evaluate every dependency in order.
-        RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(sheetId, cellKey);
+        RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
         Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
@@ -108,38 +94,24 @@ public class SpreadsheetEngine
                 // throw new UnreachableException();
             }
             Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
-            recalculatedCell.Value = _evaluator.Evaluate(sheetId, recalculatedCell.Ast);
+            recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
             Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
         return cellKeys;
     }
 
-    public string GetFormattedCellText(int sheetIndex, CellKey cellKey)
+    public string GetFormattedCellText(CellKey cellKey)
     {
-        Guid sheetId = _workbook.SheetIds[sheetIndex];
-
-        return GetFormattedCellText(sheetId, cellKey);
-    }
-
-    public string GetFormattedCellText(Guid sheetId, CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheets[sheetId];
+        Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
         return _valueFormatter.Format(cell);
     }
 
-    public string GetRawCellText(int sheetIndex, CellKey cellKey)
+    public string GetRawCellText(CellKey cellKey)
     {
-        Guid sheetId = _workbook.SheetIds[sheetIndex];
-
-        return GetRawCellText(sheetId, cellKey);
-    }
-
-    public string GetRawCellText(Guid sheetId, CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheets[sheetId];
+        Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
         return cell.Raw;
