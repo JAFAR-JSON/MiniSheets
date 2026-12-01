@@ -94,28 +94,37 @@ public class ImportCSVScreen : Window
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        var delimiter = _csvReader?.GetDelimiter() ?? ";";
+        var delimiterDisplay = delimiter switch
+        {
+            "," => "Comma",
+            ";" => "Semicolon",
+            "\t" => "Tab",
+            _ => "Unknown"
+        };
+
         var label = new TextBlock
         {
-            Text = "Delimiter",
+            Text = $"Delimiter: {delimiterDisplay}",
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        delimiterComboBox = new ComboBox
-        {
-            Width = 140,
-            Height = 24,
-            FontSize = 12,
-            Margin = new Thickness(0, 0, 0, 0),
-            ItemsSource = new[]
-            {
-                "Auto (semicolon)",
-                "Comma",
-                "Semicolon",
-                "Tab"
-            },
-            SelectedIndex = 0
-        };
+        // delimiterComboBox = new ComboBox
+        // {
+        //     Width = 140,
+        //     Height = 24,
+        //     FontSize = 12,
+        //     Margin = new Thickness(0, 0, 0, 0),
+        //     ItemsSource = new[]
+        //     {
+        //         "Auto (semicolon)",
+        //         "Comma",
+        //         "Semicolon",
+        //         "Tab"
+        //     },
+        //     SelectedIndex = 0
+        // };
 
         hasHeadersCheckBox = new CheckBox
         {
@@ -131,7 +140,7 @@ public class ImportCSVScreen : Window
         };
 
         panel.Children.Add(label);
-        panel.Children.Add(delimiterComboBox);
+        // panel.Children.Add(delimiterComboBox);
         panel.Children.Add(hasHeadersCheckBox);
 
         return panel;

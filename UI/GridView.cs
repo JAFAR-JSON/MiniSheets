@@ -933,7 +933,7 @@ internal class GridView : Border
         var textBox = _activeTextBox;
         var editingCell = _editingCell;
 
-        if (editingCell.Child is TextBox)
+        if (editingCell.Child is TextBox && textBox.Text != null)
         {
             var cellKey = GetCellKey(editingCell);
             _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);

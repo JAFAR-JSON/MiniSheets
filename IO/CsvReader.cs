@@ -123,6 +123,11 @@ public class CsvReader
         return FileName;
     }
 
+    public string GetDelimiter()
+    {
+        return Delimiter;
+    }
+
     public int GetRowCount()
     {
         return Results.Count;
