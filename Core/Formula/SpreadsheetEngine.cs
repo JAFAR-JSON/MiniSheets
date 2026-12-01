@@ -57,35 +57,35 @@ public class SpreadsheetEngine
     /// </summary>
     public List<CellKey> SetCellText(CellKey cellKey, string text)
     {
-        Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
-        Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
+        //Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
+        //Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
         Sheet sheet = _workbook.Sheet;
-        Cell  cell  = sheet.GetCell(cellKey);
+        Cell cell = sheet.GetCell(cellKey);
 
         cell.Raw = text;
         cell.Ast = _valueParser.Parse(cell);
-        // Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
+        Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
 
         // Evaluate every dependency in order.
         RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
-        Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
+        //Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
         foreach (var c in recalculationInfo.Circular)
         {
             cell.Value = new CellValue.Error("#CIRC!");
-            Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
+            //Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
         }
 
-        Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
+        //Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
         foreach (var c in cellKeys)
         {
-            Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
+            //Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
         }
 
         foreach (CellKey recalculatedCellKey in cellKeys)
         {
-            Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
+            //Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
@@ -93,12 +93,28 @@ public class SpreadsheetEngine
                 recalculatedCell.Ast = _valueParser.Parse(cell);
                 // throw new UnreachableException();
             }
-            Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
+            //Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
+            //Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
         return cellKeys;
+    }
+
+    public void SetRawCellText(CellKey cellKey, string text)
+    {
+        Sheet sheet = _workbook.Sheet;
+        Cell cell = sheet.GetCell(cellKey);
+
+        cell.Raw = text;
+    }
+    
+    public CellValue GetCellValue(CellKey cellKey)
+    {
+        Sheet sheet = _workbook.Sheet;
+        Cell cell = sheet.GetCell(cellKey);
+
+        return cell.Value;
     }
 
     public string GetFormattedCellText(CellKey cellKey)

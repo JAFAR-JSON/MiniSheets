@@ -102,7 +102,7 @@ internal class GridView : Border
     // Add a cell to the grid if it is not already visible
     private void AddVisibleCell(int row, int column)
     {
-        var key = new CellKey(row, column);
+        var key = new CellKey(column - 1, row + 1);
 
         if (_visibleCells.ContainsKey(key))
             return;
@@ -167,7 +167,7 @@ internal class GridView : Border
             FinishEditing();
 
         foreach (var key in _visibleCells.Keys
-                     .Where(key => key.Column > columnCount)
+                     .Where(key => key.Column >= columnCount)
                      .ToList())
         {
             RemoveVisibleCell(key);
@@ -189,7 +189,7 @@ internal class GridView : Border
             FinishEditing();
 
         foreach (var key in _visibleCells.Keys
-                     .Where(key => key.Row >= rowCount)
+                     .Where(key => key.Row > rowCount)
                      .ToList())
         {
             RemoveVisibleCell(key);
@@ -235,7 +235,8 @@ internal class GridView : Border
             BorderThickness = new Thickness(0.6),
             Child = new TextBlock
             {
-                Text = _spreadsheetProviderService.GetFormattedCellValue(new CellKey(rowIndex, columnIndex)),
+                Text = _spreadsheetProviderService.GetFormattedCellValue(
+                    new CellKey(columnIndex - 1, rowIndex + 1)),
                 FontSize = 14,
                 Foreground = new SolidColorBrush(Color.Parse("#374151")),
                 Padding = new Thickness(4, 0, 0, 0),
@@ -286,11 +287,11 @@ internal class GridView : Border
         if (_activeTextBox != null)
             return;
 
-        var cellKey = new CellKey(rowIndex, columnIndex);
+        var cellKey = GetCellKey(cell);
 
         var textBox = new TextBox
         {
-            Text = _spreadsheetProviderService.GetRawCellValue(cellKey),//(cell.Child as TextBlock)?.Text ?? "",//_spreadsheetProviderService.GetRawCellValue(0, cellKey),
+            Text = _spreadsheetProviderService.GetRawCellValue(cellKey),
             FontSize = 14,
             Foreground = new SolidColorBrush(Color.Parse("#374151")),
             BorderThickness = new Thickness(0),
@@ -306,12 +307,16 @@ internal class GridView : Border
         StatusTextChanged?.Invoke(this, "Enter");
         textBox.CaretIndex = textBox.Text?.Length ?? 0;
         textBox.LostFocus += (_, _) => FinishEditing();
-        textBox.TextChanged += (_, _) => NotifySelectedCellChanged(cell);
+        textBox.TextChanged += (_, _) =>
+        {
+            _spreadsheetProviderService.SetRawCellValue(cellKey, textBox.Text ?? string.Empty);
+            NotifySelectedCellChanged(cell);
+        };
         textBox.AddHandler(KeyDownEvent, (_, keyEvent) =>
         {
-            if (IsNavigationKey(keyEvent.Key))
+            if (keyEvent.Key != Key.Left && keyEvent.Key != Key.Right && IsNavigationKey(keyEvent.Key))
             {
-                keyEvent.Handled = HandleNavigationKey(rowIndex, columnIndex, keyEvent);
+                HandleNavigationKey(rowIndex, columnIndex, keyEvent);
             }
             else if (keyEvent.Key == Key.Escape)
             {
@@ -396,7 +401,7 @@ internal class GridView : Border
                 (row < firstRow || row >= lastRow || column < firstColumn || column > lastColumn) &&
                 cell != _selectedCell && cell != _editingCell)
             {
-                RemoveVisibleCell(new CellKey(row, column));
+                RemoveVisibleCell(new CellKey(column - 1, row + 1));
             }
             // Remove offscreen row headers
             else if (row >= 0 && column == 0 &&
@@ -522,17 +527,15 @@ internal class GridView : Border
             }
         }
     }
-    
+
     public void UpdateSelectedCellContent(string text)
     {
         if (_selectedCell == null)
             return;
 
         // Update the raw value of the selected cell
-        var cellKey = new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell));
+        var cellKey = GetCellKey(_selectedCell);
         _spreadsheetProviderService.SetCellValue(cellKey, text);
-
-        Console.WriteLine($"DEBUG: UpdateSelectedCellContent({cellKey}, {text})");
 
         if (_selectedCell.Child is TextBlock textBlock)
         {
@@ -544,6 +547,21 @@ internal class GridView : Border
         }
 
         NotifySelectedCellChanged(_selectedCell);
+    }
+
+    public void UpdateRawCellContent(string text)
+    {
+        if (_selectedCell == null)
+            return;
+
+        // Update the raw value of the selected cell
+        var cellKey = GetCellKey(_selectedCell);
+        _spreadsheetProviderService.SetRawCellValue(cellKey, text);
+
+        if (_selectedCell.Child is TextBlock textBlock)
+        {
+            textBlock.Text = _spreadsheetProviderService.GetRawCellValue(cellKey);
+        }
     }
 
     private static bool IsNavigationKey(Key key)
@@ -582,6 +600,14 @@ internal class GridView : Border
         return (cell.Child as TextBlock)?.Text
                ?? (cell.Child as TextBox)?.Text
                ?? string.Empty;
+    }
+
+    private static CellKey GetCellKey(Border cell)
+    {
+        return new CellKey(
+            Grid.GetColumn(cell) - 1,
+            Grid.GetRow(cell)
+        );
     }
 
     private bool HandleNavigationKey(int currentRow, int currentColumn, KeyEventArgs keyEvent)
@@ -636,12 +662,12 @@ internal class GridView : Border
         StatusTextChanged?.Invoke(this, "Ready");
     }
 
-   private void NotifySelectedCellChanged(Border cell)
+    private void NotifySelectedCellChanged(Border cell)
     {
         var row = Grid.GetRow(cell);
         var column = Grid.GetColumn(cell);
 
-        var cellKey = new CellKey(column - 1, row);
+        var cellKey = GetCellKey(cell);
         var cellName = $"{GetColumnName(column - 1)}{row}";
 
         var rawText = _spreadsheetProviderService.GetRawCellValue(cellKey);
@@ -871,19 +897,27 @@ internal class GridView : Border
 
         if (editingCell.Child is TextBox)
         {
-            var cellKey = new CellKey(Grid.GetColumn(editingCell) - 1, Grid.GetRow(editingCell));
+            var cellKey = GetCellKey(editingCell);
             _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
 
-         
+
 
             string formattedText =
             _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+
+            CellValue cellValue = _spreadsheetProviderService.GetCellValue(cellKey);
+            
+            string foregroundColor = "#374151";
+            if (cellValue is CellValue.Error)
+            {
+                foregroundColor = "#B00020"; 
+            }
 
             var cellContent = new TextBlock
             {
                 Text = formattedText,
                 FontSize = 14,
-                Foreground = new SolidColorBrush(Color.Parse("#374151")),
+                Foreground = new SolidColorBrush(Color.Parse(foregroundColor)),
                 TextAlignment = TextAlignment.Left,
                 Padding = new Thickness(4, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,

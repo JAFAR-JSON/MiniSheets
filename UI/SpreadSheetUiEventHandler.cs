@@ -44,7 +44,7 @@ internal class SpreadSheetUiEventHandler
 
     private void UpdateSelectedCellContent(object? sender, string text)
     {
-        _gridView.UpdateSelectedCellContent(text);
+        _gridView.UpdateRawCellContent(text);
     }
 
     private void UpdateFormulaBar(object? sender, (string cellName, string text) e)
@@ -57,8 +57,9 @@ internal class SpreadSheetUiEventHandler
         _gridView.ApplyBorderToSelectedCell();
     }
 
-    private void MoveDownToNextCell(object? sender, EventArgs e)
+    private void MoveDownToNextCell(object? sender, string text)
     {
+        _gridView.UpdateSelectedCellContent(text);
         _gridView.MoveDownToNextCell();
     }
 

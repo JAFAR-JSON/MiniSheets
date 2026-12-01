@@ -17,7 +17,7 @@ public class FormulaBar : Border
     private bool _updatingFromSelection;
 
     public event EventHandler<string>? ChangeGridCellContent;
-    public event EventHandler? EnterPressed;
+    public event EventHandler<string>? EnterPressed;
     public event EventHandler<(string firstChar, string restOfCellName)>? GoToCell;
     public event EventHandler<string>? StatusTextChanged;
 
@@ -61,8 +61,11 @@ public class FormulaBar : Border
         _formulaTextBox.TextChanged += (_, _) =>
         {
             if (_updatingFromSelection)
+            {
+                _updatingFromSelection = false;
                 return;
-
+            }
+            // Change this to enter edit mode and show the same values
             if (_formulaTextBox is TextBox formulaTextBox)
             {
                 var text = formulaTextBox.Text ?? string.Empty;
@@ -75,7 +78,8 @@ public class FormulaBar : Border
         {
             if (e.Key == Key.Enter)
             {
-                EnterPressed?.Invoke(this, EventArgs.Empty);
+                var text = _formulaTextBox.Text ?? string.Empty;
+                EnterPressed?.Invoke(this, text);
                 e.Handled = true;
             }
         }, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -120,17 +124,13 @@ public class FormulaBar : Border
     public void SetSelectedCell(string cellName, string text)
     {
         _updatingFromSelection = true;
-        try
-        {
-            if (_nameBox.Text != cellName)
-                _nameBox.Text = cellName;
 
-            if (_formulaTextBox.Text != text)
-                _formulaTextBox.Text = text;
-        }
-        finally
+        if (_nameBox.Text != cellName)
+            _nameBox.Text = cellName;
+
+        if (_formulaTextBox.Text != text)
         {
-            _updatingFromSelection = false;
+            _formulaTextBox.Text = text;
         }
     }
 

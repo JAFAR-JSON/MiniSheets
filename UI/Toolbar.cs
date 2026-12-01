@@ -36,6 +36,16 @@ internal sealed class ToolBar : Border
                     Margin = new Thickness(0),
                     Padding = new Thickness(2, 4)
                 },
+                CreateToolButton("Undo"),
+                CreateToolButton("Redo"),
+                new Separator
+                {
+                    Height = 30,
+                    Width = 1,
+                    Background = new SolidColorBrush(Color.Parse("#aca3a370")),
+                    Margin = new Thickness(0),
+                    Padding = new Thickness(2, 4)
+                },
                 CreateToolButton("Cut"),
                 CreateToolButton("Copy"),
                 CreateToolButton("Paste"),
