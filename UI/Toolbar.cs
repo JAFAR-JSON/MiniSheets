@@ -7,7 +7,7 @@ using Avalonia.Styling;
 
 namespace MiniSheets.UI;
 
-internal sealed class ToolBar : Border
+public sealed class ToolBar : Border
 {
     public event EventHandler? CopyButtonClicked;
     public event EventHandler? PasteButtonClicked;

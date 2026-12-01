@@ -7,7 +7,7 @@ using MiniSheets.UI.Models;
 
 namespace MiniSheets.UI;
 
-internal sealed class MenuBar : Border
+public sealed class MenuBar : Border
 {
     public event EventHandler? BordersClicked;
 

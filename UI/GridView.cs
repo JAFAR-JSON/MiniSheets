@@ -14,7 +14,7 @@ using MiniSheets.Shared;
 
 namespace MiniSheets.UI;
 
-internal class GridView : Border
+public class GridView : Border
 {
     private readonly Grid _grid;
 

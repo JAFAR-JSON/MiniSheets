@@ -4,7 +4,7 @@ using MiniSheets.Core.Model;
 namespace MiniSheets.State;
 
 // Class that connects the GUI with the SpeadsheetEngine logic
-class SpreadsheetProviderService
+public class SpreadsheetProviderService
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
 
