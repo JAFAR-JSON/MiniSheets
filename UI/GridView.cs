@@ -316,7 +316,7 @@ internal class GridView : Border
         {
             if (keyEvent.Key != Key.Left && keyEvent.Key != Key.Right && IsNavigationKey(keyEvent.Key))
             {
-                HandleNavigationKey(rowIndex, columnIndex, keyEvent);
+                keyEvent.Handled = HandleNavigationKey(rowIndex, columnIndex, keyEvent);
             }
             else if (keyEvent.Key == Key.Escape)
             {
@@ -834,6 +834,44 @@ internal class GridView : Border
         finally
         {
             _isUpdatingScroll = false;
+        }
+    }
+
+    public void ImportCsvValues(List<List<string>> csvValues, bool isFirstRowHeader)
+    {
+        if (csvValues.Count == 0)
+            return;
+
+        var columnCount = csvValues.Max(row => row.Count);
+        if (csvValues.Count > MaxRows || columnCount > MaxColumns)
+        {
+            return;
+        }
+
+        EnsureRenderedThrough(csvValues.Count - 1, columnCount);
+
+        for (int row = 0; row < csvValues.Count; row++)
+        {
+            for (int column = 0; column < csvValues[row].Count; column++)
+            {
+                var cellKey = new CellKey(column, row + 1);
+                _spreadsheetProviderService.SetCellValue(cellKey, csvValues[row][column]);
+
+                if (_visibleCells.TryGetValue(cellKey, out var cell) &&
+                    cell.Child is TextBlock textBlock)
+                {
+                    textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+
+                    // For now make header row bold if the first row is a headers
+                    if (isFirstRowHeader && row == 0)
+                    {
+                        textBlock.FontWeight = FontWeight.Bold;
+                    }
+                }
+
+                if (_selectedCell != null && GetCellKey(_selectedCell).Equals(cellKey))
+                    NotifySelectedCellChanged(_selectedCell);
+            }
         }
     }
 

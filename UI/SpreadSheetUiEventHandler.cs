@@ -1,4 +1,7 @@
 using MiniSheets.UI;
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using MiniSheets.IO;
 
 namespace MiniSheets.State;
 
@@ -94,9 +97,16 @@ internal class SpreadSheetUiEventHandler
         exportCSVScreen.Show();
     }
 
-    private void ImportCsvClicked(object? sender, EventArgs e)
+    private async void ImportCsvClicked(object? sender, EventArgs e)
     {
-        var importCSVScreen = new ImportCSVScreen();
+        var csvReader = new CsvReader();
+        var filePath = await csvReader.PickCsvFile();
+        if (filePath == null)
+            return;
+
+        csvReader.ReadCsv(filePath);
+
+        var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
     }
 }

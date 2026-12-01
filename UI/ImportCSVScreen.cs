@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MiniSheets.IO;
+using MiniSheets.UI;
 
 public class ImportCSVScreen : Window
 {
@@ -9,9 +11,13 @@ public class ImportCSVScreen : Window
     private CheckBox? hasHeadersCheckBox;
 
     private const double PreviewCellHeight = 25;
+    private readonly CsvReader? _csvReader;
+    private readonly GridView _gridView;
 
-    public ImportCSVScreen()
+    internal ImportCSVScreen(CsvReader? csvReader, GridView gridView)
     {
+        _csvReader = csvReader;
+        _gridView = gridView;
         Title = "Import CSV";
         Width = 560;
         Height = 430;
@@ -46,10 +52,14 @@ public class ImportCSVScreen : Window
         // Preview grid
         var previewGrid = CreatePreviewGrid();
 
+        var fileName = _csvReader?.GetFileName();
+        var rowCount = _csvReader?.GetRowCount();
+        var columnCount = _csvReader?.GetColumnCount();
+
         // Information about the imported sheet
         var secondInfoTextBlock = new TextBlock
         {
-            Text = "Will create sheet \"prices\" with 250 rows and 3 columns.",
+            Text = $"Will create sheet \"{fileName}\" with {rowCount} rows and {columnCount} columns.",
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12),
@@ -111,7 +121,7 @@ public class ImportCSVScreen : Window
         {
             Content = new TextBlock
             {
-                Text = "First row contains headers",
+                Text = "First row is header",
                 Margin = new Thickness(5, 0, 0, 0),
                 FontSize = 11
             },
@@ -158,6 +168,10 @@ public class ImportCSVScreen : Window
             {
                 // First column contains row numbers.
                 string text = column == 0 ? row.ToString() : "";
+                if (_csvReader != null && text == "")
+                {
+                    text = _csvReader.GetCsvCellValue(row - 1, column - 1);
+                }
 
                 // If last row, show multiple dots, the rest cells are empty
                 if (row == 10 && column == 0)
@@ -244,9 +258,13 @@ public class ImportCSVScreen : Window
                 _ => ';'
             };
 
-            bool firstRowContainsHeaders = hasHeadersCheckBox?.IsChecked == true;
-            // TODO: make this functional
-            Close();
+            bool isFirstRowHeader = hasHeadersCheckBox?.IsChecked ?? false;
+
+            if (_csvReader != null)
+            {
+                _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
+                Close();
+            }
         };
 
         panel.Children.Add(cancelButton);
