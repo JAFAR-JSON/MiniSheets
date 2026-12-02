@@ -79,7 +79,13 @@ public class GridView : Border
         Child = _scrollViewer;
 
         _scrollViewer.ScrollChanged += (_, _) => OnScrollChanged();
-        AttachedToVisualTree += (_, _) => VirtualizeVisibleCells();
+        AttachedToVisualTree += (_, _) =>
+        {
+            VirtualizeVisibleCells();
+            Dispatcher.UIThread.Post(
+                () => _selectedCell?.Focus(),
+                DispatcherPriority.Input);
+        };
 
         Initialize();
     }
@@ -93,7 +99,6 @@ public class GridView : Border
         if (firstCell != null)
         {
             CellClicked(firstCell);
-            firstCell.Focus();
         }
     }
 
