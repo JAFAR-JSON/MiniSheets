@@ -1,3 +1,7 @@
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using MiniSheets.Core.Model;
+using MiniSheets.IO;
 using MiniSheets.UI;
 
 namespace MiniSheets.State;
@@ -10,9 +14,13 @@ internal class SpreadSheetUiEventHandler
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
+    private readonly Workbook _workbook;
+    private readonly FileService _fileService = new();
+    private string? _filePath;
 
-    internal SpreadSheetUiEventHandler(GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    internal SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
+        _workbook = workbook;
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
@@ -34,6 +42,8 @@ internal class SpreadSheetUiEventHandler
         _menuBar.CutButtonClicked += CutSelectedCellContent;
         _menuBar.ExportCsvClicked += ExportCsvClicked;
         _menuBar.ImportCsvClicked += ImportCsvClicked;
+        _menuBar.SaveClicked += SaveClicked;
+        _menuBar.SaveAsClicked += SaveAsClicked;
 
        
 
@@ -97,5 +107,59 @@ internal class SpreadSheetUiEventHandler
     {
         var importCSVScreen = new ImportCSVScreen();
         importCSVScreen.Show();
+    }
+
+    private void SaveClicked(object? sender, EventArgs e)
+    {
+        if (_filePath == null)
+        {
+            SaveAsClicked(sender, e);
+            return;
+        }
+
+        SaveToFile();
+    }
+
+    private async void SaveAsClicked(object? sender, EventArgs e)
+    {
+        var path = await PickSaveFile();
+        if (path == null)
+            return;
+
+        _filePath = path;
+        SaveToFile();
+    }
+
+    private void SaveToFile()
+    {
+        try
+        {
+            _fileService.Save(_workbook, _filePath!);
+            _statusBar.SetStatusText("Saved");
+        }
+        catch (Exception)
+        {
+            _statusBar.SetStatusText("Could not save the file");
+        }
+    }
+
+    private async Task<string?> PickSaveFile()
+    {
+        var topLevel = TopLevel.GetTopLevel(_gridView);
+        if (topLevel == null)
+            return null;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save as",
+            DefaultExtension = "msheet",
+            SuggestedFileName = "Untitled",
+            FileTypeChoices = new[]
+            {
+                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
+            }
+        });
+
+        return file?.TryGetLocalPath();
     }
 }
