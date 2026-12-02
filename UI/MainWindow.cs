@@ -23,7 +23,7 @@ internal sealed class MainWindow : Window
         var statusBar = new StatusBar();
 
         var workbook = new Workbook();
-        var sheet = new Sheet("Sheet1");
+        var sheet = workbook.Sheet;
         var spreadsheetEngine = new SpreadsheetEngine(workbook);
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);

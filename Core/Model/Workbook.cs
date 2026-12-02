@@ -3,7 +3,7 @@ namespace MiniSheets.Core.Model;
 public class Workbook
 {
     public Guid Id { get; } = Guid.NewGuid();
-    public Sheet Sheet = new();
+    public Sheet Sheet = new("Sheet1");
     public DateTime CreatedAt  { get; set; } = DateTime.UtcNow;
     public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;
     public Dictionary<int, CellStyle> Styles { get; } = new();
