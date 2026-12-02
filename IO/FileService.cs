@@ -8,6 +8,7 @@ public class FileService
 
     public void Save(Workbook workbook, string path)
     {
+        workbook.ModifiedAt = DateTime.UtcNow;
         File.WriteAllText(path, _serializer.Serialize(workbook));
     }
 
