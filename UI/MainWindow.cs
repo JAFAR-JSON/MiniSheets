@@ -13,7 +13,7 @@ internal sealed class MainWindow : Window
 {
     public MainWindow()
     {
-        Title = "MiniSheets";
+        Title = "MiniSheets - Untitled";
         Width = 960;
         Height = 600;
 

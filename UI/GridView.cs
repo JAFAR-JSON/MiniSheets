@@ -50,6 +50,7 @@ internal class GridView : Border
 
     public event EventHandler<(string cellName, string text)>? SelectedCellChanged;
     public event EventHandler<string>? StatusTextChanged;
+    public event EventHandler? CellContentChanged;
 
     public GridView(Sheet sheet, SpreadsheetProviderService spreadsheetProviderService)
     {
@@ -530,7 +531,10 @@ internal class GridView : Border
 
         // Update the raw value of the selected cell
         var cellKey = new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell));
+        var oldText = _spreadsheetProviderService.GetRawCellValue(cellKey);
         _spreadsheetProviderService.SetCellValue(cellKey, text);
+        if (oldText != text)
+            CellContentChanged?.Invoke(this, EventArgs.Empty);
 
         Console.WriteLine($"DEBUG: UpdateSelectedCellContent({cellKey}, {text})");
 
@@ -900,7 +904,10 @@ internal class GridView : Border
         if (editingCell.Child is TextBox)
         {
             var cellKey = new CellKey(Grid.GetColumn(editingCell) - 1, Grid.GetRow(editingCell));
+            var oldText = _spreadsheetProviderService.GetRawCellValue(cellKey);
             _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
+            if (oldText != textBox.Text)
+                CellContentChanged?.Invoke(this, EventArgs.Empty);
 
          
 
