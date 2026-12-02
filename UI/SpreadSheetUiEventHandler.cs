@@ -42,6 +42,7 @@ internal class SpreadSheetUiEventHandler
         _menuBar.CutButtonClicked += CutSelectedCellContent;
         _menuBar.ExportCsvClicked += ExportCsvClicked;
         _menuBar.ImportCsvClicked += ImportCsvClicked;
+        _menuBar.NewClicked += NewClicked;
         _menuBar.OpenClicked += OpenClicked;
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
@@ -108,6 +109,12 @@ internal class SpreadSheetUiEventHandler
     {
         var importCSVScreen = new ImportCSVScreen();
         importCSVScreen.Show();
+    }
+
+    private void NewClicked(object? sender, EventArgs e)
+    {
+        _gridView.LoadSheet(new Sheet("Sheet1"));
+        _filePath = null;
     }
 
     private async void OpenClicked(object? sender, EventArgs e)
