@@ -38,7 +38,6 @@ public class GridView : Border
     private bool _isUpdatingScroll;
     private double _lastOffsetX;
     private double _lastOffsetY;
-
     private const int BatchSize = 20;
 
     private Border? _selectedCell;
@@ -82,8 +81,20 @@ public class GridView : Border
         _scrollViewer.ScrollChanged += (_, _) => OnScrollChanged();
         AttachedToVisualTree += (_, _) => VirtualizeVisibleCells();
 
+        Initialize();
+    }
+
+    private void Initialize()
+    {
         CreateHeaders();
         CreateInitialRows();
+
+        var firstCell = GetCell(0, 1);
+        if (firstCell != null)
+        {
+            CellClicked(firstCell);
+            firstCell.Focus();
+        }
     }
 
     private static RowDefinitions CreateInitialRowDefinitions()
@@ -279,6 +290,7 @@ public class GridView : Border
 
         Grid.SetRow(cell, rowIndex + 1);
         Grid.SetColumn(cell, columnIndex);
+
         return cell;
     }
 
@@ -534,12 +546,20 @@ public class GridView : Border
             return;
 
         // Update the raw value of the selected cell
-        var cellKey = GetCellKey(_selectedCell);
+        CellKey cellKey = GetCellKey(_selectedCell);
         _spreadsheetProviderService.SetCellValue(cellKey, text);
 
         if (_selectedCell.Child is TextBlock textBlock)
         {
             textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+
+            CellValue cellValue = _spreadsheetProviderService.GetCellValue(cellKey);
+            
+            if (cellValue is CellValue.Error)
+            {
+                string foregroundColor = "#B00020";
+                textBlock.Foreground = new SolidColorBrush(Color.Parse(foregroundColor));
+            }
         }
         else if (_selectedCell.Child is TextBox textBox)
         {
@@ -637,6 +657,12 @@ public class GridView : Border
         if (_activeTextBox != null && _editingCell != cellBorder)
         {
             FinishEditing();
+        }
+
+        if (_selectedCell != null && _selectedCell != cellBorder)
+        {
+            var selectedCellKey = GetCellKey(_selectedCell);
+            UpdateSelectedCellContent(_spreadsheetProviderService.GetRawCellValue(selectedCellKey));
         }
 
         // Deselect previous cell

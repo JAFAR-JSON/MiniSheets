@@ -105,6 +105,7 @@ public class FormulaBar : Border
     {
         return new TextBox
         {
+            Text = "A1",
             Height = 20,
             Background = Brushes.White,
             BorderBrush = new SolidColorBrush(Color.Parse("#b8bec8")),
@@ -123,14 +124,14 @@ public class FormulaBar : Border
 
     public void SetSelectedCell(string cellName, string text)
     {
-        _updatingFromSelection = true;
-
         if (_nameBox.Text != cellName)
             _nameBox.Text = cellName;
 
         if (_formulaTextBox.Text != text)
         {
+            _updatingFromSelection = true;
             _formulaTextBox.Text = text;
+
         }
     }
 

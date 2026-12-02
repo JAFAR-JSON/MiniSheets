@@ -14,7 +14,7 @@ public class ImportCSVScreen : Window
     private readonly CsvReader? _csvReader;
     private readonly GridView _gridView;
 
-    internal ImportCSVScreen(CsvReader? csvReader, GridView gridView)
+    public ImportCSVScreen(CsvReader? csvReader, GridView gridView)
     {
         _csvReader = csvReader;
         _gridView = gridView;

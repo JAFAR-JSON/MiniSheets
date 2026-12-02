@@ -6,7 +6,7 @@ using MiniSheets.IO;
 namespace MiniSheets.State;
 
 // Class to handle ui events like clicking cells, changing content, chaging formula content, applying borders
-internal class SpreadSheetUiEventHandler
+public class SpreadSheetUiEventHandler
 {
     private readonly GridView _gridView;
     private readonly FormulaBar _formulaBar;
@@ -14,7 +14,7 @@ internal class SpreadSheetUiEventHandler
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
 
-    internal SpreadSheetUiEventHandler(GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    public SpreadSheetUiEventHandler(GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;

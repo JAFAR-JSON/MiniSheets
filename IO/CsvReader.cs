@@ -135,6 +135,9 @@ public class CsvReader
 
     public int GetColumnCount()
     {
+        if (Results.Count == 0)
+            return 0;
+            
         return Results.Max(row => row.Count);
         // return Results
         //     .SelectMany(row => row.Select((cell, index) => new { cell, index }))
