@@ -18,6 +18,7 @@ internal sealed class MenuBar : Border
     public event EventHandler? ExportCsvClicked;
     public event EventHandler? ImportCsvClicked;
 
+    public event EventHandler? OpenClicked;
     public event EventHandler? SaveClicked;
     public event EventHandler? SaveAsClicked;
 
@@ -129,6 +130,10 @@ internal sealed class MenuBar : Border
 
             case FileActionsEnum.ImportCSV:
                 ImportCsvClicked?.Invoke(this, EventArgs.Empty);
+                break;
+
+            case FileActionsEnum.Open:
+                OpenClicked?.Invoke(this, EventArgs.Empty);
                 break;
 
             case FileActionsEnum.Save:

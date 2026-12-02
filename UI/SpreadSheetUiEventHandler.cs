@@ -42,6 +42,7 @@ internal class SpreadSheetUiEventHandler
         _menuBar.CutButtonClicked += CutSelectedCellContent;
         _menuBar.ExportCsvClicked += ExportCsvClicked;
         _menuBar.ImportCsvClicked += ImportCsvClicked;
+        _menuBar.OpenClicked += OpenClicked;
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
 
@@ -109,6 +110,25 @@ internal class SpreadSheetUiEventHandler
         importCSVScreen.Show();
     }
 
+    private async void OpenClicked(object? sender, EventArgs e)
+    {
+        var path = await PickOpenFile();
+        if (path == null)
+            return;
+
+        try
+        {
+            var workbook = _fileService.Open(path);
+            _gridView.LoadSheet(workbook.Sheet);
+            _filePath = path;
+            _statusBar.SetStatusText("Opened");
+        }
+        catch (Exception)
+        {
+            _statusBar.SetStatusText("Could not open the file");
+        }
+    }
+
     private void SaveClicked(object? sender, EventArgs e)
     {
         if (_filePath == null)
@@ -161,5 +181,27 @@ internal class SpreadSheetUiEventHandler
         });
 
         return file?.TryGetLocalPath();
+    }
+
+    private async Task<string?> PickOpenFile()
+    {
+        var topLevel = TopLevel.GetTopLevel(_gridView);
+        if (topLevel == null)
+            return null;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
+            }
+        });
+
+        if (files.Count == 0)
+            return null;
+
+        return files[0].TryGetLocalPath();
     }
 }
