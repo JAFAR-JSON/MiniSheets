@@ -28,6 +28,7 @@ internal sealed class MainWindow : Window
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);
         var uiHandler = new SpreadSheetUiEventHandler(workbook, gridView,formulaBar, menuBar, toolBar, statusBar);
+        Closing += uiHandler.WindowClosing;
 
         
 

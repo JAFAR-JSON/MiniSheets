@@ -18,6 +18,7 @@ internal class SpreadSheetUiEventHandler
     private readonly FileService _fileService = new();
     private string? _filePath;
     private bool _isDirty;
+    private bool _closeConfirmed;
 
     internal SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
@@ -48,6 +49,7 @@ internal class SpreadSheetUiEventHandler
         _menuBar.OpenClicked += OpenClicked;
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
+        _menuBar.ExitClicked += ExitClicked;
 
        
 
@@ -182,6 +184,27 @@ internal class SpreadSheetUiEventHandler
         {
             _statusBar.SetStatusText("Could not save the file");
         }
+    }
+
+    private void ExitClicked(object? sender, EventArgs e)
+    {
+        if (TopLevel.GetTopLevel(_gridView) is Window window)
+            window.Close();
+    }
+
+    internal async void WindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_closeConfirmed || !_isDirty)
+            return;
+
+        // Closing cant wait for the dialog
+        e.Cancel = true;
+
+        if (!await CheckUnsavedChanges())
+            return;
+
+        _closeConfirmed = true;
+        ExitClicked(sender, e);
     }
 
     // If the user cancelled it will return false
