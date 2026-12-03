@@ -42,6 +42,10 @@ public class SpreadSheetUiEventHandler
         _menuBar.CutButtonClicked += CutSelectedCellContent;
         _menuBar.ExportCsvClicked += ExportCsvClicked;
         _menuBar.ImportCsvClicked += ImportCsvClicked;
+        _menuBar.NewClicked += NewClicked;
+        _menuBar.OpenClicked += OpenClicked;
+        _menuBar.SaveClicked += SaveClicked;
+        _menuBar.SaveAsClicked += SaveAsClicked;
 
        
 
@@ -113,5 +117,106 @@ public class SpreadSheetUiEventHandler
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
+    }
+
+    private void NewClicked(object? sender, EventArgs e)
+    {
+        _gridView.LoadSheet(new Sheet("Sheet1"));
+        _filePath = null;
+    }
+
+    private async void OpenClicked(object? sender, EventArgs e)
+    {
+        var path = await PickOpenFile();
+        if (path == null)
+            return;
+
+        try
+        {
+            var workbook = _fileService.Open(path);
+            _gridView.LoadSheet(workbook.Sheet);
+            _filePath = path;
+            _statusBar.SetStatusText("Opened");
+        }
+        catch (Exception)
+        {
+            _statusBar.SetStatusText("Could not open the file");
+        }
+    }
+
+    private void SaveClicked(object? sender, EventArgs e)
+    {
+        if (_filePath == null)
+        {
+            SaveAsClicked(sender, e);
+            return;
+        }
+
+        SaveToFile();
+    }
+
+    private async void SaveAsClicked(object? sender, EventArgs e)
+    {
+        var path = await PickSaveFile();
+        if (path == null)
+            return;
+
+        _filePath = path;
+        SaveToFile();
+    }
+
+    private void SaveToFile()
+    {
+        try
+        {
+            _fileService.Save(_workbook, _filePath!);
+            _statusBar.SetStatusText("Saved");
+        }
+        catch (Exception)
+        {
+            _statusBar.SetStatusText("Could not save the file");
+        }
+    }
+
+    private async Task<string?> PickSaveFile()
+    {
+        var topLevel = TopLevel.GetTopLevel(_gridView);
+        if (topLevel == null)
+            return null;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save as",
+            DefaultExtension = "msheet",
+            SuggestedFileName = "Untitled",
+            FileTypeChoices = new[]
+            {
+                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
+            }
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
+    private async Task<string?> PickOpenFile()
+    {
+        var topLevel = TopLevel.GetTopLevel(_gridView);
+        if (topLevel == null)
+            return null;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
+            }
+        });
+
+        if (files.Count == 0)
+            return null;
+
+        return files[0].TryGetLocalPath();
     }
 }

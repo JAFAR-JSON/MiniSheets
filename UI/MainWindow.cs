@@ -23,11 +23,11 @@ internal sealed class MainWindow : Window
         var statusBar = new StatusBar();
 
         var workbook = new Workbook();
-        var sheet = new Sheet("Sheet1");
+        var sheet = workbook.Sheet;
         var spreadsheetEngine = new SpreadsheetEngine(workbook);
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);
-        var uiHandler = new SpreadSheetUiEventHandler(gridView, formulaBar, menuBar, toolBar, statusBar);
+        var uiHandler = new SpreadSheetUiEventHandler(workbook, gridView,formulaBar, menuBar, toolBar, statusBar);
 
         
 
