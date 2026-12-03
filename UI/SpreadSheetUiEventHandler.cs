@@ -113,8 +113,11 @@ internal class SpreadSheetUiEventHandler
         importCSVScreen.Show();
     }
 
-    private void NewClicked(object? sender, EventArgs e)
+    private async void NewClicked(object? sender, EventArgs e)
     {
+        if (!await CheckUnsavedChanges())
+            return;
+
         _gridView.LoadSheet(new Sheet("Sheet1"));
         _filePath = null;
         _isDirty = false;
@@ -123,6 +126,9 @@ internal class SpreadSheetUiEventHandler
 
     private async void OpenClicked(object? sender, EventArgs e)
     {
+        if (!await CheckUnsavedChanges())
+            return;
+
         var path = await PickOpenFile();
         if (path == null)
             return;
@@ -176,6 +182,36 @@ internal class SpreadSheetUiEventHandler
         {
             _statusBar.SetStatusText("Could not save the file");
         }
+    }
+
+    // If the user cancelled it will return false
+    private async Task<bool> CheckUnsavedChanges()
+    {
+        if (!_isDirty)
+            return true;
+
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return true;
+
+        var fileName = _filePath == null ? "Untitled" : Path.GetFileName(_filePath);
+        var result = await new UnsavedChangesScreen(fileName).ShowDialog<string?>(window);
+
+        if (result == "Save")
+        {
+            if (_filePath == null)
+            {
+                var path = await PickSaveFile();
+                if (path == null)
+                    return false;
+
+                _filePath = path;
+            }
+
+            SaveToFile();
+            return !_isDirty;
+        }
+
+        return result == "DontSave";
     }
 
     private void MarkDirty(object? sender, EventArgs e)
