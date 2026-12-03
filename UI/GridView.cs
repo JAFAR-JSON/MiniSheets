@@ -660,6 +660,34 @@ internal class GridView : Border
         EnterOrArrowPressedOnCell(currentRow, currentColumn, Key.Enter, false);
     }
 
+    public void LoadSheet(Sheet sheet)
+    {
+        // Clear() breaks the dependency graph
+        foreach (var kvp in _sheet.Cells.ToList())
+        {
+            if (kvp.Value.Raw != "")
+                _spreadsheetProviderService.SetCellValue(kvp.Key, "");
+        }
+        _sheet.Name = sheet.Name;
+
+        foreach (var kvp in sheet.Cells)
+        {
+            _spreadsheetProviderService.SetCellValue(kvp.Key, kvp.Value.Raw);
+        }
+
+        foreach (var cell in _visibleCells.Values)
+        {
+            if (cell.Child is TextBlock textBlock)
+            {
+                var cellKey = new CellKey(Grid.GetColumn(cell) - 1, Grid.GetRow(cell));
+                textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+            }
+        }
+
+        if (_selectedCell != null)
+            NotifySelectedCellChanged(_selectedCell);
+    }
+
     public async Task CopySelectedCellToClipboardAsync()
     {
         if (_selectedCell == null)
