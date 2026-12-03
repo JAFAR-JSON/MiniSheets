@@ -20,6 +20,7 @@ public class FormulaBar : Border
     public event EventHandler<string>? EnterPressed;
     public event EventHandler<(string firstChar, string restOfCellName)>? GoToCell;
     public event EventHandler<string>? StatusTextChanged;
+    public event EventHandler? FocusOnCellGrid;
 
     public FormulaBar()
     {
@@ -33,20 +34,7 @@ public class FormulaBar : Border
         {
             if (e.Key == Key.Enter)
             {
-                var cellName = (_nameBox.Text ?? string.Empty).Trim();
-                var separator = 0;
-                while (separator < cellName.Length && char.IsLetter(cellName[separator]))
-                    separator++;
-
-                var columnName = cellName[..separator];
-                var rowName = cellName[separator..];
-                if (columnName.Length > 0 &&
-                    int.TryParse(rowName, out var rowNumber) &&
-                    rowNumber > 0 &&
-                    rowNumber <= 10000)
-                {
-                    GoToCell?.Invoke(this, (columnName, rowName));
-                }
+                TravelToCelll();
 
                 e.Handled = true;
             }
@@ -57,6 +45,7 @@ public class FormulaBar : Border
         _formulaTextBox.GotFocus += (_, _) =>
         {
             StatusTextChanged?.Invoke(this, "Edit");
+            FocusOnCellGrid?.Invoke(this, EventArgs.Empty);
         };
         _formulaTextBox.TextChanged += (_, _) =>
         {
@@ -120,6 +109,24 @@ public class FormulaBar : Border
                 CreateTextBoxFocusStyle()
             }
         };
+    }
+
+    private void TravelToCelll()
+    {
+        var cellName = (_nameBox.Text ?? string.Empty).Trim();
+        var separator = 0;
+        while (separator < cellName.Length && char.IsLetter(cellName[separator]))
+            separator++;
+
+        var columnName = cellName[..separator];
+        var rowName = cellName[separator..];
+        if (columnName.Length > 0 &&
+            int.TryParse(rowName, out var rowNumber) &&
+            rowNumber > 0 &&
+            rowNumber <= 10000)
+        {
+            GoToCell?.Invoke(this, (columnName, rowName));
+        }
     }
 
     public void SetSelectedCell(string cellName, string text)

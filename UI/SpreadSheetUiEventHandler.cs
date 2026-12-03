@@ -32,6 +32,7 @@ public class SpreadSheetUiEventHandler
         _formulaBar.EnterPressed += MoveDownToNextCell;
         _formulaBar.GoToCell += SendGridToCell;
         _formulaBar.StatusTextChanged += ChangeStatusBarText;
+        _formulaBar.FocusOnCellGrid += FocusOnCellGrid;
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
@@ -52,6 +53,12 @@ public class SpreadSheetUiEventHandler
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+    }
+
+
+    private void FocusOnCellGrid(object? sender, EventArgs e)
+    {
+        _gridView.CellClicked();
     }
 
     private void UpdateSelectedCellContent(object? sender, string text)

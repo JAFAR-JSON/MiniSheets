@@ -61,7 +61,7 @@ public class GridView : Border
         {
             ColumnDefinitions = new ColumnDefinitions(
                 string.Join(", ",
-                    new[] { "40" }.Concat(
+                    new[] { "45" }.Concat(
                         Enumerable.Repeat(CellWidth.ToString(), InitialColumns)
                     )
                 )
@@ -657,6 +657,15 @@ public class GridView : Border
         }
     }
 
+    public void CellClicked()
+    {
+        if (_selectedCell == null)
+            return;
+
+        FinishEditing();
+        CellClicked(_selectedCell);
+    }
+
     private void CellClicked(Border cellBorder)
     {
         // If another cell is being edited, finish editing
@@ -1018,17 +1027,15 @@ public class GridView : Border
             }
             _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
 
-
-
             string formattedText =
             _spreadsheetProviderService.GetFormattedCellValue(cellKey);
 
             CellValue cellValue = _spreadsheetProviderService.GetCellValue(cellKey);
-            
+
             string foregroundColor = "#374151";
             if (cellValue is CellValue.Error)
             {
-                foregroundColor = "#B00020"; 
+                foregroundColor = "#B00020";
             }
 
             var cellContent = new TextBlock
@@ -1049,21 +1056,20 @@ public class GridView : Border
         _activeTextBox = null;
         _editingCell = null;
     }
-
-
-    private string GetColumnName(int index)
-        => ColumnEncodingConverter.Encode(index) ?? "";
-
+    
     public void GoToCell(string columnName, string rowName)
     {
         if (!int.TryParse(rowName, out int row) || row < 1 || row > MaxRows)
             return;
 
-        int column = ColumnNameToIndex(columnName);
+        int column = ColumnNameToIndex(columnName) + 1;
         if (column < 1 || column > MaxColumns)
             return;
         SelectCellAt(row - 1, column);
     }
+
+    private string GetColumnName(int index)
+        => ColumnEncodingConverter.Encode(index) ?? "";
 
     private int ColumnNameToIndex(string columnName)
         => ColumnEncodingConverter.Decode(columnName) ?? 0;
