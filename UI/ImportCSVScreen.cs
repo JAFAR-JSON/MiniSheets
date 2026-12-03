@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using MiniSheets.IO;
+using MiniSheets.Shared;
 using MiniSheets.UI;
 
 public class ImportCSVScreen : Window
@@ -20,12 +22,12 @@ public class ImportCSVScreen : Window
         _gridView = gridView;
         Title = "Import CSV";
         Width = 560;
-        Height = 430;
+        Height = 200;
 
         MinWidth = 560;
         MaxWidth = 600;
-        MinHeight = 400;
-        MaxHeight = 600;
+        MinHeight = 200;
+        MaxHeight = 500;
 
         Icon = null;
         CanMinimize = false;
@@ -40,10 +42,15 @@ public class ImportCSVScreen : Window
 
         var delimiterPanel = CreateDelimiterPanel();
 
+        int rows = _csvReader?.GetRowCount() ?? 0;
+        rows = Math.Min(rows, 10);
+
+        Height += rows * PreviewCellHeight;
+
         // Preview heading
         var infoTextBlock = new TextBlock
         {
-            Text = "Preview (first 10 rows)",
+            Text = $"Preview (first {rows} rows)",
             FontSize = 12,
             Margin = new Thickness(0, 0, 0, 6),
             VerticalAlignment = VerticalAlignment.Center
@@ -146,23 +153,51 @@ public class ImportCSVScreen : Window
         return panel;
     }
 
-    private Grid CreatePreviewGrid()
+    private Control CreatePreviewGrid()
     {
+        var rowCount = _csvReader?.GetRowCount() ?? 1;
+        rowCount = Math.Min(rowCount, 10);
+        if (rowCount == 0)
+        {
+            rowCount = 1;
+        }
+        int rowsWithHeader = rowCount + 1;
+
+        int columnCount = _csvReader?.GetColumnCount() ?? 0;
+        if (columnCount < 3)
+        {
+            columnCount = 3;
+        }
+        // Max column case
+        else if (columnCount > 701)
+        {
+            columnCount = 701;
+        }
+
         var grid = new Grid
         {
-            Margin = new Thickness(0, 0, 0, 12),
-            ColumnDefinitions = new ColumnDefinitions("40, *, *, *"),
+            ColumnDefinitions = new ColumnDefinitions(
+                "40, " + string.Join(", ", Enumerable.Repeat("110", columnCount))),
             RowDefinitions = new RowDefinitions(
                 string.Join(", ", Enumerable.Repeat(
                     PreviewCellHeight.ToString(),
-                    11)))
+                    rowsWithHeader)))
         };
 
-        char[] headers = { 'A', 'B', 'C' };
-
-        for (int column = 0; column < 4; column++)
+        var scrollViewer = new ScrollViewer
         {
-            string header = column == 0 ? "" : headers[column - 1].ToString();
+            Margin = new Thickness(0, 0, 0, 12),
+            Content = grid,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Height = rowsWithHeader * PreviewCellHeight
+        };
+
+        for (int column = 0; column <= columnCount; column++)
+        {
+            string header = column == 0
+                ? ""
+                : ColumnEncodingConverter.Encode(column - 1) ?? "";
 
             var cell = CreatePreviewCell(header, isHeader: true);
             Grid.SetRow(cell, 0);
@@ -171,9 +206,9 @@ public class ImportCSVScreen : Window
             grid.Children.Add(cell);
         }
 
-        for (int row = 1; row <= 10; row++)
+        for (int row = 1; row <= rowCount; row++)
         {
-            for (int column = 0; column < 4; column++)
+            for (int column = 0; column <= columnCount; column++)
             {
                 // First column contains row numbers.
                 string text = column == 0 ? row.ToString() : "";
@@ -201,7 +236,7 @@ public class ImportCSVScreen : Window
             }
         }
 
-        return grid;
+        return scrollViewer;
     }
 
     private static Border CreatePreviewCell(string text, bool isHeader)
@@ -247,6 +282,9 @@ public class ImportCSVScreen : Window
 
         cancelButton.Click += (_, _) => Close();
 
+        int rowCount = _csvReader?.GetRowCount() ?? 0;
+        int columnCount = _csvReader?.GetColumnCount() ?? 0;
+
         var importButton = new Button
         {
             Content = "Import",
@@ -255,6 +293,28 @@ public class ImportCSVScreen : Window
             FontSize = 12,
             Padding = new Thickness(10, 2)
         };
+
+        // Do not allow import if the file is empty
+        bool hasData = false;
+
+        for (int row = 0; row < rowCount; row++)
+        {
+            for (int column = 0; column < columnCount; column++)
+            {
+                string cellValue = _csvReader?.GetCsvCellValue(row, column) ?? "";
+
+                if (!string.IsNullOrWhiteSpace(cellValue))
+                {
+                    hasData = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasData)
+        {
+            importButton.IsEnabled = false;
+        }
 
         importButton.Click += (_, _) =>
         {

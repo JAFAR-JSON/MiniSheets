@@ -876,6 +876,7 @@ public class GridView : Border
         var columnCount = csvValues.Max(row => row.Count);
         if (csvValues.Count > MaxRows || columnCount > MaxColumns)
         {
+            StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows and {MaxColumns} columns.");
             return;
         }
 

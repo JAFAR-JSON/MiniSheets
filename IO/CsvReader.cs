@@ -139,11 +139,5 @@ public class CsvReader
             return 0;
             
         return Results.Max(row => row.Count);
-        // return Results
-        //     .SelectMany(row => row.Select((cell, index) => new { cell, index }))
-        //     .Where(x => !string.IsNullOrWhiteSpace(x.cell))
-        //     .Select(x => x.index)
-        //     .Distinct()
-        //     .Count();
     }
 }
