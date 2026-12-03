@@ -32,6 +32,7 @@ public class GridView : Border
 
     private const int MaxRows = 10000;
     private const int MaxColumns = 702;
+    private const int MaxCellLength = 32767;
 
     private int _renderedRows = InitialRows;
     private int _renderedColumns = InitialColumns;
@@ -310,13 +311,13 @@ public class GridView : Border
         {
             Text = _spreadsheetProviderService.GetRawCellValue(cellKey),
             FontSize = 14,
-            Foreground = new SolidColorBrush(Color.Parse("#374151")),
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0),
             VerticalContentAlignment = VerticalAlignment.Center,
             Styles = { CreateTextBoxFocusStyle() }
         };
 
+        ResetCellBorder(cell);
         cell.Child = textBox;
         _activeTextBox = textBox;
         _editingCell = cell;
@@ -874,20 +875,27 @@ public class GridView : Border
             return;
 
         var columnCount = csvValues.Max(row => row.Count);
+        var rowCount = csvValues.Count;
         if (csvValues.Count > MaxRows || columnCount > MaxColumns)
         {
-            StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows and {MaxColumns} columns.");
-            return;
+            StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows and {MaxColumns} columns. Further rows and columns have been dropped.");
+            columnCount = Math.Min(columnCount, MaxColumns);
+            rowCount = Math.Min(rowCount, MaxRows);
         }
 
-        EnsureRenderedThrough(csvValues.Count - 1, columnCount);
 
-        for (int row = 0; row < csvValues.Count; row++)
+        // Right now importing a lot of data is super slow
+        for (int row = 0; row < rowCount; row++)
         {
             for (int column = 0; column < csvValues[row].Count; column++)
             {
                 var cellKey = new CellKey(column, row + 1);
-                _spreadsheetProviderService.SetCellValue(cellKey, csvValues[row][column]);
+                var value = csvValues[row][column];
+                if (value.Length > MaxCellLength)
+                {
+                    value = value.Substring(0, MaxCellLength);
+                }
+                _spreadsheetProviderService.SetCellValue(cellKey, value);
 
                 if (_visibleCells.TryGetValue(cellKey, out var cell) &&
                     cell.Child is TextBlock textBlock)
@@ -901,10 +909,18 @@ public class GridView : Border
                     }
                 }
 
-                if (_selectedCell != null && GetCellKey(_selectedCell).Equals(cellKey))
-                    NotifySelectedCellChanged(_selectedCell);
+                //if (_selectedCell != null && GetCellKey(_selectedCell).Equals(cellKey))
+                    //NotifySelectedCellChanged(_selectedCell);
             }
         }
+
+        var firstCell = GetCell(0, 1);
+        if (firstCell != null)
+        {
+            CellClicked(firstCell);
+        }
+        EnsureRenderedThrough(rowCount - 1, columnCount);
+        VirtualizeVisibleCells();
     }
 
     private Border? GetCell(int row, int column)
@@ -968,6 +984,10 @@ public class GridView : Border
         if (editingCell.Child is TextBox && textBox.Text != null)
         {
             var cellKey = GetCellKey(editingCell);
+            if (textBox.Text.Length > MaxCellLength)
+            {
+                textBox.Text = textBox.Text.Substring(0, MaxCellLength);
+            }
             _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
 
 
