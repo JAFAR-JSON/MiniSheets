@@ -1,4 +1,3 @@
-/*
 using MiniSheets.Core.Model;
 
 namespace MiniSheets.IO;
@@ -11,7 +10,6 @@ namespace MiniSheets.IO;
 // Unknown fields don't need to be checked, the JSON parsing already ignores them.
 public class MsheetValidator
 {
-    private const int maxSheets      = 32;
     private const int maxNameLength  = 31;
     private const int maxRawLength   = 32767;
     private const int maxColumn      = 701; // "ZZ", the columns start from 0.
@@ -53,32 +51,23 @@ public class MsheetValidator
             ValidateStyle(file.Styles[styleId], $"style {styleId}");
         }
 
-        if (file.Sheets == null || file.Sheets.Count < 1 || file.Sheets.Count > maxSheets)
-            throw new WorkbookFileException($"not 1 to {maxSheets} sheets");
+        // Only one sheet now
+        if (file.Sheets == null || file.Sheets.Count != 1)
+            throw new WorkbookFileException("not exactly 1 sheet");
 
-        HashSet<string> sheetIds = new();
-        HashSet<string> sheetNames = new(StringComparer.OrdinalIgnoreCase);
-        for (int sheetIndex = 0; sheetIndex < file.Sheets.Count; sheetIndex++)
-        {
-            MsheetSheet sheet = file.Sheets[sheetIndex];
-            // Counted from 1 in the messages, the same way the user sees the tabs.
-            string where = $"sheet {sheetIndex + 1}";
+        MsheetSheet sheet = file.Sheets[0];
+        string where = "sheet 1";
 
-            if (sheet == null)
-                throw new WorkbookFileException($"{where}: missing");
-            if (!IsGuid(sheet.Id))
-                throw new WorkbookFileException($"{where}: invalid id");
-            if (!sheetIds.Add(sheet.Id!.ToLowerInvariant()))
-                throw new WorkbookFileException($"{where}: duplicate id");
-            if (!IsValidSheetName(sheet.Name))
-                throw new WorkbookFileException($"{where}: invalid name");
-            if (!sheetNames.Add(sheet.Name!.Trim()))
-                throw new WorkbookFileException($"{where}: duplicate name");
+        if (sheet == null)
+            throw new WorkbookFileException($"{where}: missing");
+        if (!IsGuid(sheet.Id))
+            throw new WorkbookFileException($"{where}: invalid id");
+        if (!IsValidSheetName(sheet.Name))
+            throw new WorkbookFileException($"{where}: invalid name");
 
-            ValidateSheet(sheet, where, file.Styles.Count);
-        }
+        ValidateSheet(sheet, where, file.Styles.Count);
 
-        if (!IsGuid(file.ActiveSheetId) || !sheetIds.Contains(file.ActiveSheetId!.ToLowerInvariant()))
+        if (!IsGuid(file.ActiveSheetId) || Guid.Parse(file.ActiveSheetId!) != Guid.Parse(sheet.Id!))
             throw new WorkbookFileException("unknown activeSheetId");
     }
 
@@ -147,4 +136,3 @@ public class MsheetValidator
     private static bool IsGuid(string? text)
         => Guid.TryParse(text, out _);
 }
-*/
