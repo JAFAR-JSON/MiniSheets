@@ -1,7 +1,8 @@
-using MiniSheets.UI;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using MiniSheets.Core.Model;
 using MiniSheets.IO;
+using MiniSheets.UI;
 
 namespace MiniSheets.State;
 
@@ -13,9 +14,13 @@ public class SpreadSheetUiEventHandler
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
+    private readonly Workbook _workbook;
+    private readonly FileService _fileService = new();
+    private string? _filePath;
 
-    public SpreadSheetUiEventHandler(GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    public SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
+        _workbook = workbook;
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
