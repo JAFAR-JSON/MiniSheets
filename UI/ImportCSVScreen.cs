@@ -169,9 +169,9 @@ public class ImportCSVScreen : Window
             columnCount = 3;
         }
         // Max column case
-        else if (columnCount > 701)
+        else if (columnCount > 702)
         {
-            columnCount = 701;
+            columnCount = 702;
         }
 
         var grid = new Grid

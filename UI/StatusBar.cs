@@ -2,11 +2,16 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Layout;
+using MiniSheets.UI.Models;
+using Avalonia.Threading;
 
 namespace MiniSheets.UI;
 
 public class StatusBar : Border
 {
+    private readonly TextBlock _statusLabel;
+    private readonly DispatcherTimer _timer;
+    
     public StatusBar()
     {
         Height = 30;
@@ -18,6 +23,8 @@ public class StatusBar : Border
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
 
+        _statusLabel = CreateStatusLabel(StatusBarEnum.Ready.ToString(), 0);
+
         Child = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("*, Auto"),
@@ -25,9 +32,20 @@ public class StatusBar : Border
             VerticalAlignment = VerticalAlignment.Stretch,
             Children =
             {
-                CreateStatusLabel("Ready", 0),
+                _statusLabel,
                 CreateStatusLabel("en-US", 1)
             }
+        };
+
+        _timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(5)
+        };
+
+        _timer.Tick += (_, _) =>
+        {
+            _timer.Stop();
+            _statusLabel.Text = StatusBarEnum.Ready.ToString();
         };
     }
 
@@ -49,9 +67,17 @@ public class StatusBar : Border
 
     public void SetStatusText(string text)
     {
-        if (Child is Grid grid && grid.Children[0] is TextBlock statusLabel)
+        if (Enum.TryParse<StatusBarEnum>(text, true, out var result) &&
+            Enum.IsDefined(result))
         {
-            statusLabel.Text = text;
+            _timer.Stop();
+            _statusLabel.Text = result.ToString();
+        }
+        else
+        {
+            _timer.Stop();
+            _statusLabel.Text = text;
+            _timer.Start();
         }
     }
 }
