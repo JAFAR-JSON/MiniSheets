@@ -1,3 +1,4 @@
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using MiniSheets.Core.Model;
@@ -7,7 +8,7 @@ using MiniSheets.UI;
 namespace MiniSheets.State;
 
 // Class to handle ui events like clicking cells, changing content, chaging formula content, applying borders
-internal class SpreadSheetUiEventHandler
+public class SpreadSheetUiEventHandler
 {
     private readonly GridView _gridView;
     private readonly FormulaBar _formulaBar;
@@ -18,7 +19,7 @@ internal class SpreadSheetUiEventHandler
     private readonly FileService _fileService = new();
     private string? _filePath;
 
-    internal SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    public SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
         _workbook = workbook;
         _gridView = gridView;
@@ -32,6 +33,7 @@ internal class SpreadSheetUiEventHandler
         _formulaBar.EnterPressed += MoveDownToNextCell;
         _formulaBar.GoToCell += SendGridToCell;
         _formulaBar.StatusTextChanged += ChangeStatusBarText;
+        _formulaBar.FocusOnCellGrid += FocusOnCellGrid;
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
@@ -54,9 +56,15 @@ internal class SpreadSheetUiEventHandler
         _toolBar.CutButtonClicked += CutSelectedCellContent;
     }
 
+
+    private void FocusOnCellGrid(object? sender, EventArgs e)
+    {
+        _gridView.CellClicked();
+    }
+
     private void UpdateSelectedCellContent(object? sender, string text)
     {
-        _gridView.UpdateSelectedCellContent(text);
+        _gridView.UpdateRawCellContent(text);
     }
 
     private void UpdateFormulaBar(object? sender, (string cellName, string text) e)
@@ -69,8 +77,9 @@ internal class SpreadSheetUiEventHandler
         _gridView.ApplyBorderToSelectedCell();
     }
 
-    private void MoveDownToNextCell(object? sender, EventArgs e)
+    private void MoveDownToNextCell(object? sender, string text)
     {
+        _gridView.UpdateSelectedCellContent(text);
         _gridView.MoveDownToNextCell();
     }
 
@@ -105,9 +114,16 @@ internal class SpreadSheetUiEventHandler
         exportCSVScreen.Show();
     }
 
-    private void ImportCsvClicked(object? sender, EventArgs e)
+    private async void ImportCsvClicked(object? sender, EventArgs e)
     {
-        var importCSVScreen = new ImportCSVScreen();
+        var csvReader = new CsvReader();
+        var filePath = await csvReader.PickCsvFile();
+        if (filePath == null)
+            return;
+
+        csvReader.ReadCsv(filePath);
+
+        var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
     }
 
