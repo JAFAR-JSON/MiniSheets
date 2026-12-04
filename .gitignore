@@ -12,6 +12,7 @@ tags
 *.user
 *.userosscache
 *.sln.docstates
+*.DotSettings.user
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

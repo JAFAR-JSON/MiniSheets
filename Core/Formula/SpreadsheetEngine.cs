@@ -64,7 +64,7 @@ public class SpreadsheetEngine
 
         cell.Raw = text;
         cell.Ast = _valueParser.Parse(cell);
-        // Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
+        Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
 
         // Evaluate every dependency in order.
         RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
