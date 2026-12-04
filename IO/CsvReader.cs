@@ -22,20 +22,18 @@ public class CsvReader
     {
         Results = new List<List<string>>();
 
-        // Allow to open if it is already opened by another process
-        using var stream = new FileStream(
-            filePath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.ReadWrite
-        );
-
-        FilePath = filePath;
-
-        FileName = Path.GetFileName(filePath).Replace(".csv", "", StringComparison.OrdinalIgnoreCase);
-
         try
         {
+            // Allow to open if it is already opened by another process
+            using var stream = new FileStream(
+                filePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite
+            );
+            FilePath = filePath;
+
+            FileName = Path.GetFileName(filePath).Replace(".csv", "", StringComparison.OrdinalIgnoreCase);
             var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
             using (var reader = new StreamReader(stream, utf8))
             {

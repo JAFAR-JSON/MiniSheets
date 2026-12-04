@@ -121,22 +121,7 @@ public class SpreadSheetUiEventHandler
         if (filePath == null)
             return;
 
-
-        try
-        {
-            csvReader.ReadCsv(filePath);
-        }
-        catch (DecoderFallbackException)
-        {
-            Console.WriteLine("Invalid file encoding.");
-            return;
-        }
-        catch (IOException)
-        {
-            Console.WriteLine("Could not read the file.");
-            return;
-        }
-        
+        csvReader.ReadCsv(filePath);
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
