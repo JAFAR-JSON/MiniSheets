@@ -13,7 +13,7 @@ internal sealed class MainWindow : Window
 {
     public MainWindow()
     {
-        Title = "MiniSheets";
+        Title = "MiniSheets - Untitled";
         Width = 960;
         Height = 600;
 
@@ -28,6 +28,7 @@ internal sealed class MainWindow : Window
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);
         var uiHandler = new SpreadSheetUiEventHandler(workbook, gridView,formulaBar, menuBar, toolBar, statusBar);
+        Closing += uiHandler.WindowClosing;
 
         
 

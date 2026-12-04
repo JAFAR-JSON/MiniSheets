@@ -17,6 +17,8 @@ internal class SpreadSheetUiEventHandler
     private readonly Workbook _workbook;
     private readonly FileService _fileService = new();
     private string? _filePath;
+    private bool _isDirty;
+    private bool _closeConfirmed;
 
     internal SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
@@ -35,6 +37,7 @@ internal class SpreadSheetUiEventHandler
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
+        _gridView.CellContentChanged += MarkDirty;
         // When the "Borders" menu item is clicked, apply a border to the selected cell in the grid view
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
@@ -46,6 +49,7 @@ internal class SpreadSheetUiEventHandler
         _menuBar.OpenClicked += OpenClicked;
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
+        _menuBar.ExitClicked += ExitClicked;
 
        
 
@@ -111,14 +115,22 @@ internal class SpreadSheetUiEventHandler
         importCSVScreen.Show();
     }
 
-    private void NewClicked(object? sender, EventArgs e)
+    private async void NewClicked(object? sender, EventArgs e)
     {
+        if (!await CheckUnsavedChanges())
+            return;
+
         _gridView.LoadSheet(new Sheet("Sheet1"));
         _filePath = null;
+        _isDirty = false;
+        UpdateTitle();
     }
 
     private async void OpenClicked(object? sender, EventArgs e)
     {
+        if (!await CheckUnsavedChanges())
+            return;
+
         var path = await PickOpenFile();
         if (path == null)
             return;
@@ -128,6 +140,8 @@ internal class SpreadSheetUiEventHandler
             var workbook = _fileService.Open(path);
             _gridView.LoadSheet(workbook.Sheet);
             _filePath = path;
+            _isDirty = false;
+            UpdateTitle();
             _statusBar.SetStatusText("Opened");
         }
         catch (Exception)
@@ -162,12 +176,82 @@ internal class SpreadSheetUiEventHandler
         try
         {
             _fileService.Save(_workbook, _filePath!);
+            _isDirty = false;
+            UpdateTitle();
             _statusBar.SetStatusText("Saved");
         }
         catch (Exception)
         {
             _statusBar.SetStatusText("Could not save the file");
         }
+    }
+
+    private void ExitClicked(object? sender, EventArgs e)
+    {
+        if (TopLevel.GetTopLevel(_gridView) is Window window)
+            window.Close();
+    }
+
+    internal async void WindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        _gridView.FinishEditing();
+
+        if (_closeConfirmed || !_isDirty)
+            return;
+
+        // Closing cant wait for the dialog
+        e.Cancel = true;
+
+        if (!await CheckUnsavedChanges())
+            return;
+
+        _closeConfirmed = true;
+        ExitClicked(sender, e);
+    }
+
+    // If the user cancelled it will return false
+    private async Task<bool> CheckUnsavedChanges()
+    {
+        if (!_isDirty)
+            return true;
+
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return true;
+
+        var fileName = _filePath == null ? "Untitled" : Path.GetFileName(_filePath);
+        var result = await new UnsavedChangesScreen(fileName).ShowDialog<string?>(window);
+
+        if (result == "Save")
+        {
+            if (_filePath == null)
+            {
+                var path = await PickSaveFile();
+                if (path == null)
+                    return false;
+
+                _filePath = path;
+            }
+
+            SaveToFile();
+            return !_isDirty;
+        }
+
+        return result == "DontSave";
+    }
+
+    private void MarkDirty(object? sender, EventArgs e)
+    {
+        _isDirty = true;
+        UpdateTitle();
+    }
+
+    private void UpdateTitle()
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        var fileName = _filePath == null ? "Untitled" : Path.GetFileName(_filePath);
+        window.Title = "MiniSheets - " + fileName + (_isDirty ? "*" : "");
     }
 
     private async Task<string?> PickSaveFile()
