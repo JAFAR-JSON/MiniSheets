@@ -1,3 +1,4 @@
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -9,6 +10,7 @@ public class CsvReader
 {
     private string Delimiter;
     private string FileName = "";
+    private string FilePath = "";
     public List<List<string>> Results { get; private set; } = new List<List<string>>();
 
     public CsvReader(string delimiter = ",")
@@ -29,26 +31,42 @@ public class CsvReader
             FileShare.ReadWrite
         );
 
+        FilePath = filePath;
+
         FileName = Path.GetFileName(filePath).Replace(".csv", "", StringComparison.OrdinalIgnoreCase);
 
-        using (var reader = new StreamReader(stream))
+        try
         {
-            while (!reader.EndOfStream)
+            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+            using (var reader = new StreamReader(stream, utf8))
             {
-                var line = reader.ReadLine();
-                if (line != null)
+                while (!reader.EndOfStream)
                 {
-                    // Make a first line check to see the delimiter
-                    if (isFirstLine)
+                    var line = reader.ReadLine();
+                    if (line != null)
                     {
-                        Delimiter = ConfirmDelimiter(line);
-                        isFirstLine = false;
+                        // Make a first line check to see the delimiter
+                        if (isFirstLine)
+                        {
+                            Delimiter = ConfirmDelimiter(line);
+                            isFirstLine = false;
+                        }
+                        var values = line.Split(Delimiter);
+                        Results.Add(values.ToList());
                     }
-                    var values = line.Split(Delimiter);
-                    Results.Add(values.ToList());
                 }
             }
         }
+        catch (DecoderFallbackException exception)
+        {
+            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+        }
+        catch (IOException exception)
+        {
+            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+        }
+
+        
         return Results;
     }
 
@@ -116,6 +134,40 @@ public class CsvReader
         {
             return ",";
         }
+    }
+
+    public void RefreshCsvFile(string delimiter)
+    {
+        Delimiter = delimiter;
+        Results.Clear();
+
+        if (string.IsNullOrEmpty(FilePath))
+            return;
+
+        try
+        {
+            using (var reader = new StreamReader(FilePath, Encoding.UTF8))
+            {
+                while (!reader.EndOfStream)
+                {
+                    var line = reader.ReadLine();
+                    if (line != null)
+                    {
+                        var values = line.Split(Delimiter);
+                        Results.Add(values.ToList());
+                    }
+                }
+            }
+        }
+        catch (DecoderFallbackException exception)
+        {
+            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+        }
+        catch (IOException exception)
+        {
+            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+        }
+
     }
 
     public string GetFileName()

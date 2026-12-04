@@ -915,11 +915,11 @@ public class GridView : Border
         var rowCount = csvValues.Count;
         if (csvValues.Count > MaxRows || columnCount > MaxColumns)
         {
-            StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows and {MaxColumns} columns. Further rows and columns have been dropped.");
+            StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
             columnCount = Math.Min(columnCount, MaxColumns);
             rowCount = Math.Min(rowCount, MaxRows);
         }
-
+        ClearAllCells();
 
         // Right now importing a lot of data is super slow
         for (int row = 0; row < rowCount; row++)
@@ -945,9 +945,6 @@ public class GridView : Border
                         textBlock.FontWeight = FontWeight.Bold;
                     }
                 }
-
-                //if (_selectedCell != null && GetCellKey(_selectedCell).Equals(cellKey))
-                    //NotifySelectedCellChanged(_selectedCell);
             }
         }
 
@@ -995,6 +992,20 @@ public class GridView : Border
             _selectedCell.BorderBrush = new SolidColorBrush(Color.Parse("#252627"));
             _selectedCell.BorderThickness = new Thickness(2);
             _selectedCell.Focus();
+        }
+    }
+
+    private void ClearAllCells()
+    {
+        foreach (var cell in _visibleCells.Values)
+        {
+            var cellKey = GetCellKey(cell);
+            _spreadsheetProviderService.SetCellValue(cellKey, "");
+
+            if (cell.Child is TextBlock textBlock)
+            {
+                textBlock.Text = "";
+            }
         }
     }
 

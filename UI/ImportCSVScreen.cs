@@ -15,11 +15,18 @@ public class ImportCSVScreen : Window
     private const double PreviewCellHeight = 25;
     private readonly CsvReader? _csvReader;
     private readonly GridView _gridView;
+    
+    private Grid? _grid;
+    private ScrollViewer? _scrollViewer;
+    private ContentControl? _previewHost;
+    private TextBlock? _secondInfoTextBlock;
+    private TextBlock? _infoTextBlock;
 
     public ImportCSVScreen(CsvReader? csvReader, GridView gridView)
     {
         _csvReader = csvReader;
         _gridView = gridView;
+
         Title = "Import CSV";
         Width = 560;
         Height = 200;
@@ -48,7 +55,7 @@ public class ImportCSVScreen : Window
         Height += rows * PreviewCellHeight;
 
         // Preview heading
-        var infoTextBlock = new TextBlock
+        _infoTextBlock = new TextBlock
         {
             Text = $"Preview (first {rows} rows)",
             FontSize = 12,
@@ -57,8 +64,30 @@ public class ImportCSVScreen : Window
         };
 
         // Preview grid
-        var previewGrid = CreatePreviewGrid();
+        _previewHost = new ContentControl { Content = CreatePreviewGrid() };
 
+        _secondInfoTextBlock = CreateSecondTextBlock();
+
+        var buttonPanel = CreateButtonsPanel();
+
+        // Assemble layout
+        Grid.SetRow(delimiterPanel, 0);
+        Grid.SetRow(_infoTextBlock, 1);
+        Grid.SetRow(_previewHost, 2);
+        Grid.SetRow(_secondInfoTextBlock, 3);
+        Grid.SetRow(buttonPanel, 4);
+
+        mainGrid.Children.Add(delimiterPanel);
+        mainGrid.Children.Add(_infoTextBlock);
+        mainGrid.Children.Add(_previewHost);
+        mainGrid.Children.Add(_secondInfoTextBlock);
+        mainGrid.Children.Add(buttonPanel);
+
+        Content = mainGrid;
+    }
+    
+    private TextBlock CreateSecondTextBlock()
+    {
         var fileName = _csvReader?.GetFileName();
         var rowCount = _csvReader?.GetRowCount();
         var columnCount = _csvReader?.GetColumnCount();
@@ -72,23 +101,7 @@ public class ImportCSVScreen : Window
             Margin = new Thickness(0, 0, 0, 12),
             VerticalAlignment = VerticalAlignment.Center
         };
-
-        var buttonPanel = CreateButtonsPanel();
-
-        // Assemble layout
-        Grid.SetRow(delimiterPanel, 0);
-        Grid.SetRow(infoTextBlock, 1);
-        Grid.SetRow(previewGrid, 2);
-        Grid.SetRow(secondInfoTextBlock, 3);
-        Grid.SetRow(buttonPanel, 4);
-
-        mainGrid.Children.Add(delimiterPanel);
-        mainGrid.Children.Add(infoTextBlock);
-        mainGrid.Children.Add(previewGrid);
-        mainGrid.Children.Add(secondInfoTextBlock);
-        mainGrid.Children.Add(buttonPanel);
-
-        Content = mainGrid;
+        return secondInfoTextBlock;
     }
 
     private StackPanel CreateDelimiterPanel()
@@ -102,36 +115,40 @@ public class ImportCSVScreen : Window
         };
 
         var delimiter = _csvReader?.GetDelimiter() ?? ";";
-        var delimiterDisplay = delimiter switch
+        var delimiterIndex = delimiter switch
         {
-            "," => "Comma",
-            ";" => "Semicolon",
-            "\t" => "Tab",
-            _ => "Unknown"
+            "," => 0,
+            ";" => 1,
+            "\t" => 2,
+            _ => 0
         };
 
         var label = new TextBlock
         {
-            Text = $"Delimiter: {delimiterDisplay}",
+            Text = $"Delimiter: ",
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        // delimiterComboBox = new ComboBox
-        // {
-        //     Width = 140,
-        //     Height = 24,
-        //     FontSize = 12,
-        //     Margin = new Thickness(0, 0, 0, 0),
-        //     ItemsSource = new[]
-        //     {
-        //         "Auto (semicolon)",
-        //         "Comma",
-        //         "Semicolon",
-        //         "Tab"
-        //     },
-        //     SelectedIndex = 0
-        // };
+        delimiterComboBox = new ComboBox
+        {
+            Width = 140,
+            Height = 24,
+            FontSize = 12,
+            Margin = new Thickness(0, 0, 0, 0),
+            ItemsSource = new[]
+            {
+                "Comma",
+                "Semicolon",
+                "Tab"
+            },
+            SelectedIndex = delimiterIndex
+        };
+
+        delimiterComboBox.SelectionChanged += (_, _) =>
+        {
+            ChangeDelimiter();
+        };
 
         hasHeadersCheckBox = new CheckBox
         {
@@ -147,10 +164,36 @@ public class ImportCSVScreen : Window
         };
 
         panel.Children.Add(label);
-        // panel.Children.Add(delimiterComboBox);
+        panel.Children.Add(delimiterComboBox);
         panel.Children.Add(hasHeadersCheckBox);
 
         return panel;
+    }
+
+    private void ChangeDelimiter()
+    {
+        if (_csvReader == null)
+                return;
+
+        char selectedDelimiter = delimiterComboBox?.SelectedIndex switch
+        {
+            0 => ',',
+            1 => ';',
+            2 => '\t',
+            _ => ','
+        };
+
+        _csvReader.RefreshCsvFile(selectedDelimiter.ToString());
+        if (_previewHost != null)
+        {
+            _previewHost.Content = CreatePreviewGrid();
+
+            var fileName = _csvReader?.GetFileName();
+            var rowCount = _csvReader?.GetRowCount();
+            var columnCount = _csvReader?.GetColumnCount();
+            _secondInfoTextBlock?.Text = $"Will create sheet \"{fileName}\" with {rowCount} rows and {columnCount} columns.";
+            _infoTextBlock?.Text = $"Preview (first {Math.Min(rowCount ?? 0, 10)} rows)";
+         }
     }
 
     private Control CreatePreviewGrid()
@@ -174,7 +217,7 @@ public class ImportCSVScreen : Window
             columnCount = 702;
         }
 
-        var grid = new Grid
+        _grid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions(
                 "40, " + string.Join(", ", Enumerable.Repeat("110", columnCount))),
@@ -184,10 +227,10 @@ public class ImportCSVScreen : Window
                     rowsWithHeader)))
         };
 
-        var scrollViewer = new ScrollViewer
+        _scrollViewer = new ScrollViewer
         {
             Margin = new Thickness(0, 0, 0, 12),
-            Content = grid,
+            Content = _grid,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Height = rowsWithHeader * PreviewCellHeight
@@ -203,7 +246,7 @@ public class ImportCSVScreen : Window
             Grid.SetRow(cell, 0);
             Grid.SetColumn(cell, column);
 
-            grid.Children.Add(cell);
+            _grid.Children.Add(cell);
         }
 
         for (int row = 1; row <= rowCount; row++)
@@ -232,11 +275,11 @@ public class ImportCSVScreen : Window
                 Grid.SetRow(cell, row);
                 Grid.SetColumn(cell, column);
 
-                grid.Children.Add(cell);
+                _grid.Children.Add(cell);
             }
         }
 
-        return scrollViewer;
+        return _scrollViewer;
     }
 
     private static Border CreatePreviewCell(string text, bool isHeader)

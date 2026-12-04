@@ -1,3 +1,4 @@
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using MiniSheets.Core.Model;
@@ -120,7 +121,22 @@ public class SpreadSheetUiEventHandler
         if (filePath == null)
             return;
 
-        csvReader.ReadCsv(filePath);
+
+        try
+        {
+            csvReader.ReadCsv(filePath);
+        }
+        catch (DecoderFallbackException)
+        {
+            Console.WriteLine("Invalid file encoding.");
+            return;
+        }
+        catch (IOException)
+        {
+            Console.WriteLine("Could not read the file.");
+            return;
+        }
+        
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
