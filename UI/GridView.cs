@@ -893,7 +893,7 @@ internal class GridView : Border
         cell.BorderThickness = new Thickness(0.6);
     }
 
-    private void FinishEditing()
+    public void FinishEditing()
     {
         if (_activeTextBox == null || _editingCell == null)
             return;

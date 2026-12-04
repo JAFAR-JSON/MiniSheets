@@ -194,6 +194,8 @@ internal class SpreadSheetUiEventHandler
 
     internal async void WindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        _gridView.FinishEditing();
+
         if (_closeConfirmed || !_isDirty)
             return;
 
