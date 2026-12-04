@@ -18,10 +18,9 @@ public class CsvReader
         Delimiter = delimiter;
     }
 
-    public List<List<string>> ReadCsv(string filePath)
+    public List<List<string>> ReadCsv(string filePath, bool refresh = false)
     {
         Results = new List<List<string>>();
-        bool isFirstLine = true;
 
         // Allow to open if it is already opened by another process
         using var stream = new FileStream(
@@ -40,21 +39,18 @@ public class CsvReader
             var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
             using (var reader = new StreamReader(stream, utf8))
             {
-                while (!reader.EndOfStream)
+                var fullText = reader.ReadToEnd();
+
+                if (!refresh)
                 {
-                    var line = reader.ReadLine();
-                    if (line != null)
-                    {
-                        // Make a first line check to see the delimiter
-                        if (isFirstLine)
-                        {
-                            Delimiter = ConfirmDelimiter(line);
-                            isFirstLine = false;
-                        }
-                        var values = line.Split(Delimiter);
-                        Results.Add(values.ToList());
-                    }
+                    var firstLine = fullText.Split(
+                        new[] { "\r\n", "\n", "\r" },
+                        StringSplitOptions.None
+                    )[0];
+                    Delimiter = ConfirmDelimiter(firstLine);
                 }
+                
+                Results = ParseCsv(fullText, Delimiter);
             }
         }
         catch (DecoderFallbackException exception)
@@ -66,8 +62,101 @@ public class CsvReader
             Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
         }
 
-        
+
         return Results;
+    }
+
+    private List<List<string>> ParseCsv(string text, string delimiter)
+    {
+        var results = new List<List<string>>();
+        var row = new List<string>();
+        var field = new StringBuilder();
+
+        bool inQuotes = false;
+        bool afterQuote = false;
+
+        char delimiterCharacter = delimiter[0];
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            char character = text[i];
+
+            if (inQuotes)
+            {
+                // Ignore qoutes
+                if (character == '"')
+                {
+                    if (i + 1 < text.Length && text[i + 1] == '"')
+                    {
+                        field.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                        afterQuote = true;
+                    }
+                }
+                else
+                {
+                    field.Append(character);
+                }
+            }
+            else if (afterQuote)
+            {
+                if (character == delimiterCharacter)
+                {
+                    row.Add(field.ToString());
+                    field.Clear();
+                    afterQuote = false;
+                }
+                else if (character == '\r' || character == '\n')
+                {
+                    row.Add(field.ToString());
+                    results.Add(row);
+
+                    row = new List<string>();
+                    field.Clear();
+                    afterQuote = false;
+
+                    if (character == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+                        i++;
+                }
+            }
+            else if (character == '"')
+            {
+                inQuotes = true;
+            }
+            else if (character == delimiterCharacter)
+            {
+                row.Add(field.ToString());
+                field.Clear();
+            }
+            else if (character == '\r' || character == '\n')
+            {
+                row.Add(field.ToString());
+                results.Add(row);
+
+                row = new List<string>();
+                field.Clear();
+
+                if (character == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+                    i++;
+            }
+            else
+            {
+                field.Append(character);
+            }
+        }
+
+        // Check if last field was appended
+        if (field.Length > 0 || row.Count > 0 || afterQuote)
+        {
+            row.Add(field.ToString());
+            results.Add(row);
+        }
+
+        return results;
     }
 
     public string GetCsvCellValue(int row, int column)
@@ -144,30 +233,7 @@ public class CsvReader
         if (string.IsNullOrEmpty(FilePath))
             return;
 
-        try
-        {
-            using (var reader = new StreamReader(FilePath, Encoding.UTF8))
-            {
-                while (!reader.EndOfStream)
-                {
-                    var line = reader.ReadLine();
-                    if (line != null)
-                    {
-                        var values = line.Split(Delimiter);
-                        Results.Add(values.ToList());
-                    }
-                }
-            }
-        }
-        catch (DecoderFallbackException exception)
-        {
-            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
-        }
-        catch (IOException exception)
-        {
-            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
-        }
-
+        ReadCsv(FilePath, true);
     }
 
     public string GetFileName()

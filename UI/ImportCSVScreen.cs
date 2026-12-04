@@ -114,7 +114,7 @@ public class ImportCSVScreen : Window
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        var delimiter = _csvReader?.GetDelimiter() ?? ";";
+        var delimiter = _csvReader?.GetDelimiter() ?? ",";
         var delimiterIndex = delimiter switch
         {
             "," => 0,

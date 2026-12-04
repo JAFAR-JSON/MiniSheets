@@ -28,9 +28,9 @@ public class SpreadsheetProviderService
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public void SetCellValue(CellKey cellKey, string value)
+    public List<CellKey> SetCellValue(CellKey cellKey, string value)
     {
-        _spreadsheetEngine.SetCellText(cellKey, value);
+        return _spreadsheetEngine.SetCellText(cellKey, value);
     }
 
     public void SetRawCellValue(CellKey cellKey, string value)

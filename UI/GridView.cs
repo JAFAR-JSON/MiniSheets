@@ -553,26 +553,60 @@ public class GridView : Border
 
         // Update the raw value of the selected cell
         CellKey cellKey = GetCellKey(_selectedCell);
-        _spreadsheetProviderService.SetCellValue(cellKey, text);
+        List<CellKey> recalculatedCells = _spreadsheetProviderService.SetCellValue(cellKey, text);
+        RefreshVisibleCells(recalculatedCells);
 
-        if (_selectedCell.Child is TextBlock textBlock)
-        {
-            textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
-
-            CellValue cellValue = _spreadsheetProviderService.GetCellValue(cellKey);
-            
-            if (cellValue is CellValue.Error)
-            {
-                string foregroundColor = "#B00020";
-                textBlock.Foreground = new SolidColorBrush(Color.Parse(foregroundColor));
-            }
-        }
-        else if (_selectedCell.Child is TextBox textBox)
-        {
-            textBox.Text = _spreadsheetProviderService.GetRawCellValue(cellKey);
-        }
+        if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
+            RefreshVisibleCell(cellKey, _selectedCell);
 
         NotifySelectedCellChanged(_selectedCell);
+    }
+
+    private void RefreshVisibleCells(IEnumerable<CellKey> cellKeys)
+    {
+        foreach (CellKey cellKey in cellKeys)
+        {
+            if (_visibleCells.TryGetValue(cellKey, out Border? visibleCell))
+                RefreshVisibleCell(cellKey, visibleCell);
+        }
+    }
+
+    private void RefreshVisibleCells()
+        => RefreshVisibleCells(_visibleCells.Keys);
+
+    private void RefreshVisibleCell(CellKey cellKey, Border visibleCell)
+    {
+        if (visibleCell.Child is TextBox textBox)
+        {
+            textBox.Text = _spreadsheetProviderService.GetRawCellValue(cellKey);
+            SetCellForeground(cellKey, textBox);
+            return;
+        }
+
+        if (visibleCell.Child is TextBlock textBlock)
+        {
+            textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+            SetCellForeground(cellKey, textBlock);
+        }
+    }
+
+    private void SetCellForeground(CellKey cellKey, Control control)
+    {
+        string foregroundColor =
+            _spreadsheetProviderService.GetCellValue(cellKey) is CellValue.Error
+                ? "#B00020"
+                : "#374151";
+        var foreground = new SolidColorBrush(Color.Parse(foregroundColor));
+
+        switch (control)
+        {
+            case TextBlock textBlock:
+                textBlock.Foreground = foreground;
+                break;
+            case TextBox textBox:
+                textBox.Foreground = foreground;
+                break;
+        }
     }
 
     public void UpdateRawCellContent(string text)
@@ -742,14 +776,7 @@ public class GridView : Border
             _spreadsheetProviderService.SetCellValue(kvp.Key, kvp.Value.Raw);
         }
 
-        foreach (var cell in _visibleCells.Values)
-        {
-            if (cell.Child is TextBlock textBlock)
-            {
-                var cellKey = new CellKey(Grid.GetColumn(cell) - 1, Grid.GetRow(cell));
-                textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
-            }
-        }
+        RefreshVisibleCells();
 
         if (_selectedCell != null)
             NotifySelectedCellChanged(_selectedCell);
@@ -948,6 +975,8 @@ public class GridView : Border
             }
         }
 
+        RefreshVisibleCells();
+
         var firstCell = GetCell(0, 1);
         if (firstCell != null)
         {
@@ -1007,6 +1036,8 @@ public class GridView : Border
                 textBlock.Text = "";
             }
         }
+
+        RefreshVisibleCells();
     }
 
     private static void PermenantlyHighlightCell(Border cell)
@@ -1036,31 +1067,24 @@ public class GridView : Border
             {
                 textBox.Text = textBox.Text.Substring(0, MaxCellLength);
             }
-            _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
+            List<CellKey> recalculatedCells =
+                _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
+            RefreshVisibleCells(recalculatedCells);
 
             string formattedText =
             _spreadsheetProviderService.GetFormattedCellValue(cellKey);
-
-            CellValue cellValue = _spreadsheetProviderService.GetCellValue(cellKey);
-
-            string foregroundColor = "#374151";
-            if (cellValue is CellValue.Error)
-            {
-                foregroundColor = "#B00020";
-            }
 
             var cellContent = new TextBlock
             {
                 Text = formattedText,
                 FontSize = 14,
-                Foreground = new SolidColorBrush(Color.Parse(foregroundColor)),
                 TextAlignment = TextAlignment.Left,
                 Padding = new Thickness(4, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
-
             editingCell.Child = cellContent;
+            RefreshVisibleCell(cellKey, editingCell);
         }
         StatusTextChanged?.Invoke(this, "Ready");
 
