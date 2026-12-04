@@ -89,6 +89,7 @@ public class SpreadsheetEngine
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
+                recalculatedCell.Raw = "";
                 recalculatedCell.Ast = _valueParser.Parse(recalculatedCell);
                 // throw new UnreachableException();
             }
