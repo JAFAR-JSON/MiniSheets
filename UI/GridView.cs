@@ -553,7 +553,8 @@ public class GridView : Border
 
         // Update the raw value of the selected cell
         CellKey cellKey = GetCellKey(_selectedCell);
-        List<CellKey> recalculatedCells = _spreadsheetProviderService.SetCellText(cellKey, text);
+        _spreadsheetProviderService.SetCellText(cellKey, text);
+        List<CellKey> recalculatedCells = _spreadsheetProviderService.GetDirtyCellsDestructive();
         RefreshVisibleCells(recalculatedCells);
 
         if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
@@ -1067,8 +1068,8 @@ public class GridView : Border
             {
                 textBox.Text = textBox.Text.Substring(0, MaxCellLength);
             }
-            List<CellKey> recalculatedCells =
-                _spreadsheetProviderService.SetCellText(cellKey, textBox.Text);
+            _spreadsheetProviderService.SetCellText(cellKey, textBox.Text);
+            List<CellKey> recalculatedCells = _spreadsheetProviderService.GetDirtyCellsDestructive();
             RefreshVisibleCells(recalculatedCells);
 
             string formattedText =

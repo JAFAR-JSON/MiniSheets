@@ -29,41 +29,41 @@ public class SpreadsheetProviderService
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public List<CellKey> SetCellText(CellKey cellKey, string text)
+    public void SetCellText(CellKey cellKey, string text)
     {
         var command =
-            new SetCellSpreadsheetCommand(_spreadsheetEngine, cellKey, text);
+            new SetCellTextSpreadsheetCommand(_spreadsheetEngine, cellKey, text);
         _commandHistory.Do(command);
-
-        List<List<CellKey>> listOfLists = new();
-        foreach (var e in _spreadsheetEngine.GetEventQueueDestructive())
-        {
-            if (e is SpreadsheetEvent.CellsChanged eChanged)
-            {
-                listOfLists.AddRange(eChanged.CellKeys);
-            }
-        }
-
-        return listOfLists.SelectMany(ls => ls).ToList();
     }
 
-    public Queue<SpreadsheetEvent> Undo()
+    public CellStyle GetCellStyle(CellKey cellKey)
+        => _spreadsheetEngine.GetCellStyle(cellKey);
+
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        var command =
+            new SetCellStyleSpreadsheetCommand(_spreadsheetEngine, cellKey, style);
+        _commandHistory.Do(command);
+    }
+
+    public void Undo()
     {
         try
         {
             _commandHistory.Undo();
-            return _spreadsheetEngine.GetEventQueueDestructive();
         }
-        catch (ArgumentOutOfRangeException) { return new Queue<SpreadsheetEvent>(); }
+        catch (ArgumentOutOfRangeException) { }
     }
 
-    public Queue<SpreadsheetEvent> Redo()
+    public void Redo()
     {
         try
         {
             _commandHistory.Redo();
-            return _spreadsheetEngine.GetEventQueueDestructive();
         }
-        catch (ArgumentOutOfRangeException) { return new Queue<SpreadsheetEvent>(); }
+        catch (ArgumentOutOfRangeException) { }
     }
+
+    public List<CellKey> GetDirtyCellsDestructive()
+        => _spreadsheetEngine.GetDirtyCellsDestructive();
 }

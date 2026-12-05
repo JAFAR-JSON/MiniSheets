@@ -17,7 +17,7 @@ public class SpreadsheetEngine
     private readonly ValueFormatter _valueFormatter;
 
     // Non-dependencies
-    private Queue<SpreadsheetEvent> _eventQueue = new();
+    private List<CellKey> _dirtyCells = new();
 
     public SpreadsheetEngine(Workbook workbook)
     {
@@ -55,7 +55,7 @@ public class SpreadsheetEngine
 
     /// <summary>
     /// Sets the text of the specified cell to the given text.
-    /// Cells recalculated using this function can be gotten with GetPendingChanges.
+    /// Cells recalculated using this function can be gotten with GetDirtyCellsDestructive.
     ///
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
     /// Currently, it returns EVERY cell.
@@ -103,7 +103,9 @@ public class SpreadsheetEngine
             // Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
-        _eventQueue.Enqueue(new SpreadsheetEvent.CellsChanged(cellKeys));
+        _dirtyCells.AddRange
+            (cellKeys.Where
+                (k1 => !_dirtyCells.Exists(k2 => k1.Equals(k2))));
     }
 
     public CellValue GetCellValue(CellKey cellKey)
@@ -120,16 +122,40 @@ public class SpreadsheetEngine
     public string GetRawCellText(CellKey cellKey)
         => _workbook.GetCell(cellKey).Raw;
 
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        int styleId;
+
+        if (_styleManager.FindStyle(style) is {} foundStyleId)
+        {
+            styleId = foundStyleId;
+        }
+        else
+        {
+            styleId = _styleManager.AddStyle(style);
+        }
+
+        _workbook.GetCell(cellKey).StyleId = styleId;
+
+        _dirtyCells.Add(cellKey);
+    }
+
+    public CellStyle GetCellStyle(CellKey cellKey)
+    {
+        var styleId = _workbook.GetCell(cellKey).StyleId;
+        return _styleManager.GetStyle(styleId);
+    }
+
     /// <summary>
     /// Calling this function resets the event queue.
     /// </summary>
-    public Queue<SpreadsheetEvent> GetEventQueueDestructive()
+    public List<CellKey> GetDirtyCellsDestructive()
     {
-        var eventQueue = _eventQueue;
-        _eventQueue = new();
-        return eventQueue;
+        var dirtyCells = _dirtyCells;
+        _dirtyCells = new();
+        return dirtyCells;
     }
 
     public bool HasPendingEvents()
-        => _eventQueue.Count > 0;
+        => _dirtyCells.Count > 0;
 }

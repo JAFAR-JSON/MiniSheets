@@ -3,14 +3,14 @@ using MiniSheets.Core.Formula;
 
 namespace MiniSheets.State;
 
-public class SetCellSpreadsheetCommand : SpreadsheetCommand
+public class SetCellTextSpreadsheetCommand : SpreadsheetCommand
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
     private CellKey _cellKey;
     private string  _currentText;
     private string  _previousText = "";
 
-    public SetCellSpreadsheetCommand
+    public SetCellTextSpreadsheetCommand
         (SpreadsheetEngine spreadsheetEngine, CellKey cellKey, string text)
     {
         _spreadsheetEngine = spreadsheetEngine;
