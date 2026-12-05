@@ -7,7 +7,7 @@ using MiniSheets.UI.Models;
 
 namespace MiniSheets.UI;
 
-internal sealed class MenuBar : Border
+public sealed class MenuBar : Border
 {
     public event EventHandler? BordersClicked;
 
@@ -53,7 +53,7 @@ internal sealed class MenuBar : Border
             Children =
             {
                 CreateMenuButton("File", "New", "Open", "Save", "Save As", "Import CSV", "Export CSV", "Settings", "Exit"),
-                CreateMenuButton("Edit", "Cut", "Copy", "Paste"),
+                CreateMenuButton("Edit", "Undo", "Redo", "Cut", "Copy", "Paste"),
                 CreateMenuButton("Format", "Fill", "Text colour", "Increase decimals", "Decrease decimals", "Borders"),
                 //CreateMenuButton("Sheet", "Add Sheet", "Rename Sheet", "Delete Sheet", "Insert row above", "Delete row", "Insert column left", "Delete column"),
             }

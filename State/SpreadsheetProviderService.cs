@@ -4,7 +4,7 @@ using MiniSheets.Core.Model;
 namespace MiniSheets.State;
 
 // Class that connects the GUI with the SpeadsheetEngine logic
-class SpreadsheetProviderService
+public class SpreadsheetProviderService
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
     private readonly SpreadsheetCommandHistory _commandHistory = new();
@@ -12,6 +12,11 @@ class SpreadsheetProviderService
     public SpreadsheetProviderService(SpreadsheetEngine spreadsheetEngine)
     {
         _spreadsheetEngine = spreadsheetEngine;
+    }
+
+    public CellValue GetCellValue(CellKey cellKey)
+    {
+        return _spreadsheetEngine.GetCellValue(cellKey);
     }
 
     public string GetFormattedCellValue(CellKey cellValue)

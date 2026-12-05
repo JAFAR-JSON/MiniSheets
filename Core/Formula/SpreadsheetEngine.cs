@@ -65,7 +65,7 @@ public class SpreadsheetEngine
         // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
         // Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
         Sheet sheet = _workbook.Sheet;
-        Cell  cell  = sheet.GetCell(cellKey);
+        Cell cell = sheet.GetCell(cellKey);
 
         cell.Raw = text;
         cell.Ast = _valueParser.Parse(cell);
@@ -118,6 +118,22 @@ public class SpreadsheetEngine
                 _pendingEvents.Add(new SpreadsheetEvent.CellChanged(found[0]));
             }
         }
+    }
+
+    public void SetRawCellText(CellKey cellKey, string text)
+    {
+        Sheet sheet = _workbook.Sheet;
+        Cell cell = sheet.GetCell(cellKey);
+
+        cell.Raw = text;
+    }
+    
+    public CellValue GetCellValue(CellKey cellKey)
+    {
+        Sheet sheet = _workbook.Sheet;
+        Cell cell = sheet.GetCell(cellKey);
+
+        return cell.Value;
     }
 
     public string GetFormattedCellText(CellKey cellKey)

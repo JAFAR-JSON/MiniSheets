@@ -57,6 +57,19 @@ public class CoreTests
     }
 
     [Fact]
+    public void SpreadsheetEngine_GetRawAndFormattedCellText_ReturnsDifferentRepresentations()
+    {
+        Workbook workbook = new();
+        SpreadsheetEngine spreadsheetEngine = new(workbook);
+        CellKey cellKey = new(0, 1);
+
+        spreadsheetEngine.SetCellText(cellKey, "=1+2");
+
+        Assert.Equal("=1+2", spreadsheetEngine.GetRawCellText(cellKey));
+        Assert.Equal("3", spreadsheetEngine.GetFormattedCellText(cellKey));
+    }
+
+    [Fact]
     public void SpreadsheetEngine_SetJoinText_ReturnsJoined()
     {
         Workbook workbook = new();

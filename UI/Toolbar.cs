@@ -7,7 +7,7 @@ using Avalonia.Styling;
 
 namespace MiniSheets.UI;
 
-internal sealed class ToolBar : Border
+public sealed class ToolBar : Border
 {
     public event EventHandler? CopyButtonClicked;
     public event EventHandler? PasteButtonClicked;
@@ -28,6 +28,16 @@ internal sealed class ToolBar : Border
                 CreateToolButton("New"),
                 CreateToolButton("Open"),
                 CreateToolButton("Save"),
+                new Separator
+                {
+                    Height = 30,
+                    Width = 1,
+                    Background = new SolidColorBrush(Color.Parse("#aca3a370")),
+                    Margin = new Thickness(0),
+                    Padding = new Thickness(2, 4)
+                },
+                CreateToolButton("Undo"),
+                CreateToolButton("Redo"),
                 new Separator
                 {
                     Height = 30,
