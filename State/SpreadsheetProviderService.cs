@@ -7,6 +7,7 @@ namespace MiniSheets.State;
 class SpreadsheetProviderService
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
+    private readonly SpreadsheetCommandHistory _commandHistory = new();
 
     public SpreadsheetProviderService(SpreadsheetEngine spreadsheetEngine)
     {
@@ -23,8 +24,23 @@ class SpreadsheetProviderService
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public void SetCellValue(CellKey cellKey, string value)
+    public List<CellKey> SetCellValue(CellKey cellKey, string value)
     {
-        _spreadsheetEngine.SetCellText(cellKey, value);
+        var command = new SetCellSpreadsheetCommand(_spreadsheetEngine, cellKey, value);
+        _commandHistory.Do(command);
+        return _spreadsheetEngine.GetPendingChanges();
+    }
+
+    public void Undo()
+    {
+        try
+        {
+            _commandHistory.Undo();
+        }
+        catch (ArgumentOutOfRangeException) { }
+    }
+
+    public void Redo()
+    {
     }
 }

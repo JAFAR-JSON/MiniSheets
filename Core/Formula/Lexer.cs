@@ -1,6 +1,5 @@
 using System.Text;
 using MiniSheets.Shared;
-using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 

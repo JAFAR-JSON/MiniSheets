@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using MiniSheets.Shared;
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Format;
 
@@ -16,6 +15,9 @@ public class SpreadsheetEngine
     private readonly LocaleSettings _localeSettings;
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
+
+    // Non-dependencies
+    private List<SpreadsheetEvent> _pendingEvents = new();
 
     public SpreadsheetEngine(Workbook workbook)
     {
@@ -52,13 +54,16 @@ public class SpreadsheetEngine
     }
 
     /// <summary>
+    /// Sets the text of the specified cell to the given text.
+    /// Cells recalculated using this function can be gotten with GetPendingChanges.
+    ///
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
     /// Currently, it returns EVERY cell.
     /// </summary>
-    public List<CellKey> SetCellText(CellKey cellKey, string text)
+    public void SetCellText(CellKey cellKey, string text)
     {
-        Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
-        Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
+        // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
+        // Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
         Sheet sheet = _workbook.Sheet;
         Cell  cell  = sheet.GetCell(cellKey);
 
@@ -70,50 +75,64 @@ public class SpreadsheetEngine
         RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
-        Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
+        // Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
         foreach (var c in recalculationInfo.Circular)
         {
             cell.Value = new CellValue.Error("#CIRC!");
-            Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
+            // Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
         }
+        cellKeys.AddRange(recalculationInfo.Circular);
 
-        Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
-        foreach (var c in cellKeys)
-        {
-            Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
-        }
+        // Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
+        // foreach (var c in cellKeys)
+        // {
+        //     Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
+        // }
 
         foreach (CellKey recalculatedCellKey in cellKeys)
         {
-            Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
+            // Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
                 recalculatedCell.Raw = "";
                 recalculatedCell.Ast = _valueParser.Parse(cell);
-                // throw new UnreachableException();
             }
-            Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
+            // Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
+            // Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
-        return cellKeys;
+        foreach (CellKey c in cellKeys)
+        {
+            var found = _pendingEvents.Aggregate
+                (new List<CellKey>(), (current, next) => next switch
+                {
+                    SpreadsheetEvent.CellChanged e => current.Append(e.CellKey).ToList(),
+                    _ => current,
+                })
+                .FindAll(k => c.Column == k.Column && c.Row == k.Row);
+
+            if (found.Count > 0)
+            {
+                _pendingEvents.Add(new SpreadsheetEvent.CellChanged(found[0]));
+            }
+        }
     }
 
     public string GetFormattedCellText(CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
-
-        return _valueFormatter.Format(cell);
-    }
+        => _valueFormatter.Format(_workbook.GetCell(cellKey));
 
     public string GetRawCellText(CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
+        => _workbook.GetCell(cellKey).Raw;
 
-        return cell.Raw;
+    public List<SpreadsheetEvent> GetPendingEvents()
+    {
+        var pendingEvents = _pendingEvents;
+        _pendingEvents = new();
+        return pendingEvents;
     }
+
+    public bool HasPendingEvents()
+        => _pendingEvents.Count > 0;
 }
