@@ -17,7 +17,7 @@ public class SpreadsheetEngine
     private readonly ValueFormatter _valueFormatter;
 
     // Non-dependencies
-    private List<SpreadsheetEvent> _pendingEvents = new();
+    private Queue<SpreadsheetEvent> _eventQueue = new();
 
     public SpreadsheetEngine(Workbook workbook)
     {
@@ -103,31 +103,9 @@ public class SpreadsheetEngine
             // Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
-        foreach (CellKey c in cellKeys)
-        {
-            var found = _pendingEvents.Aggregate
-                (new List<CellKey>(), (current, next) => next switch
-                {
-                    SpreadsheetEvent.CellChanged e => current.Append(e.CellKey).ToList(),
-                    _ => current,
-                })
-                .FindAll(k => c.Column == k.Column && c.Row == k.Row);
-
-            if (found.Count > 0)
-            {
-                _pendingEvents.Add(new SpreadsheetEvent.CellChanged(found[0]));
-            }
-        }
+        _eventQueue.Enqueue(new SpreadsheetEvent.CellsChanged(cellKeys));
     }
 
-    public void SetRawCellText(CellKey cellKey, string text)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
-
-        cell.Raw = text;
-    }
-    
     public CellValue GetCellValue(CellKey cellKey)
     {
         Sheet sheet = _workbook.Sheet;
@@ -142,13 +120,16 @@ public class SpreadsheetEngine
     public string GetRawCellText(CellKey cellKey)
         => _workbook.GetCell(cellKey).Raw;
 
-    public List<SpreadsheetEvent> GetPendingEvents()
+    /// <summary>
+    /// Calling this function resets the event queue.
+    /// </summary>
+    public Queue<SpreadsheetEvent> GetEventQueueDestructive()
     {
-        var pendingEvents = _pendingEvents;
-        _pendingEvents = new();
-        return pendingEvents;
+        var eventQueue = _eventQueue;
+        _eventQueue = new();
+        return eventQueue;
     }
 
     public bool HasPendingEvents()
-        => _pendingEvents.Count > 0;
+        => _eventQueue.Count > 0;
 }

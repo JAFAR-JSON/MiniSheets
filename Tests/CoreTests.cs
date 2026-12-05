@@ -38,10 +38,9 @@ public class CoreTests
         {
             SpreadsheetEngine spreadsheetEngine = new(workbook);
 
-            List<CellKey> cellKeys;
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 1), "2");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 2), "3");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 3), "=A1+A2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 1), "2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 2), "3");
+            spreadsheetEngine.SetCellText(new CellKey(0, 3), "=A1+A2");
 
             Cell cell = workbook.GetCell(new CellKey(0, 3));
             Assert.True(cell.Value is CellValue.Number, "Cell value is not a number: " + cell.Value);
@@ -78,10 +77,9 @@ public class CoreTests
         {
             SpreadsheetEngine spreadsheetEngine = new(workbook);
 
-            List<CellKey> cellKeys;
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 1), "Hello");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 2), ", World!");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 3), "=A1&A2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 1), "Hello");
+            spreadsheetEngine.SetCellText(new CellKey(0, 2), ", World!");
+            spreadsheetEngine.SetCellText(new CellKey(0, 3), "=A1&A2");
 
             Cell cell = workbook.GetCell(new CellKey(0, 3));
             Assert.True(cell.Value is CellValue.Text, "Cell value is not a number: " + cell.Value);
@@ -105,13 +103,12 @@ public class CoreTests
         {
             SpreadsheetEngine spreadsheetEngine = new(workbook);
 
-            List<CellKey> cellKeys;
             // Console.WriteLine($"DEBUG: CoreTests: {true}");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 1), "1");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 2), "2");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 3), "7");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(1, 1), "7");
-            cellKeys = spreadsheetEngine.SetCellText(new CellKey(0, 4), "=SUM(A1:A3, B1)");
+            spreadsheetEngine.SetCellText(new CellKey(0, 1), "1");
+            spreadsheetEngine.SetCellText(new CellKey(0, 2), "2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 3), "7");
+            spreadsheetEngine.SetCellText(new CellKey(1, 1), "7");
+            spreadsheetEngine.SetCellText(new CellKey(0, 4), "=SUM(A1:A3, B1)");
             // Console.WriteLine($"DEBUG: CoreTests: {cellKeys.Count}");
 
             Cell cell = workbook.GetCell(new CellKey(0, 4));

@@ -19,33 +19,51 @@ public class SpreadsheetProviderService
         return _spreadsheetEngine.GetCellValue(cellKey);
     }
 
-    public string GetFormattedCellValue(CellKey cellValue)
+    public string GetFormattedCellText(CellKey cellValue)
     {
         return _spreadsheetEngine.GetFormattedCellText(cellValue);
     }
 
-    public string GetRawCellValue(CellKey cellValue)
+    public string GetRawCellText(CellKey cellValue)
     {
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public List<CellKey> SetCellValue(CellKey cellKey, string value)
+    public List<CellKey> SetCellText(CellKey cellKey, string text)
     {
-        var command = new SetCellSpreadsheetCommand(_spreadsheetEngine, cellKey, value);
+        var command =
+            new SetCellSpreadsheetCommand(_spreadsheetEngine, cellKey, text);
         _commandHistory.Do(command);
-        return _spreadsheetEngine.GetPendingChanges();
+
+        List<List<CellKey>> listOfLists = new();
+        foreach (var e in _spreadsheetEngine.GetEventQueueDestructive())
+        {
+            if (e is SpreadsheetEvent.CellsChanged eChanged)
+            {
+                listOfLists.AddRange(eChanged.CellKeys);
+            }
+        }
+
+        return listOfLists.SelectMany(ls => ls).ToList();
     }
 
-    public void Undo()
+    public Queue<SpreadsheetEvent> Undo()
     {
         try
         {
             _commandHistory.Undo();
+            return _spreadsheetEngine.GetEventQueueDestructive();
         }
-        catch (ArgumentOutOfRangeException) { }
+        catch (ArgumentOutOfRangeException) { return new Queue<SpreadsheetEvent>(); }
     }
 
-    public void Redo()
+    public Queue<SpreadsheetEvent> Redo()
     {
+        try
+        {
+            _commandHistory.Redo();
+            return _spreadsheetEngine.GetEventQueueDestructive();
+        }
+        catch (ArgumentOutOfRangeException) { return new Queue<SpreadsheetEvent>(); }
     }
 }

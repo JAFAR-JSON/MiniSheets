@@ -2,10 +2,10 @@ namespace MiniSheets.State;
 
 public class SpreadsheetCommandHistory
 {
-    private readonly List<ISpreadsheetCommand> _commands = new();
+    private readonly List<SpreadsheetCommand> _commands = new();
     private int _positionInHistory = -1;
 
-    public void Do(ISpreadsheetCommand command)
+    public void Do(SpreadsheetCommand command)
     {
         command.Execute();
         ++_positionInHistory;
