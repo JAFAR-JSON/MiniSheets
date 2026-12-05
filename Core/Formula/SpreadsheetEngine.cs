@@ -101,14 +101,6 @@ public class SpreadsheetEngine
         return cellKeys;
     }
 
-    public void SetRawCellText(CellKey cellKey, string text)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
-
-        cell.Raw = text;
-    }
-    
     public CellValue GetCellValue(CellKey cellKey)
     {
         Sheet sheet = _workbook.Sheet;
