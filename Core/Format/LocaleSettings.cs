@@ -23,6 +23,16 @@ public class LocaleSettings
         };
     }
 
+    public string DelimiterSeperator
+    {
+        get => CurrentLocale switch
+        {
+            LocaleType.EN_US => ",",
+            LocaleType.LT_LT => ";",
+            _ => throw new UnreachableException()
+        };
+    }
+
     // TODO: Figure this out, since we can have only one seperator
     // (we also need '\u00A0' for Lithuanian).
     public string ThousandsSeperator

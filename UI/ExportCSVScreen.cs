@@ -5,13 +5,21 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using MiniSheets.Core.Format;
+using MiniSheets.Core.Model;
+using MiniSheets.IO;
 
 public class ExportCSVScreen : Window
 {
     private ComboBox? delimiterComboBox;
+    private readonly Sheet _sheet;
+    private readonly LocaleSettings _localeSettings;
+    public event EventHandler<string>? ChangeStatusBarText;
 
-    public ExportCSVScreen()
+    public ExportCSVScreen(Sheet sheet, LocaleSettings localeSettings)
     {
+        _sheet = sheet;
+        _localeSettings = localeSettings;
         Title = "Export CSV";
         Width = 400;
         Height = 175;
@@ -32,8 +40,12 @@ public class ExportCSVScreen : Window
             RowDefinitions = new RowDefinitions("Auto, Auto, Auto, Auto"),
         };
 
-        // Using default values right now
-        var sheetInfoPanel = CreateSheetInfoPanel("Sheet1", "A1:C10");
+        var range = _sheet.GetRange();
+        if (string.IsNullOrEmpty(range))
+        {
+            range = "A1";
+        }
+        var sheetInfoPanel = CreateSheetInfoPanel(_sheet.Name, range);
 
         var delimiterPanel = CreateDelimiterPanel();
 
@@ -105,6 +117,12 @@ public class ExportCSVScreen : Window
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        var localeDelimiterIndex = _localeSettings.DelimiterSeperator switch
+        {
+            "," => 0,
+            ";" => 1,
+            _ => 0
+        };
         delimiterComboBox = new ComboBox
         {
             Width = 115,
@@ -116,7 +134,7 @@ public class ExportCSVScreen : Window
                 "Semicolon",
                 "Tab"
             },
-            SelectedIndex = 0
+            SelectedIndex = localeDelimiterIndex
         };
 
         panel.Children.Add(label);
@@ -145,31 +163,53 @@ public class ExportCSVScreen : Window
 
         cancelButton.Click += (_, _) => Close();
 
+        var range = _sheet.GetRange();
+
         var exportButton = new Button
         {
             Content = "Export",
             MinWidth = 48,
             Height = 25,
             FontSize = 12,
-            Padding = new Thickness(10, 2)
+            Padding = new Thickness(10, 2),
+            IsEnabled = !string.IsNullOrEmpty(range)
         };
 
-        exportButton.Click += (_, _) =>
+        exportButton.Click += async (_, _) =>
         {
-            char delimiter = delimiterComboBox?.SelectedIndex switch
-            {
-                // TODO: Trigger CSV export using the selected delimiter.
-                0 => ',',
-                1 => ';',
-                2 => '\t',
-                _ => ','
-            };
-
-            Close();
+            CallCsvWriter();
         };
         panel.Children.Add(cancelButton);
         panel.Children.Add(exportButton);
 
         return panel;
+    }
+
+    private async void CallCsvWriter()
+    {
+        var delimiter = delimiterComboBox?.SelectedIndex switch
+        {
+            0 => ',',
+            1 => ';',
+            2 => '\t',
+            _ => ','
+        };
+
+        var csvWriter = new CsvWriter(delimiter.ToString());
+        var result = await csvWriter.PickFileLocation();
+
+        if (result is null)
+            return;
+
+        string filePath = result.Value.path;
+        string fileName = result.Value.fileName;
+        if (string.IsNullOrEmpty(filePath))
+            return;
+
+        csvWriter.WriteCsv(filePath, fileName, _sheet);
+
+        ChangeStatusBarText?.Invoke(this, $"Exported Sheet1 to \"{fileName}\"");
+
+        Close();
     }
 }
