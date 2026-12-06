@@ -49,7 +49,10 @@ public class Evaluator
         };
     
     private CellValue GetCellValue(int column, int row)
-        => GetCellValue(new CellKey(column, row));
+    {
+        CellValue value = GetCellValue(new CellKey(column, row));
+        return value is CellValue.Empty ? new CellValue.Number(0) : value;
+    }
 
     private CellValue GetCellValue(CellKey key)
         => _workbook.Sheet.GetCell(key).Value;

@@ -14,7 +14,7 @@ using MiniSheets.Shared;
 
 namespace MiniSheets.UI;
 
-internal class GridView : Border
+public class GridView : Border
 {
     private readonly Grid _grid;
 
@@ -32,13 +32,13 @@ internal class GridView : Border
 
     private const int MaxRows = 10000;
     private const int MaxColumns = 702;
+    private const int MaxCellLength = 32767;
 
     private int _renderedRows = InitialRows;
     private int _renderedColumns = InitialColumns;
     private bool _isUpdatingScroll;
     private double _lastOffsetX;
     private double _lastOffsetY;
-
     private const int BatchSize = 20;
 
     private Border? _selectedCell;
@@ -62,7 +62,7 @@ internal class GridView : Border
         {
             ColumnDefinitions = new ColumnDefinitions(
                 string.Join(", ",
-                    new[] { "40" }.Concat(
+                    new[] { "45" }.Concat(
                         Enumerable.Repeat(CellWidth.ToString(), InitialColumns)
                     )
                 )
@@ -81,10 +81,27 @@ internal class GridView : Border
         Child = _scrollViewer;
 
         _scrollViewer.ScrollChanged += (_, _) => OnScrollChanged();
-        AttachedToVisualTree += (_, _) => VirtualizeVisibleCells();
+        AttachedToVisualTree += (_, _) =>
+        {
+            VirtualizeVisibleCells();
+            Dispatcher.UIThread.Post(
+                () => _selectedCell?.Focus(),
+                DispatcherPriority.Input);
+        };
 
+        Initialize();
+    }
+
+    private void Initialize()
+    {
         CreateHeaders();
         CreateInitialRows();
+
+        var firstCell = GetCell(0, 1);
+        if (firstCell != null)
+        {
+            CellClicked(firstCell);
+        }
     }
 
     private static RowDefinitions CreateInitialRowDefinitions()
@@ -103,7 +120,7 @@ internal class GridView : Border
     // Add a cell to the grid if it is not already visible
     private void AddVisibleCell(int row, int column)
     {
-        var key = new CellKey(row, column);
+        var key = new CellKey(column - 1, row + 1);
 
         if (_visibleCells.ContainsKey(key))
             return;
@@ -168,7 +185,7 @@ internal class GridView : Border
             FinishEditing();
 
         foreach (var key in _visibleCells.Keys
-                     .Where(key => key.Column > columnCount)
+                     .Where(key => key.Column >= columnCount)
                      .ToList())
         {
             RemoveVisibleCell(key);
@@ -190,7 +207,7 @@ internal class GridView : Border
             FinishEditing();
 
         foreach (var key in _visibleCells.Keys
-                     .Where(key => key.Row >= rowCount)
+                     .Where(key => key.Row > rowCount)
                      .ToList())
         {
             RemoveVisibleCell(key);
@@ -236,7 +253,8 @@ internal class GridView : Border
             BorderThickness = new Thickness(0.6),
             Child = new TextBlock
             {
-                Text = _spreadsheetProviderService.GetFormattedCellValue(new CellKey(rowIndex, columnIndex)),
+                Text = _spreadsheetProviderService.GetFormattedCellText(
+                    new CellKey(columnIndex - 1, rowIndex + 1)),
                 FontSize = 14,
                 Foreground = new SolidColorBrush(Color.Parse("#374151")),
                 Padding = new Thickness(4, 0, 0, 0),
@@ -279,6 +297,7 @@ internal class GridView : Border
 
         Grid.SetRow(cell, rowIndex + 1);
         Grid.SetColumn(cell, columnIndex);
+
         return cell;
     }
 
@@ -287,19 +306,19 @@ internal class GridView : Border
         if (_activeTextBox != null)
             return;
 
-        var cellKey = new CellKey(rowIndex, columnIndex);
+        var cellKey = GetCellKey(cell);
 
         var textBox = new TextBox
         {
-            Text = _spreadsheetProviderService.GetRawCellValue(cellKey),//(cell.Child as TextBlock)?.Text ?? "",//_spreadsheetProviderService.GetRawCellValue(0, cellKey),
+            Text = _spreadsheetProviderService.GetRawCellText(cellKey),
             FontSize = 14,
-            Foreground = new SolidColorBrush(Color.Parse("#374151")),
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0),
             VerticalContentAlignment = VerticalAlignment.Center,
             Styles = { CreateTextBoxFocusStyle() }
         };
 
+        ResetCellBorder(cell);
         cell.Child = textBox;
         _activeTextBox = textBox;
         _editingCell = cell;
@@ -307,10 +326,14 @@ internal class GridView : Border
         StatusTextChanged?.Invoke(this, "Enter");
         textBox.CaretIndex = textBox.Text?.Length ?? 0;
         textBox.LostFocus += (_, _) => FinishEditing();
-        textBox.TextChanged += (_, _) => NotifySelectedCellChanged(cell);
+        textBox.TextChanged += (_, _) =>
+        {
+            _spreadsheetProviderService.SetCellText(cellKey, textBox.Text ?? string.Empty);
+            NotifySelectedCellChanged(cell);
+        };
         textBox.AddHandler(KeyDownEvent, (_, keyEvent) =>
         {
-            if (IsNavigationKey(keyEvent.Key))
+            if (keyEvent.Key != Key.Left && keyEvent.Key != Key.Right && IsNavigationKey(keyEvent.Key))
             {
                 keyEvent.Handled = HandleNavigationKey(rowIndex, columnIndex, keyEvent);
             }
@@ -397,7 +420,7 @@ internal class GridView : Border
                 (row < firstRow || row >= lastRow || column < firstColumn || column > lastColumn) &&
                 cell != _selectedCell && cell != _editingCell)
             {
-                RemoveVisibleCell(new CellKey(row, column));
+                RemoveVisibleCell(new CellKey(column - 1, row + 1));
             }
             // Remove offscreen row headers
             else if (row >= 0 && column == 0 &&
@@ -523,31 +546,86 @@ internal class GridView : Border
             }
         }
     }
-    
+
     public void UpdateSelectedCellContent(string text)
     {
         if (_selectedCell == null)
             return;
 
         // Update the raw value of the selected cell
-        var cellKey = new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell));
-        var oldText = _spreadsheetProviderService.GetRawCellValue(cellKey);
-        _spreadsheetProviderService.SetCellValue(cellKey, text);
+        CellKey cellKey = GetCellKey(_selectedCell);
+        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
+        List<CellKey> recalculatedCells = _spreadsheetProviderService.SetCellText(cellKey, text);
+        RefreshVisibleCells(recalculatedCells);
         if (oldText != text)
             CellContentChanged?.Invoke(this, EventArgs.Empty);
 
-        Console.WriteLine($"DEBUG: UpdateSelectedCellContent({cellKey}, {text})");
+        if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
+            RefreshVisibleCell(cellKey, _selectedCell);
+
+        NotifySelectedCellChanged(_selectedCell);
+    }
+
+    private void RefreshVisibleCells(IEnumerable<CellKey> cellKeys)
+    {
+        foreach (CellKey cellKey in cellKeys)
+        {
+            if (_visibleCells.TryGetValue(cellKey, out Border? visibleCell))
+                RefreshVisibleCell(cellKey, visibleCell);
+        }
+    }
+
+    private void RefreshVisibleCells()
+        => RefreshVisibleCells(_visibleCells.Keys);
+
+    private void RefreshVisibleCell(CellKey cellKey, Border visibleCell)
+    {
+        if (visibleCell.Child is TextBox textBox)
+        {
+            textBox.Text = _spreadsheetProviderService.GetRawCellText(cellKey);
+            SetCellForeground(cellKey, textBox);
+            return;
+        }
+
+        if (visibleCell.Child is TextBlock textBlock)
+        {
+            textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
+            SetCellForeground(cellKey, textBlock);
+        }
+    }
+
+    private void SetCellForeground(CellKey cellKey, Control control)
+    {
+        string foregroundColor =
+            _spreadsheetProviderService.GetCellValue(cellKey) is CellValue.Error
+                ? "#B00020"
+                : "#374151";
+        var foreground = new SolidColorBrush(Color.Parse(foregroundColor));
+
+        switch (control)
+        {
+            case TextBlock textBlock:
+                textBlock.Foreground = foreground;
+                break;
+            case TextBox textBox:
+                textBox.Foreground = foreground;
+                break;
+        }
+    }
+
+    public void UpdateRawCellContent(string text)
+    {
+        if (_selectedCell == null)
+            return;
+
+        // Update the raw value of the selected cell
+        var cellKey = GetCellKey(_selectedCell);
+        _spreadsheetProviderService.SetCellText(cellKey, text);
 
         if (_selectedCell.Child is TextBlock textBlock)
         {
-            textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+            textBlock.Text = _spreadsheetProviderService.GetRawCellText(cellKey);
         }
-        else if (_selectedCell.Child is TextBox textBox)
-        {
-            textBox.Text = _spreadsheetProviderService.GetRawCellValue(cellKey);
-        }
-
-        NotifySelectedCellChanged(_selectedCell);
     }
 
     private static bool IsNavigationKey(Key key)
@@ -588,6 +666,14 @@ internal class GridView : Border
                ?? string.Empty;
     }
 
+    private static CellKey GetCellKey(Border cell)
+    {
+        return new CellKey(
+            Grid.GetColumn(cell) - 1,
+            Grid.GetRow(cell)
+        );
+    }
+
     private bool HandleNavigationKey(int currentRow, int currentColumn, KeyEventArgs keyEvent)
     {
         if (_isHandlingNavigation)
@@ -609,12 +695,27 @@ internal class GridView : Border
         }
     }
 
+    public void CellClicked()
+    {
+        if (_selectedCell == null)
+            return;
+
+        FinishEditing();
+        CellClicked(_selectedCell);
+    }
+
     private void CellClicked(Border cellBorder)
     {
         // If another cell is being edited, finish editing
         if (_activeTextBox != null && _editingCell != cellBorder)
         {
             FinishEditing();
+        }
+
+        if (_selectedCell != null && _selectedCell != cellBorder)
+        {
+            var selectedCellKey = GetCellKey(_selectedCell);
+            UpdateSelectedCellContent(_spreadsheetProviderService.GetRawCellText(selectedCellKey));
         }
 
         // Deselect previous cell
@@ -640,15 +741,15 @@ internal class GridView : Border
         StatusTextChanged?.Invoke(this, "Ready");
     }
 
-   private void NotifySelectedCellChanged(Border cell)
+    private void NotifySelectedCellChanged(Border cell)
     {
         var row = Grid.GetRow(cell);
         var column = Grid.GetColumn(cell);
 
-        var cellKey = new CellKey(column - 1, row);
+        var cellKey = GetCellKey(cell);
         var cellName = $"{GetColumnName(column - 1)}{row}";
 
-        var rawText = _spreadsheetProviderService.GetRawCellValue(cellKey);
+        var rawText = _spreadsheetProviderService.GetRawCellText(cellKey);
 
         SelectedCellChanged?.Invoke(this, (cellName, rawText));
     }
@@ -670,23 +771,16 @@ internal class GridView : Border
         foreach (var kvp in _sheet.Cells.ToList())
         {
             if (kvp.Value.Raw != "")
-                _spreadsheetProviderService.SetCellValue(kvp.Key, "");
+                _spreadsheetProviderService.SetCellText(kvp.Key, "");
         }
         _sheet.Name = sheet.Name;
 
         foreach (var kvp in sheet.Cells)
         {
-            _spreadsheetProviderService.SetCellValue(kvp.Key, kvp.Value.Raw);
+            _spreadsheetProviderService.SetCellText(kvp.Key, kvp.Value.Raw);
         }
 
-        foreach (var cell in _visibleCells.Values)
-        {
-            if (cell.Child is TextBlock textBlock)
-            {
-                var cellKey = new CellKey(Grid.GetColumn(cell) - 1, Grid.GetRow(cell));
-                textBlock.Text = _spreadsheetProviderService.GetFormattedCellValue(cellKey);
-            }
-        }
+        RefreshVisibleCells();
 
         if (_selectedCell != null)
             NotifySelectedCellChanged(_selectedCell);
@@ -843,6 +937,59 @@ internal class GridView : Border
         }
     }
 
+    public void ImportCsvValues(List<List<string>> csvValues, bool isFirstRowHeader)
+    {
+        if (csvValues.Count == 0)
+            return;
+
+        var columnCount = csvValues.Max(row => row.Count);
+        var rowCount = csvValues.Count;
+        if (csvValues.Count > MaxRows || columnCount > MaxColumns)
+        {
+            StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
+            columnCount = Math.Min(columnCount, MaxColumns);
+            rowCount = Math.Min(rowCount, MaxRows);
+        }
+        ClearAllCells();
+
+        // Right now importing a lot of data is super slow
+        for (int row = 0; row < rowCount; row++)
+        {
+            for (int column = 0; column < csvValues[row].Count; column++)
+            {
+                var cellKey = new CellKey(column, row + 1);
+                var value = csvValues[row][column];
+                if (value.Length > MaxCellLength)
+                {
+                    value = value.Substring(0, MaxCellLength);
+                }
+                _spreadsheetProviderService.SetCellText(cellKey, value);
+
+                if (_visibleCells.TryGetValue(cellKey, out var cell) &&
+                    cell.Child is TextBlock textBlock)
+                {
+                    textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
+
+                    // For now make header row bold if the first row is a headers
+                    if (isFirstRowHeader && row == 0)
+                    {
+                        textBlock.FontWeight = FontWeight.Bold;
+                    }
+                }
+            }
+        }
+
+        RefreshVisibleCells();
+
+        var firstCell = GetCell(0, 1);
+        if (firstCell != null)
+        {
+            CellClicked(firstCell);
+        }
+        EnsureRenderedThrough(rowCount - 1, columnCount);
+        VirtualizeVisibleCells();
+    }
+
     private Border? GetCell(int row, int column)
     {
         return _grid.Children
@@ -881,6 +1028,22 @@ internal class GridView : Border
         }
     }
 
+    private void ClearAllCells()
+    {
+        foreach (var cell in _visibleCells.Values)
+        {
+            var cellKey = GetCellKey(cell);
+            _spreadsheetProviderService.SetCellText(cellKey, "");
+
+            if (cell.Child is TextBlock textBlock)
+            {
+                textBlock.Text = "";
+            }
+        }
+
+        RefreshVisibleCells();
+    }
+
     private static void PermenantlyHighlightCell(Border cell)
     {
         cell.BorderBrush = new SolidColorBrush(Color.Parse("#565b5f"));
@@ -901,52 +1064,54 @@ internal class GridView : Border
         var textBox = _activeTextBox;
         var editingCell = _editingCell;
 
-        if (editingCell.Child is TextBox)
+        if (editingCell.Child is TextBox && textBox.Text != null)
         {
-            var cellKey = new CellKey(Grid.GetColumn(editingCell) - 1, Grid.GetRow(editingCell));
-            var oldText = _spreadsheetProviderService.GetRawCellValue(cellKey);
-            _spreadsheetProviderService.SetCellValue(cellKey, textBox.Text);
+            var cellKey = GetCellKey(editingCell);
+            if (textBox.Text.Length > MaxCellLength)
+            {
+                textBox.Text = textBox.Text.Substring(0, MaxCellLength);
+            }
+            string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
+            List<CellKey> recalculatedCells =
+                _spreadsheetProviderService.SetCellText(cellKey, textBox.Text);
+            RefreshVisibleCells(recalculatedCells);
             if (oldText != textBox.Text)
                 CellContentChanged?.Invoke(this, EventArgs.Empty);
 
-         
-
             string formattedText =
-            _spreadsheetProviderService.GetFormattedCellValue(cellKey);
+            _spreadsheetProviderService.GetFormattedCellText(cellKey);
 
             var cellContent = new TextBlock
             {
                 Text = formattedText,
                 FontSize = 14,
-                Foreground = new SolidColorBrush(Color.Parse("#374151")),
                 TextAlignment = TextAlignment.Left,
                 Padding = new Thickness(4, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
-
             editingCell.Child = cellContent;
+            RefreshVisibleCell(cellKey, editingCell);
         }
         StatusTextChanged?.Invoke(this, "Ready");
 
         _activeTextBox = null;
         _editingCell = null;
     }
-
-
-    private string GetColumnName(int index)
-        => ColumnEncodingConverter.Encode(index) ?? "";
-
+    
     public void GoToCell(string columnName, string rowName)
     {
         if (!int.TryParse(rowName, out int row) || row < 1 || row > MaxRows)
             return;
 
-        int column = ColumnNameToIndex(columnName);
+        int column = ColumnNameToIndex(columnName) + 1;
         if (column < 1 || column > MaxColumns)
             return;
         SelectCellAt(row - 1, column);
     }
+
+    private string GetColumnName(int index)
+        => ColumnEncodingConverter.Encode(index) ?? "";
 
     private int ColumnNameToIndex(string columnName)
         => ColumnEncodingConverter.Decode(columnName) ?? 0;
