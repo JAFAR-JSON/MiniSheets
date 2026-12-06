@@ -328,7 +328,10 @@ public class GridView : Border
         textBox.LostFocus += (_, _) => FinishEditing();
         textBox.TextChanged += (_, _) =>
         {
+            string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
             _spreadsheetProviderService.SetCellText(cellKey, textBox.Text ?? string.Empty);
+            if (oldText != textBox.Text)
+                CellContentChanged?.Invoke(this, EventArgs.Empty);
             NotifySelectedCellChanged(cell);
         };
         textBox.AddHandler(KeyDownEvent, (_, keyEvent) =>
@@ -620,7 +623,10 @@ public class GridView : Border
 
         // Update the raw value of the selected cell
         var cellKey = GetCellKey(_selectedCell);
+        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
         _spreadsheetProviderService.SetCellText(cellKey, text);
+        if (oldText != text)
+            CellContentChanged?.Invoke(this, EventArgs.Empty);
 
         if (_selectedCell.Child is TextBlock textBlock)
         {
