@@ -7,6 +7,7 @@ namespace MiniSheets.State;
 public class SpreadsheetProviderService
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
+    private readonly SpreadsheetCommandHistory _commandHistory = new();
 
     public SpreadsheetProviderService(SpreadsheetEngine spreadsheetEngine)
     {
@@ -28,8 +29,41 @@ public class SpreadsheetProviderService
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public List<CellKey> SetCellText(CellKey cellKey, string text)
+    public void SetCellText(CellKey cellKey, string text)
     {
-        return _spreadsheetEngine.SetCellText(cellKey, text);
+        var command =
+            new SetCellTextSpreadsheetCommand(_spreadsheetEngine, cellKey, text);
+        _commandHistory.Do(command);
     }
+
+    public CellStyle GetCellStyle(CellKey cellKey)
+        => _spreadsheetEngine.GetCellStyle(cellKey);
+
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        var command =
+            new SetCellStyleSpreadsheetCommand(_spreadsheetEngine, cellKey, style);
+        _commandHistory.Do(command);
+    }
+
+    public void Undo()
+    {
+        try
+        {
+            _commandHistory.Undo();
+        }
+        catch (ArgumentOutOfRangeException) { }
+    }
+
+    public void Redo()
+    {
+        try
+        {
+            _commandHistory.Redo();
+        }
+        catch (ArgumentOutOfRangeException) { }
+    }
+
+    public List<CellKey> GetDirtyCellsDestructive()
+        => _spreadsheetEngine.GetDirtyCellsDestructive();
 }

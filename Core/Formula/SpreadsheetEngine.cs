@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using MiniSheets.Shared;
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Format;
 
@@ -17,6 +16,9 @@ public class SpreadsheetEngine
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
 
+    // Non-dependencies
+    private List<CellKey> _dirtyCells = new();
+
     public SpreadsheetEngine(Workbook workbook)
     {
         _workbook = workbook;
@@ -27,6 +29,17 @@ public class SpreadsheetEngine
         _localeSettings = new LocaleSettings(LocaleType.EN_US);
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
+
+        SetWorkbook(_workbook);
+    }
+
+    public void SetWorkbook(Workbook workbook)
+    {
+        _recalculator.SetWorkbook(workbook);
+        _styleManager.SetWorkbook(workbook);
+        _evaluator   .SetWorkbook(workbook);
+
+        _dirtyCells = new();
 
         // Calculate paths for all of that.
         Sheet sheet = _workbook.Sheet;
@@ -49,16 +62,21 @@ public class SpreadsheetEngine
             }
             cell.Value = _evaluator.Evaluate(cell.Ast);
         }
+
+        _dirtyCells.AddRange(cellKeys);
     }
 
     /// <summary>
+    /// Sets the text of the specified cell to the given text.
+    /// Cells recalculated using this function can be gotten with GetDirtyCellsDestructive.
+    ///
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
     /// Currently, it returns EVERY cell.
     /// </summary>
-    public List<CellKey> SetCellText(CellKey cellKey, string text)
+    public void SetCellText(CellKey cellKey, string text)
     {
-        //Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
-        //Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
+        // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
+        // Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
         Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
@@ -70,35 +88,37 @@ public class SpreadsheetEngine
         RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
-        //Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
+        // Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
         foreach (var c in recalculationInfo.Circular)
         {
             cell.Value = new CellValue.Error("#CIRC!");
-            //Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
+            // Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
         }
+        cellKeys.AddRange(recalculationInfo.Circular);
 
-        //Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
-        foreach (var c in cellKeys)
-        {
-            //Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
-        }
+        // Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
+        // foreach (var c in cellKeys)
+        // {
+        //     Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
+        // }
 
         foreach (CellKey recalculatedCellKey in cellKeys)
         {
-            //Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
+            // Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
                 recalculatedCell.Raw = "";
-                recalculatedCell.Ast = _valueParser.Parse(recalculatedCell);
-                // throw new UnreachableException();
+                recalculatedCell.Ast = _valueParser.Parse(cell);
             }
-            //Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
+            // Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            //Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
+            // Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
-        return cellKeys;
+        _dirtyCells.AddRange
+            (cellKeys.Where
+                (k1 => !_dirtyCells.Exists(k2 => k1.Equals(k2))));
     }
 
     public CellValue GetCellValue(CellKey cellKey)
@@ -110,18 +130,45 @@ public class SpreadsheetEngine
     }
 
     public string GetFormattedCellText(CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
-
-        return _valueFormatter.Format(cell);
-    }
+        => _valueFormatter.Format(_workbook.GetCell(cellKey));
 
     public string GetRawCellText(CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
+        => _workbook.GetCell(cellKey).Raw;
 
-        return cell.Raw;
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        int styleId;
+
+        if (_styleManager.FindStyle(style) is {} foundStyleId)
+        {
+            styleId = foundStyleId;
+        }
+        else
+        {
+            styleId = _styleManager.AddStyle(style);
+        }
+
+        _workbook.GetCell(cellKey).StyleId = styleId;
+
+        _dirtyCells.Add(cellKey);
     }
+
+    public CellStyle GetCellStyle(CellKey cellKey)
+    {
+        var styleId = _workbook.GetCell(cellKey).StyleId;
+        return _styleManager.GetStyle(styleId);
+    }
+
+    /// <summary>
+    /// Calling this function resets the event queue.
+    /// </summary>
+    public List<CellKey> GetDirtyCellsDestructive()
+    {
+        var dirtyCells = _dirtyCells;
+        _dirtyCells = new();
+        return dirtyCells;
+    }
+
+    public bool HasPendingEvents()
+        => _dirtyCells.Count > 0;
 }

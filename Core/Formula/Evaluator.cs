@@ -14,7 +14,7 @@ public class Evaluator
         GT  // Greater Than
     };
 
-    private readonly Workbook _workbook;
+    private Workbook _workbook;
     private readonly StyleManager _styleManager;
 
     public Evaluator
@@ -22,6 +22,11 @@ public class Evaluator
     {
         _workbook = workbook;
         _styleManager = styleManager;
+    }
+
+    public void SetWorkbook(Workbook workbook)
+    {
+        _workbook = workbook;
     }
 
     /// <summary>
