@@ -49,11 +49,11 @@ public class SpreadSheetUiEventHandler
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
 
-       
-
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+        _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
+        _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
     }
 
 
@@ -171,6 +171,42 @@ public class SpreadSheetUiEventHandler
 
         _filePath = path;
         SaveToFile();
+    }
+
+    private async void IncreaseDecimalsClicked(object? sender, EventArgs e)
+    {
+        if (_gridView.GetSelectedCellValue() is not CellValue cellValue)
+            return;
+
+        // Not very good, ignores localisation.
+        switch (cellValue)
+        {
+            case CellValue.Number n:
+                _gridView.UpdateSelectedCellContent((n.Value * 10).ToString());
+                break;
+
+            case CellValue.Decimal n:
+                _gridView.UpdateSelectedCellContent((n.Value * 10).ToString());
+                break;
+        }
+    }
+
+    private async void DecreaseDecimalsClicked(object? sender, EventArgs e)
+    {
+        if (_gridView.GetSelectedCellValue() is not CellValue cellValue)
+            return;
+
+        // Not very good, ignores localisation.
+        switch (cellValue)
+        {
+            case CellValue.Number n:
+                _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
+                break;
+
+            case CellValue.Decimal n:
+                _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
+                break;
+        }
     }
 
     private void SaveToFile()

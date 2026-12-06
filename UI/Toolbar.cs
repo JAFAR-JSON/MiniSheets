@@ -1,9 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 
 namespace MiniSheets.UI;
 
@@ -12,6 +10,8 @@ public sealed class ToolBar : Border
     public event EventHandler? CopyButtonClicked;
     public event EventHandler? PasteButtonClicked;
     public event EventHandler? CutButtonClicked;
+    public event EventHandler? IncreaseDecimalsClicked;
+    public event EventHandler? DecreaseDecimalsClicked;
 
     public ToolBar()
     {
@@ -119,6 +119,14 @@ public sealed class ToolBar : Border
         else if (title == "Cut")
         {
             button.Click += (_, _) => CutButtonClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == ".00+")
+        {
+            button.Click += (_, _) => IncreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == ".00-")
+        {
+            button.Click += (_, _) => DecreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
         }
 
         return button;
