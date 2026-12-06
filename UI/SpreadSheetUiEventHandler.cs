@@ -1,6 +1,5 @@
 using System.Text;
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
 using MiniSheets.UI;
@@ -15,15 +14,12 @@ public class SpreadSheetUiEventHandler
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
-    private readonly Workbook _workbook;
-    private readonly FileService _fileService = new();
-    private string? _filePath;
-    private bool _isDirty;
+    private readonly WorkbookFile _workbookFile;
     private bool _closeConfirmed;
 
     public SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
-        _workbook = workbook;
+        _workbookFile = new WorkbookFile(workbook);
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
@@ -137,8 +133,7 @@ public class SpreadSheetUiEventHandler
             return;
 
         _gridView.LoadSheet(new Sheet("Sheet1"));
-        _filePath = null;
-        _isDirty = false;
+        _workbookFile.New();
         UpdateTitle();
     }
 
@@ -147,16 +142,14 @@ public class SpreadSheetUiEventHandler
         if (!await CheckUnsavedChanges())
             return;
 
-        var path = await PickOpenFile();
+        var path = await _workbookFile.PickOpenFile();
         if (path == null)
             return;
 
         try
         {
-            var workbook = _fileService.Open(path);
+            var workbook = _workbookFile.Open(path);
             _gridView.LoadSheet(workbook.Sheet);
-            _filePath = path;
-            _isDirty = false;
             UpdateTitle();
             _statusBar.SetStatusText("Opened");
         }
@@ -168,31 +161,29 @@ public class SpreadSheetUiEventHandler
 
     private void SaveClicked(object? sender, EventArgs e)
     {
-        if (_filePath == null)
+        if (_workbookFile.FilePath == null)
         {
             SaveAsClicked(sender, e);
             return;
         }
 
-        SaveToFile();
+        SaveToFile(_workbookFile.FilePath);
     }
 
     private async void SaveAsClicked(object? sender, EventArgs e)
     {
-        var path = await PickSaveFile();
+        var path = await _workbookFile.PickSaveFile();
         if (path == null)
             return;
 
-        _filePath = path;
-        SaveToFile();
+        SaveToFile(path);
     }
 
-    private void SaveToFile()
+    private void SaveToFile(string path)
     {
         try
         {
-            _fileService.Save(_workbook, _filePath!);
-            _isDirty = false;
+            _workbookFile.Save(path);
             UpdateTitle();
             _statusBar.SetStatusText("Saved");
         }
@@ -212,7 +203,7 @@ public class SpreadSheetUiEventHandler
     {
         _gridView.FinishEditing();
 
-        if (_closeConfirmed || !_isDirty)
+        if (_closeConfirmed || !_workbookFile.IsDirty)
             return;
 
         // Closing cant wait for the dialog
@@ -228,28 +219,26 @@ public class SpreadSheetUiEventHandler
     // If the user cancelled it will return false
     private async Task<bool> CheckUnsavedChanges()
     {
-        if (!_isDirty)
+        if (!_workbookFile.IsDirty)
             return true;
 
         if (TopLevel.GetTopLevel(_gridView) is not Window window)
             return true;
 
-        var fileName = _filePath == null ? "Untitled" : Path.GetFileName(_filePath);
-        var result = await new UnsavedChangesScreen(fileName).ShowDialog<string?>(window);
+        var result = await new UnsavedChangesScreen(_workbookFile.FileName).ShowDialog<string?>(window);
 
         if (result == "Save")
         {
-            if (_filePath == null)
+            var path = _workbookFile.FilePath;
+            if (path == null)
             {
-                var path = await PickSaveFile();
+                path = await _workbookFile.PickSaveFile();
                 if (path == null)
                     return false;
-
-                _filePath = path;
             }
 
-            SaveToFile();
-            return !_isDirty;
+            SaveToFile(path);
+            return !_workbookFile.IsDirty;
         }
 
         return result == "DontSave";
@@ -257,7 +246,7 @@ public class SpreadSheetUiEventHandler
 
     private void MarkDirty(object? sender, EventArgs e)
     {
-        _isDirty = true;
+        _workbookFile.MarkDirty();
         UpdateTitle();
     }
 
@@ -266,49 +255,6 @@ public class SpreadSheetUiEventHandler
         if (TopLevel.GetTopLevel(_gridView) is not Window window)
             return;
 
-        var fileName = _filePath == null ? "Untitled" : Path.GetFileName(_filePath);
-        window.Title = "MiniSheets - " + fileName + (_isDirty ? "*" : "");
-    }
-
-    private async Task<string?> PickSaveFile()
-    {
-        var topLevel = TopLevel.GetTopLevel(_gridView);
-        if (topLevel == null)
-            return null;
-
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Save as",
-            DefaultExtension = "msheet",
-            SuggestedFileName = "Untitled",
-            FileTypeChoices = new[]
-            {
-                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
-            }
-        });
-
-        return file?.TryGetLocalPath();
-    }
-
-    private async Task<string?> PickOpenFile()
-    {
-        var topLevel = TopLevel.GetTopLevel(_gridView);
-        if (topLevel == null)
-            return null;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Open",
-            AllowMultiple = false,
-            FileTypeFilter = new[]
-            {
-                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
-            }
-        });
-
-        if (files.Count == 0)
-            return null;
-
-        return files[0].TryGetLocalPath();
+        window.Title = "MiniSheets - " + _workbookFile.FileName + (_workbookFile.IsDirty ? "*" : "");
     }
 }
