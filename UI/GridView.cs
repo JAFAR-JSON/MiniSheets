@@ -750,6 +750,27 @@ public class GridView : Border
         SelectedCellChanged?.Invoke(this, (cellName, rawText));
     }
 
+    public CellKey? GetSelectedCellKey()
+        => _selectedCell switch
+        {
+            Border border => GetCellKey(border),
+            _ => null
+        };
+
+    public string? GetSelectedCellText()
+        => _selectedCell switch
+        {
+            Border border => GetFormattedCellText(border),
+            _ => null
+        };
+
+    public CellValue? GetSelectedCellValue()
+        => GetSelectedCellKey() switch
+        {
+            CellKey cellKey => _spreadsheetProviderService.GetCellValue(cellKey),
+            _ => null
+        };
+
     public void MoveDownToNextCell()
     {
         if (_selectedCell == null)
