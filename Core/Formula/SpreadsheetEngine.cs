@@ -30,6 +30,17 @@ public class SpreadsheetEngine
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
+        SetWorkbook(_workbook);
+    }
+
+    public void SetWorkbook(Workbook workbook)
+    {
+        _recalculator.SetWorkbook(workbook);
+        _styleManager.SetWorkbook(workbook);
+        _evaluator   .SetWorkbook(workbook);
+
+        _dirtyCells = new();
+
         // Calculate paths for all of that.
         Sheet sheet = _workbook.Sheet;
 
@@ -51,6 +62,8 @@ public class SpreadsheetEngine
             }
             cell.Value = _evaluator.Evaluate(cell.Ast);
         }
+
+        _dirtyCells.AddRange(cellKeys);
     }
 
     /// <summary>

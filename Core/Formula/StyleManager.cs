@@ -5,9 +5,14 @@ namespace MiniSheets.Core.Formula;
 
 public class StyleManager
 {
-    private readonly Workbook _workbook;
+    private Workbook _workbook;
     
     public StyleManager(Workbook workbook)
+    {
+        _workbook = workbook;
+    }
+
+    public void SetWorkbook(Workbook workbook)
     {
         _workbook = workbook;
     }

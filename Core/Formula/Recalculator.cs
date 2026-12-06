@@ -6,13 +6,18 @@ namespace MiniSheets.Core.Formula;
 
 public class Recalculator
 {
-    private readonly Workbook  _workbook;
+    private Workbook  _workbook;
     private DependencyGraph<CellKey> _dependencyGraph { get; set; } = new();
     private bool _isCalculated = false;
 
     public Recalculator(Workbook workbook)
     {
         _workbook  = workbook;
+    }
+
+    public void SetWorkbook(Workbook workbook)
+    {
+        _workbook = workbook;
     }
 
     public List<CellKey> CalculateSheet()
