@@ -19,14 +19,44 @@ public class ValueFormatter
         => cell.Value switch
         {
             CellValue.Empty   v => "",
-            CellValue.Number  v => v.Value.ToString(),
-            CellValue.Decimal v => v.Value.ToString(),
+            // CellValue.Number  v => v.Value.ToString(),
+            // CellValue.Decimal v => v.Value.ToString(),
+            CellValue.Number  v => FormatCurrency(cell, v.Value),
+            CellValue.Decimal v => FormatCurrency(cell, v.Value),
             CellValue.Text    v => v.Value.ToString(),
             CellValue.Bool    v => v.Value.ToString(),
             CellValue.Date    v => v.Value.ToString(),
             CellValue.Error   v => v.Value.ToString(),
             _ => throw new UnreachableException()
         };
+
+    public string FormatCurrency(Cell cell, double d)
+        => FormatCurrency(cell, (decimal) d);
+
+    public string FormatCurrency(Cell cell, decimal d)
+    {
+        if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
+            throw new UnreachableException(cell.StyleId.ToString());
+
+        if (style.Format is not CellFormat.Currency)
+            return d.ToString();
+
+        CurrencyType currencyType = style.Currency;
+        Console.WriteLine($"DEGUG: FormatCurrency({currencyType})");
+
+        if (currencyType is CurrencyType.DEFAULT)
+            currencyType = _localeSettings.DefaultCurrency;
+
+        string currencyString = currencyType switch
+        {
+            CurrencyType.EUR => "EUR",
+            CurrencyType.USD => "USD",
+            CurrencyType.GBP => "GBP",
+            _ => ""
+        };
+
+        return d.ToString() + " " + currencyString;
+    }
 
     // public string Format(Cell cell)
     //     => cell.Value switch

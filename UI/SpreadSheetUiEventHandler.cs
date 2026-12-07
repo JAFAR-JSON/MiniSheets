@@ -15,12 +15,17 @@ public class SpreadSheetUiEventHandler
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
+    private SpreadsheetProviderService _spreadsheetProviderService;
     private readonly Workbook _workbook;
     private readonly FileService _fileService = new();
     private string? _filePath;
 
-    public SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    // TODO: This is not good.
+    // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
+    // or any other element.
+    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
     {
+        _spreadsheetProviderService = spreadsheetProviderService;
         _workbook = workbook;
         _gridView = gridView;
         _formulaBar = formulaBar;
@@ -54,6 +59,7 @@ public class SpreadSheetUiEventHandler
         _toolBar.CutButtonClicked += CutSelectedCellContent;
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
+        _toolBar.CurrencySelected += CurrencySelected;
     }
 
 
@@ -207,6 +213,34 @@ public class SpreadSheetUiEventHandler
                 _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
                 break;
         }
+    }
+
+    private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
+    {
+        CurrencyType? currencyTypeOrNull = e.CurrencyString switch
+        {
+            "Default" => CurrencyType.DEFAULT,
+            "EUR" => CurrencyType.EUR,
+            "USD" => CurrencyType.USD,
+            "GBP" => CurrencyType.GBP,
+            _ => null,
+        };
+
+        Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
+
+        if (currencyTypeOrNull is not CurrencyType currencyType)
+            return;
+
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey)
+            return;
+
+        if (_spreadsheetProviderService.GetCellStyle(cellKey) is not CellStyle style)
+            return;
+
+        _spreadsheetProviderService.SetCellStyle(cellKey, style with
+        {
+            Currency = currencyType
+        });
     }
 
     private void SaveToFile()

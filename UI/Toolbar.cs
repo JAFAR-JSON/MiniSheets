@@ -12,6 +12,7 @@ public sealed class ToolBar : Border
     public event EventHandler? CutButtonClicked;
     public event EventHandler? IncreaseDecimalsClicked;
     public event EventHandler? DecreaseDecimalsClicked;
+    public event EventHandler<CurrencySelectedEventArgs>? CurrencySelected;
 
     public ToolBar()
     {
@@ -67,25 +68,7 @@ public sealed class ToolBar : Border
                     Margin = new Thickness(0),
                     Padding = new Thickness(2, 4)
                 },
-                new ComboBox
-                {
-                    Width = 120,
-                    Height = 30,
-                    ItemsSource = new string[] { "Currency", "EUR", "USD" , "GBP"},
-                    SelectedIndex = 0,
-
-                    Background = Brushes.Transparent,
-                    BorderBrush = new SolidColorBrush(Color.Parse("#6a6c7070")),
-                    BorderThickness = new Thickness(1),
-
-                    Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
-                    CornerRadius = new CornerRadius(3),
-
-                    HorizontalContentAlignment = HorizontalAlignment.Center,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-
-                    Padding = new Thickness(4, 2)
-                },
+                CreateCurrencyComboBox(),
                 CreateToolButton(".00+"),
                 CreateToolButton(".00-")
             }
@@ -105,7 +88,7 @@ public sealed class ToolBar : Border
             CornerRadius = new CornerRadius(2),
             Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
 
         if (title == "Copy")
@@ -130,5 +113,37 @@ public sealed class ToolBar : Border
         }
 
         return button;
+    }
+
+    private ComboBox CreateCurrencyComboBox()
+    {
+        var comboBox = new ComboBox
+        {
+            Width = 120,
+            Height = 30,
+            ItemsSource = new string[] { "Default", "EUR", "USD" , "GBP"},
+            PlaceholderText = "Currency",
+
+            Background = Brushes.Transparent,
+            BorderBrush = new SolidColorBrush(Color.Parse("#6a6c7070")),
+            BorderThickness = new Thickness(1),
+
+            Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
+            CornerRadius = new CornerRadius(3),
+
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+
+            Padding = new Thickness(4, 2),
+        };
+
+        comboBox.SelectionChanged += (_, e)
+            =>
+            {
+                if (comboBox.SelectedItem is string selectedItem)
+                    CurrencySelected?.Invoke(this, new CurrencySelectedEventArgs(selectedItem));
+            };
+
+        return comboBox;
     }
 }

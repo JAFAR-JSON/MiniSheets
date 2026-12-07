@@ -32,4 +32,14 @@ public class SpreadsheetProviderService
     {
         return _spreadsheetEngine.SetCellText(cellKey, text);
     }
+
+    public CellStyle? GetCellStyle(CellKey cellKey)
+    {
+        return _spreadsheetEngine.GetCellStyle(cellKey);
+    }
+
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        _spreadsheetEngine.SetCellStyle(cellKey, style);
+    }
 }
