@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MiniSheets.Core.Format;
 using MiniSheets.Core.Formula;
 using MiniSheets.Core.Model;
 using MiniSheets.State;
@@ -25,9 +26,10 @@ internal sealed class MainWindow : Window
         var workbook = new Workbook();
         var sheet = workbook.Sheet;
         var spreadsheetEngine = new SpreadsheetEngine(workbook);
+        var localeSettings = new LocaleSettings();
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);
-        var uiHandler = new SpreadSheetUiEventHandler(workbook, gridView, formulaBar, menuBar, toolBar, statusBar, spreadsheetEngine.LocaleSettings);
+        var uiHandler = new SpreadSheetUiEventHandler(workbook, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
 
         
 

@@ -53,11 +53,18 @@ public class SpreadSheetUiEventHandler
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
 
-       
+
 
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+
+        _localeSettings.LocaleChanged += SetLocaleText;
+    }
+    
+    private void SetLocaleText(object? sender, LocaleType locale)
+    {
+        _statusBar.SetLocaleText(locale.ToString());
     }
 
 

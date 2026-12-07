@@ -18,8 +18,6 @@ public class SpreadsheetEngine
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
 
-    public LocaleSettings LocaleSettings => _localeSettings;
-
     public SpreadsheetEngine(Workbook workbook)
     {
         _workbook = workbook;
@@ -27,16 +25,7 @@ public class SpreadsheetEngine
         _styleManager = new StyleManager(_workbook);
         _evaluator = new Evaluator(_workbook, _styleManager);
         _parser = new Parser();
-
-        // Get current locale
-        CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
-        var locale = currentCulture.Name switch
-        {
-            "lt-LT" => LocaleType.LT_LT,
-            _ => LocaleType.EN_US
-        };
-        Console.WriteLine($"DEBUG: CurrentCulture: {currentCulture.Name}, Locale: {locale}");
-        _localeSettings = new LocaleSettings(locale);
+        _localeSettings = new LocaleSettings();
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
