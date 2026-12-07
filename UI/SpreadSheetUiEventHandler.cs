@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
 using MiniSheets.UI;
+using MiniSheets.UI.Models;
 
 namespace MiniSheets.State;
 
@@ -225,7 +226,7 @@ public class SpreadSheetUiEventHandler
         if (TopLevel.GetTopLevel(_gridView) is not Window window)
             return true;
 
-        var result = await new UnsavedChangesScreen(_workbookFile.FileName).ShowDialog<string?>(window);
+        var result = await new MessageBox(MessageBoxEnum.UnsavedChanges, _workbookFile.FileName).ShowDialog<string?>(window);
 
         if (result == "Save")
         {
@@ -241,7 +242,7 @@ public class SpreadSheetUiEventHandler
             return !_workbookFile.IsDirty;
         }
 
-        return result == "DontSave";
+        return result == "Don't save";
     }
 
     private void MarkDirty(object? sender, EventArgs e)
