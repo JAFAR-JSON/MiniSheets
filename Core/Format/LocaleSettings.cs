@@ -27,6 +27,12 @@ public class LocaleSettings
         LocaleChanged?.Invoke(this, CurrentLocale);
     }
 
+    public void SetLocale(LocaleType locale)
+    {
+        CurrentLocale = locale;
+        LocaleChanged?.Invoke(this, CurrentLocale);
+    }
+
     public string DecimalSeperator
     {
         get => CurrentLocale switch
