@@ -179,9 +179,7 @@ public class Lexer
             }
             else if (character == '"')
             {
-                SkipChar();
-                character = ConsumeChar();
-                if (character == null || character != '"')
+                if (!AcceptChar('"'))
                 {
                     break;
                 }

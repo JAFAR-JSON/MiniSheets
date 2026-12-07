@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 
@@ -134,6 +135,12 @@ public class Parser
             case Token.Cell t:
                 return ParseCellOrRange(t);
 
+            case Token.True _:
+                return new AstNode.Literal(new CellValue.Bool(true));
+
+            case Token.False _:
+                return new AstNode.Literal(new CellValue.Bool(false));
+
             case Token.LeftParenthesis _:
             {
                 AstNode innerAstNode = ParseAstNode();
@@ -186,6 +193,13 @@ public class Parser
         if (token is not Token.LeftParenthesis)
         {
             throw new ParsingException("No left parenthesis found.");
+        }
+
+        // TODAY() has no arguments
+        if (PeekToken() is Token.RightParenthesis)
+        {
+            SkipToken();
+            return new AstNode.Call(name, arguments.ToArray());
         }
 
         while (true)

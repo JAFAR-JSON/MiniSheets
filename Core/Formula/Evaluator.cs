@@ -523,6 +523,8 @@ public class Evaluator
 
     private CellValue EvaluateFunctionSum(AstNode[] arguments)
     {
+        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+
         decimal total = 0;
         bool decimalWasFound = false;
 
@@ -565,6 +567,8 @@ public class Evaluator
 
     private CellValue EvaluateFunctionAverage(AstNode[] arguments)
     {
+        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+
         int valuesFound = 0;
         decimal total = 0;
         bool decimalWasFound = false;
@@ -607,7 +611,7 @@ public class Evaluator
             ++valuesFound;
         }
 
-        valuesFound = valuesFound != 0 ? valuesFound : 0;
+        if (valuesFound == 0) return new CellValue.Error("#DIV/0!");
 
         return decimalWasFound
             ? new CellValue.Decimal(total / valuesFound)
@@ -638,7 +642,7 @@ public class Evaluator
     private CellValue EvaluateFunctionGetExtreme
         (AstNode[] arguments, Func<Ordering, bool> predicate)
     {
-        if (arguments.Length == 0) return new CellValue.Number(0);
+        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
 
         CellValue current = new CellValue.Empty();
 
@@ -770,18 +774,31 @@ public class Evaluator
             default: return new CellValue.Error("#VALUE!");
         };
 
-        CellValue places = Evaluate(arguments[0]);
+        CellValue places = Evaluate(arguments[1]);
         switch (places)
         {
-            case CellValue.Number   v: placesToRound = (int)  double.Round(v.Value); break;
-            case CellValue.Decimal  v: placesToRound = (int) decimal.Round(v.Value); break;
+            case CellValue.Number   v: placesToRound = (int)  double.Truncate(v.Value); break;
+            case CellValue.Decimal  v: placesToRound = (int) decimal.Truncate(v.Value); break;
 
             default: return new CellValue.Error("#VALUE!");
         };
 
+        decimal rounded;
+        try
+        {
+            // ROUND(1250, -2) gives 1300
+            decimal factor = placesToRound < 0 ? (decimal) Math.Pow(10, Math.Min(-placesToRound, 28)) : 1;
+            // Decimal allows at most 28 digits
+            rounded = decimal.Round(numberToRound / factor, Math.Clamp(placesToRound, 0, 28), MidpointRounding.AwayFromZero) * factor;
+        }
+        catch (OverflowException)
+        {
+            return new CellValue.Error("#NUM!");
+        }
+
         return isDecimalFound
-            ? new CellValue.Decimal(decimal.Round(numberToRound, placesToRound))
-            : new CellValue.Number ((double) decimal.Round(numberToRound, placesToRound));
+            ? new CellValue.Decimal(rounded)
+            : new CellValue.Number ((double) rounded);
     }
 
     private CellValue EvaluateFunctionAbs(AstNode[] arguments)
