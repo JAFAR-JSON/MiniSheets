@@ -16,6 +16,7 @@ public class Settings : Window
     private TextBlock? _exampleTextBlock;
 
     public event EventHandler<string>? ChangeLocaleBarText;
+    public event EventHandler<string>? RefreshVisibleCells;
 
     public Settings(LocaleSettings localeSettings)
     {
@@ -106,14 +107,17 @@ public class Settings : Window
             case 0:
                 _localeSettings.SetDefaultLocale();
                 ChangeLocaleBarText?.Invoke(this, _localeSettings.GetSystemDefaultLocale());
+                RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             case 1:
                 _localeSettings.SetLocale(LocaleType.EN_US);
                 ChangeLocaleBarText?.Invoke(this, FormatLocaleType(LocaleType.EN_US));
+                RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             case 2:
                 _localeSettings.SetLocale(LocaleType.LT_LT);
                 ChangeLocaleBarText?.Invoke(this, FormatLocaleType(LocaleType.LT_LT));
+                RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             default:
                 return;

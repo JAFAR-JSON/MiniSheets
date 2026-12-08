@@ -63,19 +63,34 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+        _toolBar.UndoButtonClicked += UndoButtonClicked;
+        _toolBar.RedoButtonClicked += RedoButtonClicked;
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _toolBar.CurrencySelected += CurrencySelected;
-
-
-        //_localeSettings.LocaleChanged += SetLocaleText;
     }
 
     private void OpenSettingsScreen(object? sender, EventArgs e)
     {
         var settingsScreen = new Settings(_localeSettings);
         settingsScreen.ChangeLocaleBarText += SetLocaleText;
+        settingsScreen.RefreshVisibleCells += RefreshVisibleCells;
         settingsScreen.Show();
+    }
+
+    private void UndoButtonClicked(object? sender, EventArgs e)
+    {
+        _spreadsheetProviderService.Undo();
+    }
+
+    private void RedoButtonClicked(object? sender, EventArgs e)
+    {
+        _spreadsheetProviderService.Redo();
+    }
+
+    private void RefreshVisibleCells(object? sender, string text)
+    {
+        _gridView.RefreshVisibleCells();
     }
 
     public void Update(SpreadsheetEvent spreadsheetEvent)
@@ -85,6 +100,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             case SpreadsheetEvent.CellsChanged e:
             {
                 _gridView.AddDirtyCells(e.Cells);
+                _gridView.RefreshVisibleCells();
             }
             break;
             

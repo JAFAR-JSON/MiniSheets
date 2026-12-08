@@ -574,7 +574,7 @@ public class GridView : Border
         }
     }
 
-    private void RefreshVisibleCells()
+    public void RefreshVisibleCells()
         => RefreshVisibleCells(_visibleCells.Keys);
 
     private void RefreshVisibleCell(CellKey cellKey, Border visibleCell)
