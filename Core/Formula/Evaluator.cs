@@ -43,7 +43,7 @@ public class Evaluator
             AstNode.Primary.Number e => EvaluateNumber(e.Value),
             AstNode.Primary.Error  e => new CellValue.Error(e.Value),
             AstNode.Primary.Cell   e => GetCellValue(e.Column, e.Row),
-            AstNode.Primary.Range  e => new CellValue.Error("#ERROR!"),
+            AstNode.Primary.Range  e => new CellValue.Error("#VALUE!"),
 
             _ => throw new UnreachableException(expr.ToString())
         };
@@ -723,7 +723,7 @@ public class Evaluator
             AssignNewExtremeIfPossible(result, predicate, ref current);
         }
 
-        return current;
+        return current is CellValue.Empty ? new CellValue.Number(0) : current;
     }
 
     private bool IsUsableByExtreme(CellValue cellValue)
@@ -865,9 +865,15 @@ public class Evaluator
     {
         if (arguments.Length != 1) return new CellValue.Error("#ERROR!");
 
-        CellValue result = AttemptConvertToText(Evaluate(arguments[0]));
+        CellValue result = EvaluateText(arguments[0]);
         return result is CellValue.Text text ? func(text.Value) : result;
     }
+
+    // Empty cell is "" in text
+    private CellValue EvaluateText(AstNode argument)
+        => argument is AstNode.Primary.Cell c
+            ? AttemptConvertToText(GetCellValue(new CellKey(c.Column, c.Row)))
+            : AttemptConvertToText(Evaluate(argument));
 
     private CellValue EvaluateFunctionConcat(AstNode[] arguments)
     {
@@ -891,7 +897,7 @@ public class Evaluator
                 continue;
             }
 
-            CellValue result = AttemptConvertToText(Evaluate(argument));
+            CellValue result = EvaluateText(argument);
             if (result is not CellValue.Text resultText) return result;
 
             joined += resultText.Value;
