@@ -1,5 +1,6 @@
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Format;
+using MiniSheets.State;
 
 namespace MiniSheets.Core.Formula;
 
@@ -15,9 +16,6 @@ public class SpreadsheetEngine
     private readonly LocaleSettings _localeSettings;
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
-
-    // Non-dependencies
-    private List<CellKey> _dirtyCells = new();
 
     public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
@@ -36,12 +34,10 @@ public class SpreadsheetEngine
         SetWorkbook(_workbook);
     }
 
-    public void SetWorkbook(Workbook workbook)
+    public SpreadsheetEvent SetWorkbook(Workbook workbook)
     {
         _workbook = workbook;
         _workbookController.SetWorkbook(_workbook);
-
-        _dirtyCells = new();
 
         // Calculate paths for all of that.
         Sheet sheet = _workbook.Sheet;
@@ -58,7 +54,7 @@ public class SpreadsheetEngine
 
         List<CellKey> cellKeys = CalculateCells(recalculationInfo);
 
-        _dirtyCells.AddRange(cellKeys);
+        return new SpreadsheetEvent.CellsChanged(cellKeys);
     }
 
     /// <summary>
@@ -68,7 +64,7 @@ public class SpreadsheetEngine
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
     /// Currently, it returns EVERY cell.
     /// </summary>
-    public void SetCellText(CellKey cellKey, string text)
+    public SpreadsheetEvent SetCellText(CellKey cellKey, string text)
     {
         // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
         // Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
@@ -84,9 +80,7 @@ public class SpreadsheetEngine
 
         List<CellKey> cellKeys = CalculateCells(recalculationInfo);
 
-        _dirtyCells.AddRange
-            (cellKeys.Where
-                (k1 => !_dirtyCells.Exists(k2 => k1.Equals(k2))));
+        return new SpreadsheetEvent.CellsChanged(cellKeys);
     }
 
     /// <summary>
@@ -131,42 +125,7 @@ public class SpreadsheetEngine
         return cellKeys;
     }
 
-    public CellValue GetCellValue(CellKey cellKey)
-    {
-        Sheet sheet = _workbook.Sheet;
-        Cell cell = sheet.GetCell(cellKey);
-
-        return cell.Value;
-    }
-
-    public string GetFormattedCellText(CellKey cellKey)
-        => _valueFormatter.Format(_workbook.GetCell(cellKey));
-
-    public string GetRawCellText(CellKey cellKey)
-        => _workbook.GetCell(cellKey).Raw;
-
-    /// <summary>
-    /// Calling this function resets the event queue.
-    /// </summary>
-    public List<CellKey> GetDirtyCellsDestructive()
-    {
-        var dirtyCells = _dirtyCells;
-        _dirtyCells = new();
-        return dirtyCells;
-    }
-
-    public bool HasPendingEvents()
-        => _dirtyCells.Count > 0;
-
-    public CellStyle? GetCellStyle(CellKey cellKey)
-    {
-        if (_workbook.GetCell(cellKey) is not Cell cell)
-            return null;
-
-        return _styleManager.GetStyle(cell.StyleId);
-    }
-
-    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    public SpreadsheetEvent SetCellStyle(CellKey cellKey, CellStyle style)
     {
         int styleId;
 
@@ -181,6 +140,30 @@ public class SpreadsheetEngine
 
         _workbook.GetCell(cellKey).StyleId = styleId;
 
-        _dirtyCells.Add(cellKey);
+        return new SpreadsheetEvent.CellsChanged(new List<CellKey>{ cellKey });
+    }
+
+    public CellValue GetCellValue(CellKey cellKey)
+    {
+        Sheet sheet = _workbook.Sheet;
+        Cell cell = sheet.GetCell(cellKey);
+
+        return cell.Value;
+    }
+
+    public string GetFormattedCellText(CellKey cellKey)
+        => _valueFormatter.Format(_workbook.GetCell(cellKey));
+
+    public string GetRawCellText(CellKey cellKey)
+        => _workbook.GetCell(cellKey).Raw;
+
+    public CellStyle GetCellStyle(CellKey cellKey)
+    {
+        if (_workbook.GetCell(cellKey) is not Cell cell)
+        {
+            throw new ArgumentException("Given cellKey is not a valid cell identifier.");
+        }
+
+        return _styleManager.GetStyle(cell.StyleId);
     }
 }

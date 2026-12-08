@@ -18,14 +18,14 @@ public class SetCellTextSpreadsheetCommand : SpreadsheetCommand
         _currentText = text;
     }
 
-    protected override void ExecuteInner()
+    protected override SpreadsheetEvent ExecuteInner()
     {
         _previousText = _spreadsheetEngine.GetRawCellText(_cellKey);
-        _spreadsheetEngine.SetCellText(_cellKey, _currentText);
+        return _spreadsheetEngine.SetCellText(_cellKey, _currentText);
     }
 
-    protected override void UnexecuteInner()
+    protected override SpreadsheetEvent UnexecuteInner()
     {
-        _spreadsheetEngine.SetCellText(_cellKey, _previousText);
+        return _spreadsheetEngine.SetCellText(_cellKey, _previousText);
     }
 }

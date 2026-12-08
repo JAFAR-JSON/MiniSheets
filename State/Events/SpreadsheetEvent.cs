@@ -1,6 +1,6 @@
 using MiniSheets.Core.Model;
 
-namespace MiniSheets.Core.Formula;
+namespace MiniSheets.State;
 
 /// <summary>
 /// Represents the events that happen in a spreadsheet.
@@ -10,5 +10,5 @@ namespace MiniSheets.Core.Formula;
 /// </summary>
 public abstract record SpreadsheetEvent
 {
-    public sealed record CellsChanged(List<CellKey> CellKeys) : SpreadsheetEvent;
+    public sealed record CellsChanged(List<CellKey> Cells) : SpreadsheetEvent;
 }

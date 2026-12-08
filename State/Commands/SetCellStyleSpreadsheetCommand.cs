@@ -19,14 +19,14 @@ public class SetCellStyleSpreadsheetCommand : SpreadsheetCommand
         _previousStyle = style; // So the compiler shuts up.
     }
 
-    protected override void ExecuteInner()
+    protected override SpreadsheetEvent ExecuteInner()
     {
         _previousStyle = _spreadsheetEngine.GetCellStyle(_cellKey);
-        _spreadsheetEngine.SetCellStyle(_cellKey, _currentStyle);
+        return _spreadsheetEngine.SetCellStyle(_cellKey, _currentStyle);
     }
 
-    protected override void UnexecuteInner()
+    protected override SpreadsheetEvent UnexecuteInner()
     {
-        _spreadsheetEngine.SetCellStyle(_cellKey, _previousStyle);
+        return _spreadsheetEngine.SetCellStyle(_cellKey, _previousStyle);
     }
 }

@@ -61,9 +61,6 @@ public class SpreadsheetProviderService
         catch (ArgumentOutOfRangeException) { }
     }
 
-    public List<CellKey> GetDirtyCellsDestructive()
-        => _spreadsheetEngine.GetDirtyCellsDestructive();
-
     public CellStyle? GetCellStyle(CellKey cellKey)
     {
         return _spreadsheetEngine.GetCellStyle(cellKey);
