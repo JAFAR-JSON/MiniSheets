@@ -57,6 +57,7 @@ public class SpreadSheetUiEventHandler
         _menuBar.OpenClicked += OpenClicked;
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
+        _menuBar.SettingsClicked += OpenSettingsScreen;
 
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
@@ -66,12 +67,19 @@ public class SpreadSheetUiEventHandler
         _toolBar.CurrencySelected += CurrencySelected;
 
 
-        _localeSettings.LocaleChanged += SetLocaleText;
+        //_localeSettings.LocaleChanged += SetLocaleText;
+    }
+
+    private void OpenSettingsScreen(object? sender, EventArgs e)
+    {
+        var settingsScreen = new Settings(_localeSettings);
+        settingsScreen.ChangeLocaleBarText += SetLocaleText;
+        settingsScreen.Show();
     }
     
-    private void SetLocaleText(object? sender, LocaleType locale)
+    private void SetLocaleText(object? sender, string text)
     {
-        _statusBar.SetLocaleText(locale.ToString());
+        _statusBar.SetLocaleText(text);
     }
 
 

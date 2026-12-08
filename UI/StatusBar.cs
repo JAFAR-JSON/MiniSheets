@@ -13,7 +13,7 @@ public class StatusBar : Border
     private readonly TextBlock _localeLabel;
     private readonly DispatcherTimer _timer;
     
-    public StatusBar()
+    public StatusBar(string defaultLocale)
     {
         Height = 30;
         MinHeight = 30;
@@ -25,7 +25,7 @@ public class StatusBar : Border
         VerticalAlignment = VerticalAlignment.Stretch;
 
         _statusLabel = CreateStatusLabel(StatusBarEnum.Ready.ToString(), 0);
-        _localeLabel = CreateStatusLabel("en-US", 1);
+        _localeLabel = CreateStatusLabel(defaultLocale, 1);
 
         Child = new Grid
         {
