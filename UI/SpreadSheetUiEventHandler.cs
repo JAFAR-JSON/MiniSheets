@@ -277,6 +277,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         {
             Currency = currencyType
         });
+        MarkDirty(sender, e);
     }
 
     private void SaveToFile(string path)
