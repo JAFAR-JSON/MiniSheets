@@ -57,8 +57,6 @@ public class Evaluator
     private CellValue GetCellValue(CellKey key)
         => _workbook.Sheet.GetCell(key).Value;
 
-    // TODO: Implement the rest of the function registry functions,
-    // and test out the existing ones.
     private CellValue EvaluateFunction(AstNode.Call astCall)
         => astCall.Name switch
         {
@@ -73,6 +71,12 @@ public class Evaluator
             "UPPER"   => EvaluateFunctionUpper   (astCall.Arguments),
             "LOWER"   => EvaluateFunctionLower   (astCall.Arguments),
             "CONCAT"  => EvaluateFunctionConcat  (astCall.Arguments),
+            "IF"      => EvaluateFunctionIf      (astCall.Arguments),
+            "IFERROR" => EvaluateFunctionIfError (astCall.Arguments),
+            "AND"     => EvaluateFunctionAnd     (astCall.Arguments),
+            "OR"      => EvaluateFunctionOr      (astCall.Arguments),
+            "TODAY"   => EvaluateFunctionToday   (astCall.Arguments),
+            "DATE"    => EvaluateFunctionDate    (astCall.Arguments),
             _ => new CellValue.Error("#NAME?"),
         };
 
@@ -236,6 +240,18 @@ public class Evaluator
             CellValue.Error   v => v,
 
             _ => throw new UnreachableException(body.ToString())
+        };
+
+    private CellValue AttemptConvertToBool(CellValue body)
+        => body switch
+        {
+            CellValue.Empty   v => new CellValue.Bool(false),
+            CellValue.Number  v => new CellValue.Bool(v.Value != 0),
+            CellValue.Decimal v => new CellValue.Bool(v.Value != 0),
+            CellValue.Bool    v => v,
+            CellValue.Error   v => v,
+
+            _ => new CellValue.Error("#VALUE!")
         };
 
     private CellValue EvaluateBinary(AstNode.Binary astBinary)
@@ -882,6 +898,115 @@ public class Evaluator
         }
 
         return new CellValue.Text(joined);
+    }
+
+    private CellValue EvaluateFunctionIf(AstNode[] arguments)
+    {
+        if (arguments.Length != 2 && arguments.Length != 3) return new CellValue.Error("#ERROR!");
+
+        CellValue condition = AttemptConvertToBool(Evaluate(arguments[0]));
+        if (condition is not CellValue.Bool b) return condition;
+
+        if (b.Value)
+        {
+            return Evaluate(arguments[1]);
+        }
+
+        return arguments.Length == 3
+            ? Evaluate(arguments[2])
+            : new CellValue.Bool(false);
+    }
+
+    private CellValue EvaluateFunctionIfError(AstNode[] arguments)
+    {
+        if (arguments.Length != 2) return new CellValue.Error("#ERROR!");
+
+        CellValue result = Evaluate(arguments[0]);
+        return result is CellValue.Error ? Evaluate(arguments[1]) : result;
+    }
+
+    private CellValue EvaluateFunctionAnd(AstNode[] arguments)
+        => EvaluateFunctionLogical
+            (arguments, true, (l, r) => l && r);
+
+    private CellValue EvaluateFunctionOr(AstNode[] arguments)
+        => EvaluateFunctionLogical
+            (arguments, false, (l, r) => l || r);
+
+    private CellValue EvaluateFunctionLogical
+        (AstNode[] arguments, bool start, Func<bool, bool, bool> func)
+    {
+        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+
+        bool result = start;
+        bool valueFound = false;
+
+        foreach (var argument in arguments)
+        {
+            if (argument is AstNode.Primary.Range r)
+            {
+                var cellValues = EvaluateRange(r);
+
+                foreach (CellValue cellValue in cellValues)
+                {
+                    if (cellValue is CellValue.Error) return cellValue;
+
+                    if (cellValue is not CellValue.Bool && !IsNumericValue(cellValue)) continue;
+
+                    result = func(result, ((CellValue.Bool) AttemptConvertToBool(cellValue)).Value);
+                    valueFound = true;
+                }
+                continue;
+            }
+
+            CellValue value = AttemptConvertToBool(Evaluate(argument));
+            if (value is not CellValue.Bool b) return value;
+
+            result = func(result, b.Value);
+            valueFound = true;
+        }
+
+        return valueFound
+            ? new CellValue.Bool(result)
+            : new CellValue.Error("#VALUE!");
+    }
+
+    private CellValue EvaluateFunctionToday(AstNode[] arguments)
+    {
+        if (arguments.Length != 0) return new CellValue.Error("#ERROR!");
+
+        return new CellValue.Date(DateOnly.FromDateTime(DateTime.Today));
+    }
+
+    private CellValue EvaluateFunctionDate(AstNode[] arguments)
+    {
+        if (arguments.Length != 3) return new CellValue.Error("#ERROR!");
+
+        int[] parts = new int[3];
+        try
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                CellValue result = EvaluateArgument(arguments[i]);
+                if (result is CellValue.Error) return result;
+
+                decimal? number = ExtractNumericValue(result);
+                if (number is null) return new CellValue.Error("#VALUE!");
+
+                parts[i] = (int) decimal.Truncate(number.Value);
+            }
+
+            // Month 13 becomes January next year
+            return new CellValue.Date(new DateOnly(parts[0], 1, 1).AddMonths(parts[1] - 1).AddDays(parts[2] - 1));
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return new CellValue.Error("#NUM!");
+        }
+        catch (OverflowException)
+        {
+            return new CellValue.Error("#NUM!");
+        }
     }
 
     private CellValue EvaluateArgument(AstNode argument)
