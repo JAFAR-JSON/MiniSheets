@@ -5,16 +5,12 @@ namespace MiniSheets.Core.Formula;
 
 public class StyleManager
 {
-    private Workbook _workbook;
+    private readonly WorkbookController _workbookController;
+    private Workbook _workbook => _workbookController.GetWorkbook();
     
-    public StyleManager(Workbook workbook)
+    public StyleManager(WorkbookController workbookController)
     {
-        _workbook = workbook;
-    }
-
-    public void SetWorkbook(Workbook workbook)
-    {
-        _workbook = workbook;
+        _workbookController = workbookController;
     }
 
     public CellStyle GetStyle(int styleIndex)

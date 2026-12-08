@@ -7,7 +7,8 @@ namespace MiniSheets.Core.Formula;
 // TODO: Implement Cell ranges.
 public class SpreadsheetEngine
 {
-    private readonly Workbook _workbook;
+    private Workbook _workbook;
+    private readonly WorkbookController _workbookController;
     private readonly Recalculator _recalculator;
     private readonly StyleManager _styleManager;
     private readonly Evaluator _evaluator;
@@ -22,22 +23,24 @@ public class SpreadsheetEngine
     public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
         _workbook = workbook;
-        _recalculator = new Recalculator(_workbook);
-        _styleManager = new StyleManager(_workbook);
-        _evaluator = new Evaluator(_workbook, _styleManager);
+        _workbookController = new WorkbookController(_workbook);
+        _recalculator = new Recalculator(_workbookController);
+        _styleManager = new StyleManager(_workbookController);
+        _evaluator = new Evaluator(_workbookController, _styleManager);
         _parser = new Parser();
         _localeSettings = localeSettings;
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
+
+        _workbookController.AddSubscriber(_recalculator);
 
         SetWorkbook(_workbook);
     }
 
     public void SetWorkbook(Workbook workbook)
     {
-        _recalculator.SetWorkbook(workbook);
-        _styleManager.SetWorkbook(workbook);
-        _evaluator   .SetWorkbook(workbook);
+        _workbook = workbook;
+        _workbookController.SetWorkbook(_workbook);
 
         _dirtyCells = new();
 
@@ -85,7 +88,7 @@ public class SpreadsheetEngine
         Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
 
         // Evaluate every dependency in order.
-        RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
+        RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
         // Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");

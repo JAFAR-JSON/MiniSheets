@@ -14,19 +14,16 @@ public class Evaluator
         GT  // Greater Than
     };
 
-    private Workbook _workbook;
+    private readonly WorkbookController _workbookController;
     private readonly StyleManager _styleManager;
 
-    public Evaluator
-        (Workbook workbook, StyleManager styleManager)
-    {
-        _workbook = workbook;
-        _styleManager = styleManager;
-    }
+    private Workbook _workbook => _workbookController.GetWorkbook();
 
-    public void SetWorkbook(Workbook workbook)
+    public Evaluator
+        (WorkbookController workbookController, StyleManager styleManager)
     {
-        _workbook = workbook;
+        _workbookController = workbookController;
+        _styleManager = styleManager;
     }
 
     /// <summary>
@@ -60,7 +57,7 @@ public class Evaluator
     }
 
     private CellValue GetCellValue(CellKey key)
-        => _workbook.Sheet.GetCell(key).Value;
+        => _workbook.GetCell(key).Value;
 
     // TODO: Implement the rest of the function registry functions,
     // and test out the existing ones.

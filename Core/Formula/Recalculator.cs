@@ -4,23 +4,28 @@ using MiniSheets.Shared;
 
 namespace MiniSheets.Core.Formula;
 
-public class Recalculator
+public class Recalculator : IWorkbookChangedSubscriber
 {
-    private Workbook  _workbook;
+    private readonly WorkbookController  _workbookController;
+
+    private Workbook  _workbook => _workbookController.GetWorkbook();
     private DependencyGraph<CellKey> _dependencyGraph { get; set; } = new();
+
     private bool _isCalculated = false;
+    private bool _isWorkbookChanged = false;
 
-    public Recalculator(Workbook workbook)
+    public Recalculator(WorkbookController workbookController)
     {
-        _workbook  = workbook;
+        _workbookController  = workbookController;
     }
 
-    public void SetWorkbook(Workbook workbook)
+    public void Update()
     {
-        _workbook = workbook;
+        _isCalculated = false;
+        _isWorkbookChanged = false;
     }
 
-    public List<CellKey> CalculateSheet()
+    public RecalculationInfo CalculateSheet()
     {
         if (_isCalculated)
         {
@@ -44,11 +49,12 @@ public class Recalculator
             _dependencyGraph.Add(cellKey, dependencies);
         }
 
-        return _dependencyGraph.Sort().Item1;
+        var sortedGraph = _dependencyGraph.Sort();
+        return new RecalculationInfo(sortedGraph.Item1, sortedGraph.Item2);
     }
 
     // TODO: This is quite inefficient, fix later.
-    public RecalculationInfo RecalculateCell(CellKey cellKey)
+    public RecalculationInfo CalculateCell(CellKey cellKey)
     {
         if (!_isCalculated)
         {
