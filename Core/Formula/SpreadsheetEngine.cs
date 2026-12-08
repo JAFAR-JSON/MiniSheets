@@ -143,6 +143,9 @@ public class SpreadsheetEngine
         return new SpreadsheetEvent.CellsChanged(new List<CellKey>{ cellKey });
     }
 
+    public Workbook GetWorkbook()
+        => _workbook;
+
     public CellValue GetCellValue(CellKey cellKey)
     {
         Sheet sheet = _workbook.Sheet;
