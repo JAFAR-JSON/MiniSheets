@@ -7,7 +7,9 @@ public static class NumberCanonizer
         string[] parts = text.Split('E');
 
         if (parts.Length > 2)
+        {
             return null;
+        }
 
         string mantissa = parts[0];
 
@@ -18,8 +20,10 @@ public static class NumberCanonizer
         }
 
         string[] decimalParts = mantissa.Split('.');
-        if (decimalParts.Length == 2)
+        if (decimalParts.Length > 2)
+        {
             return null;
+        }
 
         string integerPart = decimalParts[0];
         string fractionalPart = decimalParts.Length == 2
@@ -34,7 +38,9 @@ public static class NumberCanonizer
         decimalPosition -= leadingZeros;
 
         if (digits.Length == 0)
+        {
             return "0";
+        }
 
         string result;
 

@@ -19,14 +19,14 @@ public class SpreadsheetEngine
     // Non-dependencies
     private List<CellKey> _dirtyCells = new();
 
-    public SpreadsheetEngine(Workbook workbook)
+    public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
         _workbook = workbook;
         _recalculator = new Recalculator(_workbook);
         _styleManager = new StyleManager(_workbook);
         _evaluator = new Evaluator(_workbook, _styleManager);
         _parser = new Parser();
-        _localeSettings = new LocaleSettings(LocaleType.EN_US);
+        _localeSettings = localeSettings;
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
@@ -153,12 +153,6 @@ public class SpreadsheetEngine
         _dirtyCells.Add(cellKey);
     }
 
-    public CellStyle GetCellStyle(CellKey cellKey)
-    {
-        var styleId = _workbook.GetCell(cellKey).StyleId;
-        return _styleManager.GetStyle(styleId);
-    }
-
     /// <summary>
     /// Calling this function resets the event queue.
     /// </summary>
@@ -171,4 +165,21 @@ public class SpreadsheetEngine
 
     public bool HasPendingEvents()
         => _dirtyCells.Count > 0;
+
+    public CellStyle? GetCellStyle(CellKey cellKey)
+    {
+        if (_workbook.GetCell(cellKey) is not Cell cell)
+            return null;
+
+        return _styleManager.GetStyle(cell.StyleId);
+    }
+
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        if (_workbook.GetCell(cellKey) is not Cell cell)
+            return;
+
+        // TODO: Change this to FindStyle once merged with the other PR.
+        cell.StyleId = _styleManager.AddStyle(style);
+    }
 }

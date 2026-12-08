@@ -139,7 +139,7 @@ public class Evaluator
                 => AttemptConvertByArithmetic(body),
 
             UnaryAstNodeOperator.Percentify
-                => AttemptConvertByArithmetic(body),
+                => AttemptConvertByPercent(body),
 
             _ => throw new UnreachableException(astUnary.ToString())
         };
@@ -152,10 +152,10 @@ public class Evaluator
                 => new CellValue.Bool(false),
 
             CellValue.Number v
-                => new CellValue.Error("#VALUE!"),
+                => v with { Value = -v.Value },
 
             CellValue.Decimal v
-                => new CellValue.Error("#VALUE!"),
+                => v with { Value = -v.Value },
 
             CellValue.Text v
                 => new CellValue.Error("#VALUE!"),
@@ -197,6 +197,19 @@ public class Evaluator
 
             _ => throw new UnreachableException(body.ToString())
         };
+    
+    private CellValue AttemptConvertByPercent(CellValue body)
+        => AttemptConvertByArithmetic(body) switch
+        {
+            CellValue.Number v
+                => v with { Value = v.Value / 100 },
+
+            CellValue.Decimal v
+                => v with { Value = v.Value / 100 },
+
+            {} v => v
+        };
+
 
     private CellValue AttemptConvertEmptyByArithmetic(CellValue body)
         => body switch

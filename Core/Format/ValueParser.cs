@@ -3,6 +3,7 @@ using MiniSheets.Core.Model;
 using MiniSheets.Shared;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Diagnostics;
 
 namespace MiniSheets.Core.Format;
 
@@ -122,6 +123,10 @@ public class ValueParser
         {
             text = text.Substring(currencyString.Length, text.Length - 1);
             currencyType = ConvertStringToCurrency(currencyString);
+            if (currencyType is not null)
+            {
+                HandleCurrencyStyleChanges(cell, currencyType.Value);
+            }
         }
 
         currencyString = currencyStrings.FirstOrDefault(c => text.EndsWith(c));
@@ -134,20 +139,50 @@ public class ValueParser
 
             text = text.Substring(0, text.Length - currencyString.Length - 1);
             currencyType = ConvertStringToCurrency(currencyString);
+            if (currencyType is not null)
+            {
+                HandleCurrencyStyleChanges(cell, currencyType.Value);
+            }
         }
+
+        HandleCurrencyStyleChanges(cell, CurrencyType.DEFAULT);
 
         text = text.Trim();
 
         if (text.Length == 0)
             return null;
 
-        decimal? decimalOrNull = AttemptParseDecimal(text);
-        return decimalOrNull switch
+        if (AttemptParseDecimal(text) is not decimal d)
         {
-            null => null,
-            decimal d =>
-                new AstNode.Literal(new CellValue.Decimal(d))
-        };
+            return null;
+        }
+
+        return new AstNode.Literal(new CellValue.Decimal(d));
+    }
+
+    private void HandleCurrencyStyleChanges(Cell cell, CurrencyType currencyType)
+    {
+        if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
+        {
+            throw new UnreachableException();
+        }
+
+        if (style.Format is CellFormat.General)
+        {
+            style = style with
+            {
+                Format = CellFormat.Currency,
+                Decimals = 2,
+            };
+        }
+
+        if (currencyType is not CurrencyType.DEFAULT)
+        {
+            _styleManager.SetStyle(cell.StyleId, style with
+            {
+                Currency = currencyType
+            });
+        }
     }
 
     private static CurrencyType? ConvertStringToCurrency(string currencyStr)

@@ -20,12 +20,17 @@ public class StyleManager
     public CellStyle GetStyle(int styleIndex)
     {
         var Styles = _workbook.Styles;
-        if (Styles.TryGetValue(styleIndex, out CellStyle? style))
+        if (Styles.TryGetValue(styleIndex, out CellStyle? styleOrNull))
         {
+            if (styleOrNull is not CellStyle style)
+            {
+                return new CellStyle();
+            }
+
             return style;
         }
 
-        throw new ArgumentException("No such style index exists.");
+        return new CellStyle();
     }
 
     public bool SetStyle(int styleIndex, CellStyle style)

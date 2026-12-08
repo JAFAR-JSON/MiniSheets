@@ -1,9 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 
 namespace MiniSheets.UI;
 
@@ -12,6 +10,9 @@ public sealed class ToolBar : Border
     public event EventHandler? CopyButtonClicked;
     public event EventHandler? PasteButtonClicked;
     public event EventHandler? CutButtonClicked;
+    public event EventHandler? IncreaseDecimalsClicked;
+    public event EventHandler? DecreaseDecimalsClicked;
+    public event EventHandler<CurrencySelectedEventArgs>? CurrencySelected;
 
     public ToolBar()
     {
@@ -67,25 +68,7 @@ public sealed class ToolBar : Border
                     Margin = new Thickness(0),
                     Padding = new Thickness(2, 4)
                 },
-                new ComboBox
-                {
-                    Width = 120,
-                    Height = 30,
-                    ItemsSource = new string[] { "Currency", "EUR", "USD" , "GBP"},
-                    SelectedIndex = 0,
-
-                    Background = Brushes.Transparent,
-                    BorderBrush = new SolidColorBrush(Color.Parse("#6a6c7070")),
-                    BorderThickness = new Thickness(1),
-
-                    Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
-                    CornerRadius = new CornerRadius(3),
-
-                    HorizontalContentAlignment = HorizontalAlignment.Center,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-
-                    Padding = new Thickness(4, 2)
-                },
+                CreateCurrencyComboBox(),
                 CreateToolButton(".00+"),
                 CreateToolButton(".00-")
             }
@@ -105,7 +88,7 @@ public sealed class ToolBar : Border
             CornerRadius = new CornerRadius(2),
             Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
 
         if (title == "Copy")
@@ -120,7 +103,47 @@ public sealed class ToolBar : Border
         {
             button.Click += (_, _) => CutButtonClicked?.Invoke(this, EventArgs.Empty);
         }
+        else if (title == ".00+")
+        {
+            button.Click += (_, _) => IncreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == ".00-")
+        {
+            button.Click += (_, _) => DecreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
+        }
 
         return button;
+    }
+
+    private ComboBox CreateCurrencyComboBox()
+    {
+        var comboBox = new ComboBox
+        {
+            Width = 120,
+            Height = 30,
+            ItemsSource = new string[] { "Default", "EUR", "USD" , "GBP"},
+            PlaceholderText = "Currency",
+
+            Background = Brushes.Transparent,
+            BorderBrush = new SolidColorBrush(Color.Parse("#6a6c7070")),
+            BorderThickness = new Thickness(1),
+
+            Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
+            CornerRadius = new CornerRadius(3),
+
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+
+            Padding = new Thickness(4, 2),
+        };
+
+        comboBox.SelectionChanged += (_, e)
+            =>
+            {
+                if (comboBox.SelectedItem is string selectedItem)
+                    CurrencySelected?.Invoke(this, new CurrencySelectedEventArgs(selectedItem));
+            };
+
+        return comboBox;
     }
 }

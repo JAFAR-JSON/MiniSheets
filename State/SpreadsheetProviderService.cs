@@ -36,9 +36,6 @@ public class SpreadsheetProviderService
         _commandHistory.Do(command);
     }
 
-    public CellStyle GetCellStyle(CellKey cellKey)
-        => _spreadsheetEngine.GetCellStyle(cellKey);
-
     public void SetCellStyle(CellKey cellKey, CellStyle style)
     {
         var command =
@@ -66,4 +63,9 @@ public class SpreadsheetProviderService
 
     public List<CellKey> GetDirtyCellsDestructive()
         => _spreadsheetEngine.GetDirtyCellsDestructive();
+
+    public CellStyle? GetCellStyle(CellKey cellKey)
+    {
+        return _spreadsheetEngine.GetCellStyle(cellKey);
+    }
 }
