@@ -23,7 +23,7 @@ public class ValueFormatter
             CellValue.Decimal v => FormatDecimal(cell, v.Value),
             CellValue.Text    v => v.Value.ToString(),
             CellValue.Bool    v => v.Value.ToString(),
-            CellValue.Date    v => v.Value.ToString(),
+            CellValue.Date    v => v.Value.ToString(_localeSettings.ShortDate),
             CellValue.Error   v => v.Value.ToString(),
             _ => throw new UnreachableException()
         };

@@ -189,22 +189,21 @@ public class ValueParser
     {
         string text = cell.Raw.Trim();
 
+        return HandleDateWithFormat(text, _localeSettings.ShortDate)
+            ?? HandleDateWithFormat(text, "yyyy-MM-dd")
+            ?? null;
+    }
+
+    private AstNode? HandleDateWithFormat(string text, string format)
+    {
         try
         {
-            string dateFormat = _localeSettings.ShortDate;
-            // Console.WriteLine($"DEBUG: HandleDate(format: {dateFormat})");
+            DateOnly date = DateOnly.ParseExact(text, format);
+            return new AstNode.Literal(new CellValue.Date(date));
+        }
+        catch (FormatException) {}
 
-            DateOnly firstDate =
-                DateOnly.ParseExact(text, dateFormat);
-            // Console.WriteLine($"DEBUG: HandleDate(firstDate: {dateFormat})");
-            return new AstNode.Literal(new CellValue.Date(firstDate));
-        }
-        // catch (FormatException e)
-        catch (FormatException)
-        {
-            // Console.WriteLine($"DEBUG: HandleDate(exception: {e.Message})");
-            return null;
-        }
+        return null;
     }
 
     private bool IsDigit(char character)
