@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using MiniSheets.Core.Model;
 using MiniSheets.Shared;
 
@@ -10,9 +9,7 @@ public class Recalculator : IWorkbookChangedSubscriber
 
     private Workbook  _workbook => _workbookController.GetWorkbook();
     private DependencyGraph<CellKey> _dependencyGraph { get; set; } = new();
-
     private bool _isCalculated = false;
-    private bool _isWorkbookChanged = false;
 
     public Recalculator(WorkbookController workbookController)
     {
@@ -22,15 +19,14 @@ public class Recalculator : IWorkbookChangedSubscriber
     public void Update()
     {
         _isCalculated = false;
-        _isWorkbookChanged = false;
     }
 
+    /// <summary>
+    /// Discards any existing state.
+    /// </summary>
     public RecalculationInfo CalculateSheet()
     {
-        if (_isCalculated)
-        {
-            throw new UnreachableException();
-        }
+        _dependencyGraph = new();
         _isCalculated = true;
 
         Sheet sheet = _workbook.Sheet;
@@ -42,7 +38,7 @@ public class Recalculator : IWorkbookChangedSubscriber
 
             if (cell.Ast is null)
             {
-                throw new UnreachableException();
+                throw new ArgumentException("Cell's AST cannont be null.");
             }
 
             List<CellKey> dependencies = GetDependencies(cell.Ast);
@@ -56,24 +52,37 @@ public class Recalculator : IWorkbookChangedSubscriber
     // TODO: This is quite inefficient, fix later.
     public RecalculationInfo CalculateCell(CellKey cellKey)
     {
+        RecalculationInfo existingInfo = new RecalculationInfo(new(), new());
         if (!_isCalculated)
         {
-            throw new ArgumentException("Sheet does not already exist.");
+            existingInfo = CalculateSheet();
         }
 
         Cell cell = _workbook.Sheet.GetCell(cellKey);
         if (cell.Ast is null)
         {
-            throw new UnreachableException();
+            throw new ArgumentException("Cell's AST cannont be null.");
         }
 
         List<CellKey> dependencies = GetDependencies(cell.Ast);
-        // Console.WriteLine($"DEBUG: RecalculateCell({dependencies.Count})");
         _dependencyGraph.RemoveAllDependencies(cellKey);
         _dependencyGraph.Add(cellKey, dependencies);
 
-        var sortedGraph = _dependencyGraph.Sort();
-        return new RecalculationInfo(sortedGraph.Item1, sortedGraph.Item2);
+        return ResolveExistingAndNewInfo
+            (existingInfo, ConvertSortToRecalculationInfo(_dependencyGraph.Sort()));
+    }
+
+    private RecalculationInfo ConvertSortToRecalculationInfo
+        (Tuple<List<CellKey>, List<CellKey>> unconverted)
+        => new RecalculationInfo(unconverted.Item1, unconverted.Item2);
+
+    private RecalculationInfo ResolveExistingAndNewInfo
+        (RecalculationInfo existingInfo, RecalculationInfo newInfo)
+    {
+        // Ehhh, good enough :)
+        existingInfo.SortedEvaluationOrder.AddRange(newInfo.SortedEvaluationOrder);
+        existingInfo.Circular.AddRange(newInfo.Circular);
+        return existingInfo;
     }
 
     private List<CellKey> GetDependencies(AstNode ast)

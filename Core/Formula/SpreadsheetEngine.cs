@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Format;
 
@@ -55,16 +54,9 @@ public class SpreadsheetEngine
         }
 
         // Evaluate every dependency in order.
-        List<CellKey> cellKeys = _recalculator.CalculateSheet();
-        foreach (CellKey cellKey in cellKeys)
-        {
-            Cell cell  = sheet.GetCell(cellKey);
-            if (cell.Ast is null)
-            {
-                throw new UnreachableException();
-            }
-            cell.Value = _evaluator.Evaluate(cell.Ast);
-        }
+        RecalculationInfo recalculationInfo = _recalculator.CalculateSheet();
+
+        List<CellKey> cellKeys = CalculateCells(recalculationInfo);
 
         _dirtyCells.AddRange(cellKeys);
     }
@@ -89,39 +81,54 @@ public class SpreadsheetEngine
 
         // Evaluate every dependency in order.
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
-        List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
-        // Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
-        foreach (var c in recalculationInfo.Circular)
-        {
-            cell.Value = new CellValue.Error("#CIRC!");
-            // Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
-        }
-        cellKeys.AddRange(recalculationInfo.Circular);
-
-        // Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
-        // foreach (var c in cellKeys)
-        // {
-        //     Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
-        // }
-
-        foreach (CellKey recalculatedCellKey in cellKeys)
-        {
-            // Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
-            Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
-            if (recalculatedCell.Ast is null)
-            {
-                recalculatedCell.Raw = "";
-                recalculatedCell.Ast = _valueParser.Parse(cell);
-            }
-            // Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
-            recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            // Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
-        }
+        List<CellKey> cellKeys = CalculateCells(recalculationInfo);
 
         _dirtyCells.AddRange
             (cellKeys.Where
                 (k1 => !_dirtyCells.Exists(k2 => k1.Equals(k2))));
+    }
+
+    /// <summary>
+    /// Responsible for the actual calculation part. <br/>
+    ///
+    /// NOTE: All cells must have assigned Asts, otherwise they will have the "CellValue.Empty()" value.
+    /// </summary>
+    private List<CellKey> CalculateCells(RecalculationInfo recalculationInfo)
+    {
+        List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
+        Sheet sheet = _workbook.Sheet;
+
+        // Console.WriteLine($"DEBUG: CalculateCells.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
+        foreach (var cellKey in recalculationInfo.Circular)
+        {
+            Cell cell = _workbook.GetCell(cellKey);
+            cell.Value = new CellValue.Error("#CIRC!");
+            // Console.WriteLine($"DEBUG: CalculateCells.CircularKey(column: {c.Column}, row: {c.Row})");
+        }
+        cellKeys.AddRange(recalculationInfo.Circular);
+
+        // Console.WriteLine($"DEBUG: CalculateCell.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
+        // foreach (var c in cellKeys)
+        // {
+        //     Console.WriteLine($"DEBUG: CalculateCell.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
+        // }
+
+        foreach (CellKey recalculatedCellKey in cellKeys)
+        {
+            // Console.WriteLine($"DEBUG: CalculateCells.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
+            Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
+            if (recalculatedCell.Ast is null)
+            {
+                recalculatedCell.Raw = "";
+                recalculatedCell.Ast = _valueParser.Parse(recalculatedCell);
+            }
+            // Console.WriteLine($"DEBUG: CalculateCells.Ast({recalculatedCell.Ast})");
+            recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
+            // Console.WriteLine($"DEBUG: CalculateCell.Value({recalculatedCell.Value})");
+        }
+
+        return cellKeys;
     }
 
     public CellValue GetCellValue(CellKey cellKey)
