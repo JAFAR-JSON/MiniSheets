@@ -135,24 +135,6 @@ public class SpreadsheetEngine
     public string GetRawCellText(CellKey cellKey)
         => _workbook.GetCell(cellKey).Raw;
 
-    public void SetCellStyle(CellKey cellKey, CellStyle style)
-    {
-        int styleId;
-
-        if (_styleManager.FindStyle(style) is {} foundStyleId)
-        {
-            styleId = foundStyleId;
-        }
-        else
-        {
-            styleId = _styleManager.AddStyle(style);
-        }
-
-        _workbook.GetCell(cellKey).StyleId = styleId;
-
-        _dirtyCells.Add(cellKey);
-    }
-
     /// <summary>
     /// Calling this function resets the event queue.
     /// </summary>
@@ -176,10 +158,19 @@ public class SpreadsheetEngine
 
     public void SetCellStyle(CellKey cellKey, CellStyle style)
     {
-        if (_workbook.GetCell(cellKey) is not Cell cell)
-            return;
+        int styleId;
 
-        // TODO: Change this to FindStyle once merged with the other PR.
-        cell.StyleId = _styleManager.AddStyle(style);
+        if (_styleManager.FindStyle(style) is {} foundStyleId)
+        {
+            styleId = foundStyleId;
+        }
+        else
+        {
+            styleId = _styleManager.AddStyle(style);
+        }
+
+        _workbook.GetCell(cellKey).StyleId = styleId;
+
+        _dirtyCells.Add(cellKey);
     }
 }

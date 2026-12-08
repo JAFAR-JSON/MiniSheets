@@ -14,6 +14,9 @@ public class CoreTests
         _output = output;
     }
 
+    private static SpreadsheetEngine CreateSpreadsheetEngine(Workbook workbook)
+        => new SpreadsheetEngine(workbook, new LocaleSettings());
+
     [Fact]
     public void SpreadsheetEngine_EmptyWorkbook_NoExceptions()
     {
@@ -21,7 +24,7 @@ public class CoreTests
 
         try
         {
-            SpreadsheetEngine spreadsheetEngine = new(workbook);
+            CreateSpreadsheetEngine(workbook);
         }
         catch (Exception e)
         {
@@ -36,7 +39,7 @@ public class CoreTests
 
         try
         {
-            SpreadsheetEngine spreadsheetEngine = new(workbook);
+            SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
 
             spreadsheetEngine.SetCellText(new CellKey(0, 1), "2");
             spreadsheetEngine.SetCellText(new CellKey(0, 2), "3");
@@ -59,7 +62,7 @@ public class CoreTests
     public void SpreadsheetEngine_GetRawAndFormattedCellText_ReturnsDifferentRepresentations()
     {
         Workbook workbook = new();
-        SpreadsheetEngine spreadsheetEngine = new(workbook);
+        SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
         CellKey cellKey = new(0, 1);
 
         spreadsheetEngine.SetCellText(cellKey, "=1+2");
@@ -75,7 +78,7 @@ public class CoreTests
 
         try
         {
-            SpreadsheetEngine spreadsheetEngine = new(workbook);
+            SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
 
             spreadsheetEngine.SetCellText(new CellKey(0, 1), "Hello");
             spreadsheetEngine.SetCellText(new CellKey(0, 2), ", World!");
@@ -101,7 +104,7 @@ public class CoreTests
 
         try
         {
-            SpreadsheetEngine spreadsheetEngine = new(workbook);
+            SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
 
             // Console.WriteLine($"DEBUG: CoreTests: {true}");
             spreadsheetEngine.SetCellText(new CellKey(0, 1), "1");
