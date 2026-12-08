@@ -1,6 +1,6 @@
 namespace MiniSheets.Core.Model;
 
-public record CellStyle
+public sealed record CellStyle
 {
     public CellFormat Format { get; set; } = CellFormat.General;
     public int Decimals { get; set; } = 2;

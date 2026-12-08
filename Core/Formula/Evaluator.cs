@@ -14,13 +14,15 @@ public class Evaluator
         GT  // Greater Than
     };
 
-    private readonly Workbook _workbook;
+    private readonly WorkbookController _workbookController;
     private readonly StyleManager _styleManager;
 
+    private Workbook _workbook => _workbookController.GetWorkbook();
+
     public Evaluator
-        (Workbook workbook, StyleManager styleManager)
+        (WorkbookController workbookController, StyleManager styleManager)
     {
-        _workbook = workbook;
+        _workbookController = workbookController;
         _styleManager = styleManager;
     }
 
@@ -55,7 +57,7 @@ public class Evaluator
     }
 
     private CellValue GetCellValue(CellKey key)
-        => _workbook.Sheet.GetCell(key).Value;
+        => _workbook.GetCell(key).Value;
 
     // TODO: Implement the rest of the function registry functions,
     // and test out the existing ones.
@@ -134,7 +136,7 @@ public class Evaluator
                 => AttemptConvertByArithmetic(body),
 
             UnaryAstNodeOperator.Percentify
-                => AttemptConvertByArithmetic(body),
+                => AttemptConvertByPercent(body),
 
             _ => throw new UnreachableException(astUnary.ToString())
         };
@@ -147,10 +149,10 @@ public class Evaluator
                 => new CellValue.Bool(false),
 
             CellValue.Number v
-                => new CellValue.Error("#VALUE!"),
+                => v with { Value = -v.Value },
 
             CellValue.Decimal v
-                => new CellValue.Error("#VALUE!"),
+                => v with { Value = -v.Value },
 
             CellValue.Text v
                 => new CellValue.Error("#VALUE!"),
@@ -192,6 +194,19 @@ public class Evaluator
 
             _ => throw new UnreachableException(body.ToString())
         };
+    
+    private CellValue AttemptConvertByPercent(CellValue body)
+        => AttemptConvertByArithmetic(body) switch
+        {
+            CellValue.Number v
+                => v with { Value = v.Value / 100 },
+
+            CellValue.Decimal v
+                => v with { Value = v.Value / 100 },
+
+            {} v => v
+        };
+
 
     private CellValue AttemptConvertEmptyByArithmetic(CellValue body)
         => body switch

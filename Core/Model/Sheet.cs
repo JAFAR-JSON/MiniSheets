@@ -1,5 +1,7 @@
 namespace MiniSheets.Core.Model;
 
+using MiniSheets.Shared;
+
 // I think it is very important to keep the classes defined in the Data Model
 // as close to the specification as possible. This part of the project is rather detailed,
 // and is presumably going to be used pretty much every where, hence the more it deviates from
@@ -53,5 +55,35 @@ public class Sheet
                 .DefaultIfEmpty(0)
                 .Max();
         }
+    }
+
+    public Cell GetFirstInitalizedCell()
+    {
+        return Cells
+            .OrderBy(pair => pair.Key.Row)
+            .ThenBy(pair => pair.Key.Column)
+            .Select(pair => pair.Value)
+            .FirstOrDefault(cell => cell.Value is not CellValue.Empty) ?? new Cell();
+    }
+
+    public string GetRange()
+    {
+        var populatedCells = Cells
+            .Where(pair => pair.Value.Value is not CellValue.Empty)
+            .Select(pair => pair.Key)
+            .ToList();
+
+        if (populatedCells.Count == 0)
+            return "";
+
+        var firstColumn = populatedCells.Min(key => key.Column);
+        var firstRow = populatedCells.Min(key => key.Row);
+        var lastRow = populatedCells.Max(key => key.Row);
+        var lastColumn = populatedCells.Max(key => key.Column);
+
+        if (firstColumn == lastColumn && firstRow == lastRow)
+            return $"{ColumnEncodingConverter.Encode(firstColumn)}{firstRow}";
+
+        return $"A1:{ColumnEncodingConverter.Encode(lastColumn)}{lastRow}";
     }
 }

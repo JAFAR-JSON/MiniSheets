@@ -35,7 +35,7 @@ public class CsvReader
 
             FileName = Path.GetFileName(filePath).Replace(".csv", "", StringComparison.OrdinalIgnoreCase);
             var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-            using (var reader = new StreamReader(stream, utf8))
+            using (var reader = new StreamReader(stream, utf8, detectEncodingFromByteOrderMarks: false))
             {
                 var fullText = reader.ReadToEnd();
 
@@ -97,7 +97,16 @@ public class CsvReader
                 }
                 else
                 {
-                    field.Append(character);
+                    if(character == '\r' || character == '\n')
+                    {
+                        field.Append(' ');
+                        if (character == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+                            i++;
+                    }
+                    else
+                    {
+                        field.Append(character);
+                    }
                 }
             }
             else if (afterQuote)

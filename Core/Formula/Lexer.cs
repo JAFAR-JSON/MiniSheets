@@ -1,6 +1,5 @@
 using System.Text;
 using MiniSheets.Shared;
-using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 
@@ -266,56 +265,16 @@ public class Lexer
         }
         ConsumeUntilExclusive(NotDigit);
 
-        // Optional fraction part
-        character = PeekChar();
-        if (character != null && character.Value == '.')
+        if (!TokenizeNumberConsumeFraction())
         {
-            SkipChar();
-            character = ConsumeChar();
-            if (character == null)
-            {
-                _current = start;
-                return null;
-            }
-
-            if (NotDigit(character.Value))
-            {
-                _current = start;
-                return null;
-            }
-
-            ConsumeUntilExclusive(NotDigit);
+            _current = start;
+            return null;
         }
 
-        // Exponent part
-        character = PeekChar();
-        if (character != null && character.Value == 'E')
+        if (!TokenizeNumberConsumeExponent())
         {
-            SkipChar();
-            character = ConsumeChar();
-            if (character == null)
-            {
-                _current = start;
-                return null;
-            }
-            else if (character.Value == '-')
-            {
-                character = ConsumeChar();
-            }
-
-            if (character == null)
-            {
-                _current = start;
-                return null;
-            }
-
-            if (NotDigit(character.Value))
-            {
-                _current = start;
-                return null;
-            }
-
-            ConsumeUntilExclusive(NotDigit);
+            _current = start;
+            return null;
         }
 
         string? canonizedText = NumberCanonizer.Canonize
@@ -329,6 +288,61 @@ public class Lexer
         }
 
         return new Token.Number(canonizedText);
+    }
+
+    private bool TokenizeNumberConsumeFraction()
+    {
+        char? character = PeekChar();
+        if (character != null && character.Value == '.')
+        {
+            SkipChar();
+            character = ConsumeChar();
+            if (character == null)
+            {
+                return false;
+            }
+
+            if (NotDigit(character.Value))
+            {
+                return false;
+            }
+
+            ConsumeUntilExclusive(NotDigit);
+        }
+
+        return true;
+    }
+
+    private bool TokenizeNumberConsumeExponent()
+    {
+        char? character = PeekChar();
+        if (character != null && character.Value == 'E')
+        {
+            SkipChar();
+            character = ConsumeChar();
+            if (character == null)
+            {
+                return false;
+            }
+            else if (character.Value == '-')
+            {
+                character = ConsumeChar();
+            }
+
+            if (character == null)
+            {
+                return false;
+            }
+
+            if (NotDigit(character.Value))
+            {
+                return false;
+            }
+
+            ConsumeUntilExclusive(NotDigit);
+        }
+
+        return true;
     }
 
     private int? GetInteger()

@@ -1,25 +1,37 @@
 using System.Text;
 using Avalonia.Controls;
+using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
 using MiniSheets.UI;
 using MiniSheets.UI.Models;
+using MiniSheets.State;
 
 namespace MiniSheets.State;
 
 // Class to handle ui events like clicking cells, changing content, chaging formula content, applying borders
-public class SpreadSheetUiEventHandler
+public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 {
     private readonly GridView _gridView;
     private readonly FormulaBar _formulaBar;
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
+    private SpreadsheetProviderService _spreadsheetProviderService;
+    private readonly Workbook _workbook;
+    private readonly LocaleSettings _localeSettings;
+    private Sheet Sheet => _workbook.Sheet;
     private readonly WorkbookFile _workbookFile;
     private bool _closeConfirmed;
 
-    public SpreadSheetUiEventHandler(Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    // TODO: This is not good.
+    // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
+    // or any other element.
+    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
+        _spreadsheetProviderService = spreadsheetProviderService;
+        _workbook = workbook;
+        _localeSettings = localeSettings;
         _workbookFile = new WorkbookFile(workbook);
         _gridView = gridView;
         _formulaBar = formulaBar;
@@ -50,13 +62,35 @@ public class SpreadSheetUiEventHandler
         _menuBar.SaveAsClicked += SaveAsClicked;
         _menuBar.ExitClicked += ExitClicked;
 
-       
-
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+        _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
+        _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
+        _toolBar.CurrencySelected += CurrencySelected;
+
+
+        _localeSettings.LocaleChanged += SetLocaleText;
     }
 
+    public void Update(SpreadsheetEvent spreadsheetEvent)
+    {
+        switch (spreadsheetEvent)
+        {
+            case SpreadsheetEvent.CellsChanged e:
+            {
+                _gridView.AddDirtyCells(e.Cells);
+            }
+            break;
+            
+            default: break;
+        }
+    }
+    
+    private void SetLocaleText(object? sender, LocaleType locale)
+    {
+        _statusBar.SetLocaleText(locale.ToString());
+    }
 
     private void FocusOnCellGrid(object? sender, EventArgs e)
     {
@@ -111,8 +145,9 @@ public class SpreadSheetUiEventHandler
 
     private void ExportCsvClicked(object? sender, EventArgs e)
     {
-        var exportCSVScreen = new ExportCSVScreen();
+        var exportCSVScreen = new ExportCSVScreen(Sheet, _localeSettings);
         exportCSVScreen.Show();
+        exportCSVScreen.ChangeStatusBarText += ChangeStatusBarText;
     }
 
     private async void ImportCsvClicked(object? sender, EventArgs e)
@@ -178,6 +213,70 @@ public class SpreadSheetUiEventHandler
             return;
 
         SaveToFile(path);
+    }
+
+    private async void IncreaseDecimalsClicked(object? sender, EventArgs e)
+    {
+        if (_gridView.GetSelectedCellValue() is not CellValue cellValue)
+            return;
+
+        // Not very good, ignores localisation.
+        switch (cellValue)
+        {
+            case CellValue.Number n:
+                _gridView.UpdateSelectedCellContent((n.Value * 10).ToString());
+                break;
+
+            case CellValue.Decimal n:
+                _gridView.UpdateSelectedCellContent((n.Value * 10).ToString());
+                break;
+        }
+    }
+
+    private async void DecreaseDecimalsClicked(object? sender, EventArgs e)
+    {
+        if (_gridView.GetSelectedCellValue() is not CellValue cellValue)
+            return;
+
+        // Not very good, ignores localisation.
+        switch (cellValue)
+        {
+            case CellValue.Number n:
+                _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
+                break;
+
+            case CellValue.Decimal n:
+                _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
+                break;
+        }
+    }
+
+    private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
+    {
+        CurrencyType? currencyTypeOrNull = e.CurrencyString switch
+        {
+            "Default" => CurrencyType.DEFAULT,
+            "EUR" => CurrencyType.EUR,
+            "USD" => CurrencyType.USD,
+            "GBP" => CurrencyType.GBP,
+            _ => null,
+        };
+
+        Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
+
+        if (currencyTypeOrNull is not CurrencyType currencyType)
+            return;
+
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey)
+            return;
+
+        if (_spreadsheetProviderService.GetCellStyle(cellKey) is not CellStyle style)
+            return;
+
+        _spreadsheetProviderService.SetCellStyle(cellKey, style with
+        {
+            Currency = currencyType
+        });
     }
 
     private void SaveToFile(string path)

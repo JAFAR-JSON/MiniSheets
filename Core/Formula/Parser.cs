@@ -248,7 +248,7 @@ public class Parser
         Token? token = PeekToken();
         if (token is null)
         {
-            ConsumeToken();
+            throw new ParsingException("No more tokens left");
         }
 
         UnaryAstNodeOperator? unaryOperator = token switch
@@ -262,8 +262,11 @@ public class Parser
         {
             return ParseAstNodePostfix();
         }
-
-        return new AstNode.Unary(unaryOperator.Value, ParseAstNodeUnary());
+        else
+        {
+            SkipToken();
+            return new AstNode.Unary(unaryOperator.Value, ParseAstNodeUnary());
+        }
     }
 
     private AstNode ParseAstNodeRaise()

@@ -8,7 +8,7 @@ public class LexerTests
     public void Lexer_InputIsEmptyString_ReturnsEmptyTokenList()
     {
         Lexer lexer = new Lexer();
-        Token[] tokenizedText = lexer.TokenizeText("");
+        Token[] tokenizedText = lexer.TokenizeText("") ?? [];
         Token[] testTokens = { };
 
         Assert.True(tokenizedText.SequenceEqual(testTokens), "Empty string should return empty token list.");
@@ -18,7 +18,7 @@ public class LexerTests
     public void Lexer_ComparingTwoIdenticalStrings_Equals()
     {
         Lexer lexer = new Lexer();
-        Token[] tokenizedText = lexer.TokenizeText("\"Hello\"");
+        Token[] tokenizedText = lexer.TokenizeText("\"Hello\"") ?? [];
         Token[] testTokens = { new Token.Str("Hello") };
 
         Assert.True(tokenizedText.SequenceEqual(testTokens), "String values are not equal.");
@@ -28,7 +28,7 @@ public class LexerTests
     public void Lexer_ComplexArithmeticOperation_ReturnsCorrectList()
     {
         Lexer lexer = new Lexer();
-        Token[] tokenizedText = lexer.TokenizeText("2*3+(5%/5)");
+        Token[] tokenizedText = lexer.TokenizeText("2*3+(5%/5)") ?? [];
         Token[] testTokens =
         {
             new Token.Number("2"),
