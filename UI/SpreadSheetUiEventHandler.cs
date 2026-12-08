@@ -1,6 +1,7 @@
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
 using MiniSheets.UI;
@@ -17,16 +18,19 @@ public class SpreadSheetUiEventHandler
     private readonly StatusBar _statusBar;
     private SpreadsheetProviderService _spreadsheetProviderService;
     private readonly Workbook _workbook;
+    private readonly LocaleSettings _localeSettings;
+    private Sheet Sheet => _workbook.Sheet;
     private readonly FileService _fileService = new();
     private string? _filePath;
 
     // TODO: This is not good.
     // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
     // or any other element.
-    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar)
+    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
         _spreadsheetProviderService = spreadsheetProviderService;
         _workbook = workbook;
+        _localeSettings = localeSettings;
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
@@ -60,6 +64,14 @@ public class SpreadSheetUiEventHandler
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _toolBar.CurrencySelected += CurrencySelected;
+
+
+        _localeSettings.LocaleChanged += SetLocaleText;
+    }
+    
+    private void SetLocaleText(object? sender, LocaleType locale)
+    {
+        _statusBar.SetLocaleText(locale.ToString());
     }
 
 
@@ -116,8 +128,9 @@ public class SpreadSheetUiEventHandler
 
     private void ExportCsvClicked(object? sender, EventArgs e)
     {
-        var exportCSVScreen = new ExportCSVScreen();
+        var exportCSVScreen = new ExportCSVScreen(Sheet, _localeSettings);
         exportCSVScreen.Show();
+        exportCSVScreen.ChangeStatusBarText += ChangeStatusBarText;
     }
 
     private async void ImportCsvClicked(object? sender, EventArgs e)

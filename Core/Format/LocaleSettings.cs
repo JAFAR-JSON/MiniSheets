@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Format;
@@ -7,10 +8,29 @@ namespace MiniSheets.Core.Format;
 public class LocaleSettings
 {
     public LocaleType CurrentLocale { get; set; }
+    public event EventHandler<LocaleType>? LocaleChanged;
 
-    public LocaleSettings(LocaleType currentLocale)
+    public LocaleSettings()
     {
-        CurrentLocale = currentLocale;
+        SetCurrentLocale();
+    }
+
+    public void SetCurrentLocale()
+    {
+        CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
+        var locale = currentCulture.Name switch
+        {
+            "lt-LT" => LocaleType.LT_LT,
+            _ => LocaleType.EN_US
+        };
+        CurrentLocale = locale;
+        LocaleChanged?.Invoke(this, CurrentLocale);
+    }
+
+    public void SetLocale(LocaleType locale)
+    {
+        CurrentLocale = locale;
+        LocaleChanged?.Invoke(this, CurrentLocale);
     }
 
     public string DecimalSeperator
@@ -19,6 +39,16 @@ public class LocaleSettings
         {
             LocaleType.EN_US => ".",
             LocaleType.LT_LT => ",",
+            _ => throw new UnreachableException()
+        };
+    }
+
+    public string DelimiterSeperator
+    {
+        get => CurrentLocale switch
+        {
+            LocaleType.EN_US => ",",
+            LocaleType.LT_LT => ";",
             _ => throw new UnreachableException()
         };
     }

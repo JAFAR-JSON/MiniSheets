@@ -2,6 +2,7 @@ using System.Diagnostics;
 using MiniSheets.Shared;
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Format;
+using System.Globalization;
 
 namespace MiniSheets.Core.Formula;
 
@@ -17,14 +18,14 @@ public class SpreadsheetEngine
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
 
-    public SpreadsheetEngine(Workbook workbook)
+    public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
         _workbook = workbook;
         _recalculator = new Recalculator(_workbook);
         _styleManager = new StyleManager(_workbook);
         _evaluator = new Evaluator(_workbook, _styleManager);
         _parser = new Parser();
-        _localeSettings = new LocaleSettings(LocaleType.EN_US);
+        _localeSettings = localeSettings;
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
@@ -57,8 +58,8 @@ public class SpreadsheetEngine
     /// </summary>
     public List<CellKey> SetCellText(CellKey cellKey, string text)
     {
-        //Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
-        //Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
+        Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
+        Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
         Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
@@ -70,32 +71,31 @@ public class SpreadsheetEngine
         RecalculationInfo recalculationInfo = _recalculator.RecalculateCell(cellKey);
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
 
-        //Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
+        Console.WriteLine($"DEBUG: SetCellText.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
         foreach (var c in recalculationInfo.Circular)
         {
             cell.Value = new CellValue.Error("#CIRC!");
-            //Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
+            Console.WriteLine($"DEBUG: SetCellText.CircularKey(column: {c.Column}, row: {c.Row})");
         }
 
-        //Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
+        Console.WriteLine($"DEBUG: SetCellText.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
         foreach (var c in cellKeys)
         {
-            //Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
+            Console.WriteLine($"DEBUG: SetCellText.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
         }
 
         foreach (CellKey recalculatedCellKey in cellKeys)
         {
-            //Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
+            Console.WriteLine($"DEBUG: SetCellText.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
                 recalculatedCell.Raw = "";
                 recalculatedCell.Ast = _valueParser.Parse(recalculatedCell);
-                // throw new UnreachableException();
             }
-            //Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
+            Console.WriteLine($"DEBUG: SetCellText.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            //Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
+            Console.WriteLine($"DEBUG: SetCellText.Value({recalculatedCell.Value})");
         }
 
         return cellKeys;
