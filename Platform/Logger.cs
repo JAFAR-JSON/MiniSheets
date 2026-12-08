@@ -85,7 +85,9 @@ public class Logger
             // Console.WriteLine($"Log({new StackFrame(1).GetMethod()?.DeclaringType?.FullName})");
 
             string timestamp = DateTime.UtcNow.ToString("O");
-            string componentName = new StackFrame(1).GetMethod()?.DeclaringType?.FullName ?? "[ComponentNameNotFound]";
+            string componentName = new StackFrame(1).GetMethod()
+                ?.DeclaringType
+                ?.FullName ?? "[ComponentNameNotFound]";
 
             writer.WriteLine
                 ($"{timestamp} {errorLevel.ToString()} {componentName} {message}");

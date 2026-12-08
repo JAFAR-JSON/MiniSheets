@@ -3,14 +3,79 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.State;
 
-// Class that connects the GUI with the SpeadsheetEngine logic
-public class SpreadsheetProviderService
+/// <summary>
+/// Class that connects the GUI with the SpeadsheetEngine logic
+/// </summary>
+public class SpreadsheetProviderService : ISpreadsheetEventPublisher
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
+    private readonly SpreadsheetCommandHistory _commandHistory = new();
+
+    private readonly List<ISpreadsheetEventSubscriber> _subscribers = new();
 
     public SpreadsheetProviderService(SpreadsheetEngine spreadsheetEngine)
     {
         _spreadsheetEngine = spreadsheetEngine;
+    }
+
+    public void AddSubscriber(ISpreadsheetEventSubscriber subscriber)
+    {
+        _subscribers.Add(subscriber);
+    }
+
+    public void RemoveSubscriber(ISpreadsheetEventSubscriber subscriber)
+    {
+        if (!_subscribers.Remove(subscriber))
+        {
+            throw new ArgumentException("No such subscriber exists.");
+        }
+    }
+
+    public void NotifySubscribers(SpreadsheetEvent e)
+    {
+        foreach (var subscriber in _subscribers)
+        {
+            subscriber.Update(e);
+        }
+    }
+
+    public void Undo()
+    {
+        try
+        {
+            NotifySubscribers(_commandHistory.Undo());
+        }
+        catch (ArgumentOutOfRangeException) { }
+    }
+
+    public void Redo()
+    {
+        try
+        {
+            NotifySubscribers(_commandHistory.Redo());
+        }
+        catch (ArgumentOutOfRangeException) { }
+    }
+
+    public void SetWorkbook(Workbook workbook)
+    {
+        var command =
+            new SetWorkbookSpreadsheetCommand(_spreadsheetEngine, workbook);
+        NotifySubscribers(_commandHistory.Do(command));
+    }
+
+    public void SetCellText(CellKey cellKey, string text)
+    {
+        var command =
+            new SetCellTextSpreadsheetCommand(_spreadsheetEngine, cellKey, text);
+        NotifySubscribers(_commandHistory.Do(command));
+    }
+
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        var command =
+            new SetCellStyleSpreadsheetCommand(_spreadsheetEngine, cellKey, style);
+        NotifySubscribers(_commandHistory.Do(command));
     }
 
     public CellValue GetCellValue(CellKey cellKey)
@@ -28,18 +93,8 @@ public class SpreadsheetProviderService
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public List<CellKey> SetCellText(CellKey cellKey, string text)
-    {
-        return _spreadsheetEngine.SetCellText(cellKey, text);
-    }
-
     public CellStyle? GetCellStyle(CellKey cellKey)
     {
         return _spreadsheetEngine.GetCellStyle(cellKey);
-    }
-
-    public void SetCellStyle(CellKey cellKey, CellStyle style)
-    {
-        _spreadsheetEngine.SetCellStyle(cellKey, style);
     }
 }
