@@ -19,10 +19,8 @@ public class ValueFormatter
         => cell.Value switch
         {
             CellValue.Empty   v => "",
-            // CellValue.Number  v => v.Value.ToString(),
-            // CellValue.Decimal v => v.Value.ToString(),
-            CellValue.Number  v => FormatCurrency(cell, v.Value),
-            CellValue.Decimal v => FormatCurrency(cell, v.Value),
+            CellValue.Number  v => FormatDouble(cell, v.Value),
+            CellValue.Decimal v => FormatDecimal(cell, v.Value),
             CellValue.Text    v => v.Value.ToString(),
             CellValue.Bool    v => v.Value.ToString(),
             CellValue.Date    v => v.Value.ToString(),
@@ -30,65 +28,46 @@ public class ValueFormatter
             _ => throw new UnreachableException()
         };
 
-    public string FormatCurrency(Cell cell, double d)
-        => FormatCurrency(cell, (decimal) d);
-
-    public string FormatCurrency(Cell cell, decimal d)
+    // public string FormatCurrency(Cell cell, double d)
+    //     => FormatCurrency(cell, (decimal) d);
+    public string FormatDouble(Cell cell, double d)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
             throw new UnreachableException(cell.StyleId.ToString());
 
-        if (style.Format is not CellFormat.Currency)
-            return d.ToString();
+        if (style.Format is CellFormat.Currency)
+            throw new UnreachableException("Cell that stores doubles cannot be of format 'Currency'.");
 
-        CurrencyType currencyType = style.Currency;
-        Console.WriteLine($"DEGUG: FormatCurrency({currencyType})");
+        // Console.WriteLine($"DEGUG: FormatDouble(style: {style})");
 
-        if (currencyType is CurrencyType.DEFAULT)
-            currencyType = _localeSettings.DefaultCurrency;
-
-        string currencyString = currencyType switch
-        {
-            CurrencyType.EUR => "EUR",
-            CurrencyType.USD => "USD",
-            CurrencyType.GBP => "GBP",
-            _ => ""
-        };
-
-        return d.ToString() + " " + currencyString;
+        return StringifyNumber(style, d);
     }
 
-    // public string Format(Cell cell)
-    //     => cell.Value switch
-    //     {
-    //         CellValue.Empty   v => "",
-    //         CellValue.Number  v => FormatNumber (v, cell.StyleId),
-    //         // CellValue.Decimal v => FormatDecimal(v, cell.StyleId),
-    //         CellValue.Text    v => v.Value.ToString(),
-    //         CellValue.Bool    v => v.Value.ToString(),
-    //         CellValue.Date    v => FormatDate(v, cell.StyleId),
-    //         CellValue.Error   v => v.Value.ToString(),
-    //         _ => throw new UnreachableException()
-    //     };
+    public string FormatDecimal(Cell cell, decimal d)
+    {
+        if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
+            throw new UnreachableException(cell.StyleId.ToString());
 
-    // private string FormatNumber(CellValue.Number numberValue, int styleId)
-    // {
-    //     if (_styleManager.GetStyle(styleId) is not { } style)
-    //     {
-    //         throw new UnreachableException();
-    //     }
-    //
-    //     switch (style)
-    //     {
-    //     }
-    //
-    //     return "";
-    // }
+        string stringified = StringifyNumber(style, d);
+        if (style.Format is not CellFormat.Currency)
+            return stringified;
 
-    // private string FormatNumber(CellValue.Number numberValue, int styleId)
-    // {
-    // }
-    
+        if (style.Currency is not CurrencyType currencyType)
+            currencyType = _localeSettings.DefaultCurrency;
+
+        // Console.WriteLine($"DEGUG: FormatDecimal(style: {style})");
+
+        string currencyString = currencyType.ToCurrencySign();
+
+        return stringified + " " + currencyString;
+    }
+
+    private string StringifyNumber(CellStyle style, double d)
+        => d.ToString($"n{style.Decimals}");
+
+    private string StringifyNumber(CellStyle style, decimal d)
+        => d.ToString($"n{style.Decimals}");
+
     // private string FormatDate(CellValue.Date dateValue, int styleId)
     // {
     // }
