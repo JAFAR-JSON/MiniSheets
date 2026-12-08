@@ -51,6 +51,8 @@ public class GridView : Border
     public event EventHandler<(string cellName, string text)>? SelectedCellChanged;
     public event EventHandler<string>? StatusTextChanged;
 
+    private List<CellKey> _dirtyCells = new();
+
     public GridView(Sheet sheet, SpreadsheetProviderService spreadsheetProviderService)
     {
         _sheet = sheet;
@@ -553,7 +555,8 @@ public class GridView : Border
 
         // Update the raw value of the selected cell
         CellKey cellKey = GetCellKey(_selectedCell);
-        List<CellKey> recalculatedCells = _spreadsheetProviderService.SetCellText(cellKey, text);
+        _spreadsheetProviderService.SetCellText(cellKey, text);
+        List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
         RefreshVisibleCells(recalculatedCells);
 
         if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
@@ -1088,8 +1091,8 @@ public class GridView : Border
             {
                 textBox.Text = textBox.Text.Substring(0, MaxCellLength);
             }
-            List<CellKey> recalculatedCells =
-                _spreadsheetProviderService.SetCellText(cellKey, textBox.Text);
+            _spreadsheetProviderService.SetCellText(cellKey, textBox.Text);
+            List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
             RefreshVisibleCells(recalculatedCells);
 
             string formattedText =
@@ -1148,5 +1151,17 @@ public class GridView : Border
                     new Thickness(2)),
             }
         };
+    }
+
+    public List<CellKey> GetDirtyCellsDestructive()
+    {
+        var dirtyCells = _dirtyCells;
+        _dirtyCells = new();
+        return dirtyCells;
+    }
+
+    public void AddDirtyCells(List<CellKey> dirtyCells)
+    {
+        _dirtyCells.AddRange(dirtyCells);
     }
 }

@@ -1,19 +1,19 @@
 using System.Diagnostics;
 using MiniSheets.Core.Model;
-using MiniSheets.Shared;
 
 namespace MiniSheets.Core.Formula;
 
 public class StyleManager
 {
-    private readonly Workbook _workbook;
+    private readonly WorkbookController _workbookController;
+    private Workbook _workbook => _workbookController.GetWorkbook();
     
-    public StyleManager(Workbook workbook)
+    public StyleManager(WorkbookController workbookController)
     {
-        _workbook = workbook;
+        _workbookController = workbookController;
     }
 
-    public CellStyle? GetStyle(int styleIndex)
+    public CellStyle GetStyle(int styleIndex)
     {
         var Styles = _workbook.Styles;
         if (Styles.TryGetValue(styleIndex, out CellStyle? styleOrNull))
@@ -50,5 +50,18 @@ public class StyleManager
         }
 
         throw new UnreachableException();
+    }
+
+    public int? FindStyle(CellStyle style)
+    {
+        foreach (var kvp in _workbook.Styles)
+        {
+            if (style.Equals(kvp.Value))
+            {
+                return kvp.Key;
+            }
+        }
+
+        return null;
     }
 }
