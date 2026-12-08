@@ -3,13 +3,15 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.State;
 
-// Class that connects the GUI with the SpeadsheetEngine logic
+/// <summary>
+/// Class that connects the GUI with the SpeadsheetEngine logic
+/// </summary>
 public class SpreadsheetProviderService : ISpreadsheetEventPublisher
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
     private readonly SpreadsheetCommandHistory _commandHistory = new();
 
-    private List<ISpreadsheetEventSubscriber> _subscribers = new();
+    private readonly List<ISpreadsheetEventSubscriber> _subscribers = new();
 
     public SpreadsheetProviderService(SpreadsheetEngine spreadsheetEngine)
     {
