@@ -124,4 +124,21 @@ public class SpreadsheetEngine
 
         return cell.Raw;
     }
+
+    public CellStyle? GetCellStyle(CellKey cellKey)
+    {
+        if (_workbook.GetCell(cellKey) is not Cell cell)
+            return null;
+
+        return _styleManager.GetStyle(cell.StyleId);
+    }
+
+    public void SetCellStyle(CellKey cellKey, CellStyle style)
+    {
+        if (_workbook.GetCell(cellKey) is not Cell cell)
+            return;
+
+        // TODO: Change this to FindStyle once merged with the other PR.
+        cell.StyleId = _styleManager.AddStyle(style);
+    }
 }
