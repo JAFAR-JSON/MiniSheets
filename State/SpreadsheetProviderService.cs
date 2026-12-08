@@ -57,6 +57,13 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
         catch (ArgumentOutOfRangeException) { }
     }
 
+    public void SetWorkbook(Workbook workbook)
+    {
+        var command =
+            new SetWorkbookSpreadsheetCommand(_spreadsheetEngine, workbook);
+        NotifySubscribers(_commandHistory.Do(command));
+    }
+
     public void SetCellText(CellKey cellKey, string text)
     {
         var command =
