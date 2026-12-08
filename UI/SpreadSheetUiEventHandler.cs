@@ -5,11 +5,12 @@ using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
 using MiniSheets.UI;
+using MiniSheets.State;
 
 namespace MiniSheets.State;
 
 // Class to handle ui events like clicking cells, changing content, chaging formula content, applying borders
-public class SpreadSheetUiEventHandler
+public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 {
     private readonly GridView _gridView;
     private readonly FormulaBar _formulaBar;
@@ -68,12 +69,25 @@ public class SpreadSheetUiEventHandler
 
         _localeSettings.LocaleChanged += SetLocaleText;
     }
+
+    public void Update(SpreadsheetEvent spreadsheetEvent)
+    {
+        switch (spreadsheetEvent)
+        {
+            case SpreadsheetEvent.CellsChanged e:
+            {
+                _gridView.AddDirtyCells(e.Cells);
+            }
+            break;
+            
+            default: break;
+        }
+    }
     
     private void SetLocaleText(object? sender, LocaleType locale)
     {
         _statusBar.SetLocaleText(locale.ToString());
     }
-
 
     private void FocusOnCellGrid(object? sender, EventArgs e)
     {

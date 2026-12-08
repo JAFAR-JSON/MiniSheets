@@ -31,6 +31,7 @@ internal sealed class MainWindow : Window
         var gridView = new GridView(sheet, spreadsheetProviderService);
         var uiHandler = new SpreadSheetUiEventHandler
           (spreadsheetProviderService, workbook, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
+        spreadsheetProviderService.AddSubscriber(uiHandler);
 
         DockPanel.SetDock(menuBar, Dock.Top);
         DockPanel.SetDock(toolBar, Dock.Top);

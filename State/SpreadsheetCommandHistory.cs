@@ -5,9 +5,8 @@ public class SpreadsheetCommandHistory
     private readonly List<SpreadsheetCommand> _commands = new();
     private int _positionInHistory = -1;
 
-    public void Do(SpreadsheetCommand command)
+    public SpreadsheetEvent Do(SpreadsheetCommand command)
     {
-        command.Execute();
         ++_positionInHistory;
 
         if (_positionInHistory < _commands.Count)
@@ -16,26 +15,28 @@ public class SpreadsheetCommandHistory
         }
 
         _commands.Add(command);
+        return command.Execute();
     }
 
-    public void Undo()
+    public SpreadsheetEvent Undo()
     {
         if (_positionInHistory < 0)
         {
             throw new IndexOutOfRangeException();
         }
 
-        _commands[_positionInHistory].Unexecute();
+        SpreadsheetCommand command = _commands[_positionInHistory];
         _commands.RemoveAt(_positionInHistory--);
+        return command.Unexecute();
     }
 
-    public void Redo()
+    public SpreadsheetEvent Redo()
     {
         if (_positionInHistory + 1 >= _commands.Count)
         {
             throw new IndexOutOfRangeException();
         }
 
-        _commands[++_positionInHistory].Execute();
+        return _commands[++_positionInHistory].Execute();
     }
 }
