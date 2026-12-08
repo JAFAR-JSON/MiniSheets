@@ -14,7 +14,7 @@ internal sealed class MainWindow : Window
 {
     public MainWindow()
     {
-        Title = "MiniSheets";
+        Title = "MiniSheets - Untitled";
         Width = 960;
         Height = 600;
 
@@ -32,6 +32,7 @@ internal sealed class MainWindow : Window
         var uiHandler = new SpreadSheetUiEventHandler
           (spreadsheetProviderService, workbook, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
         spreadsheetProviderService.AddSubscriber(uiHandler);
+        Closing += uiHandler.WindowClosing;
 
         DockPanel.SetDock(menuBar, Dock.Top);
         DockPanel.SetDock(toolBar, Dock.Top);

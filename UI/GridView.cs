@@ -50,6 +50,7 @@ public class GridView : Border
 
     public event EventHandler<(string cellName, string text)>? SelectedCellChanged;
     public event EventHandler<string>? StatusTextChanged;
+    public event EventHandler? CellContentChanged;
 
     private List<CellKey> _dirtyCells = new();
 
@@ -329,7 +330,10 @@ public class GridView : Border
         textBox.LostFocus += (_, _) => FinishEditing();
         textBox.TextChanged += (_, _) =>
         {
+            string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
             _spreadsheetProviderService.SetCellText(cellKey, textBox.Text ?? string.Empty);
+            if (oldText != textBox.Text)
+                CellContentChanged?.Invoke(this, EventArgs.Empty);
             NotifySelectedCellChanged(cell);
         };
         textBox.AddHandler(KeyDownEvent, (_, keyEvent) =>
@@ -555,9 +559,12 @@ public class GridView : Border
 
         // Update the raw value of the selected cell
         CellKey cellKey = GetCellKey(_selectedCell);
+        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
         _spreadsheetProviderService.SetCellText(cellKey, text);
         List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
         RefreshVisibleCells(recalculatedCells);
+        if (oldText != text)
+            CellContentChanged?.Invoke(this, EventArgs.Empty);
 
         if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
             RefreshVisibleCell(cellKey, _selectedCell);
@@ -619,7 +626,10 @@ public class GridView : Border
 
         // Update the raw value of the selected cell
         var cellKey = GetCellKey(_selectedCell);
+        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
         _spreadsheetProviderService.SetCellText(cellKey, text);
+        if (oldText != text)
+            CellContentChanged?.Invoke(this, EventArgs.Empty);
 
         if (_selectedCell.Child is TextBlock textBlock)
         {
@@ -1076,7 +1086,7 @@ public class GridView : Border
         cell.BorderThickness = new Thickness(0.6);
     }
 
-    private void FinishEditing()
+    public void FinishEditing()
     {
         if (_activeTextBox == null || _editingCell == null)
             return;
@@ -1091,9 +1101,12 @@ public class GridView : Border
             {
                 textBox.Text = textBox.Text.Substring(0, MaxCellLength);
             }
+            string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
             _spreadsheetProviderService.SetCellText(cellKey, textBox.Text);
             List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
             RefreshVisibleCells(recalculatedCells);
+            if (oldText != textBox.Text)
+                CellContentChanged?.Invoke(this, EventArgs.Empty);
 
             string formattedText =
             _spreadsheetProviderService.GetFormattedCellText(cellKey);
