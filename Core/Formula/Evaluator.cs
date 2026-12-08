@@ -69,6 +69,10 @@ public class Evaluator
             "COUNT"   => EvaluateFunctionCount   (astCall.Arguments),
             "ROUND"   => EvaluateFunctionRound   (astCall.Arguments),
             "ABS"     => EvaluateFunctionAbs     (astCall.Arguments),
+            "LEN"     => EvaluateFunctionLen     (astCall.Arguments),
+            "UPPER"   => EvaluateFunctionUpper   (astCall.Arguments),
+            "LOWER"   => EvaluateFunctionLower   (astCall.Arguments),
+            "CONCAT"  => EvaluateFunctionConcat  (astCall.Arguments),
             _ => new CellValue.Error("#NAME?"),
         };
 
@@ -218,6 +222,20 @@ public class Evaluator
                 => ConvertTextByArithmeticRules(v.Value),
 
             _ => body
+        };
+
+    private CellValue AttemptConvertToText(CellValue body)
+        => body switch
+        {
+            CellValue.Empty   v => new CellValue.Text(""),
+            CellValue.Number  v => new CellValue.Text(v.Value.ToString()),
+            CellValue.Decimal v => new CellValue.Text(v.Value.ToString()),
+            CellValue.Text    v => v,
+            CellValue.Bool    v => new CellValue.Text(v.Value ? "TRUE" : "FALSE"),
+            CellValue.Date    v => new CellValue.Text(v.Value.ToString()),
+            CellValue.Error   v => v,
+
+            _ => throw new UnreachableException(body.ToString())
         };
 
     private CellValue EvaluateBinary(AstNode.Binary astBinary)
@@ -814,6 +832,58 @@ public class Evaluator
         };
     }
 
+    private CellValue EvaluateFunctionLen(AstNode[] arguments)
+        => EvaluateFunctionOnText
+            (arguments, (text) => new CellValue.Number(text.Length));
+
+    private CellValue EvaluateFunctionUpper(AstNode[] arguments)
+        => EvaluateFunctionOnText
+            (arguments, (text) => new CellValue.Text(text.ToUpper()));
+
+    private CellValue EvaluateFunctionLower(AstNode[] arguments)
+        => EvaluateFunctionOnText
+            (arguments, (text) => new CellValue.Text(text.ToLower()));
+
+    private CellValue EvaluateFunctionOnText
+        (AstNode[] arguments, Func<string, CellValue> func)
+    {
+        if (arguments.Length != 1) return new CellValue.Error("#ERROR!");
+
+        CellValue result = AttemptConvertToText(Evaluate(arguments[0]));
+        return result is CellValue.Text text ? func(text.Value) : result;
+    }
+
+    private CellValue EvaluateFunctionConcat(AstNode[] arguments)
+    {
+        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+
+        string joined = "";
+
+        foreach (var argument in arguments)
+        {
+            if (argument is AstNode.Primary.Range r)
+            {
+                var cellValues = EvaluateRange(r);
+
+                foreach (CellValue cellValue in cellValues)
+                {
+                    CellValue text = AttemptConvertToText(cellValue);
+                    if (text is not CellValue.Text t) return text;
+
+                    joined += t.Value;
+                }
+                continue;
+            }
+
+            CellValue result = AttemptConvertToText(Evaluate(argument));
+            if (result is not CellValue.Text resultText) return result;
+
+            joined += resultText.Value;
+        }
+
+        return new CellValue.Text(joined);
+    }
+
     private CellValue EvaluateArgument(AstNode argument)
         => AttemptConvertByArithmetic(Evaluate(argument));
 
@@ -826,9 +896,10 @@ public class Evaluator
     {
         CanonRange canonRange = RangeCanonizer.GetCanonRange(range);
 
-        for (int i = canonRange.ColumnStart; i < canonRange.ColumnStart + canonRange.ColumnLength; ++i)
+        // CONCAT reads ranges row by row
+        for (int j = canonRange.RowStart; j < canonRange.RowStart + canonRange.RowLength; ++j)
         {
-            for (int j = canonRange.RowStart; j < canonRange.RowStart + canonRange.RowLength; ++j)
+            for (int i = canonRange.ColumnStart; i < canonRange.ColumnStart + canonRange.ColumnLength; ++i)
             {
                 AstNode? node = _workbook.GetCell(new CellKey(i, j)).Ast;
                 if (node is null)
