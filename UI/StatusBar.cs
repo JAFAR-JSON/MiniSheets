@@ -10,6 +10,7 @@ namespace MiniSheets.UI;
 public class StatusBar : Border
 {
     private readonly TextBlock _statusLabel;
+    private readonly TextBlock _localeLabel;
     private readonly DispatcherTimer _timer;
     
     public StatusBar()
@@ -24,6 +25,7 @@ public class StatusBar : Border
         VerticalAlignment = VerticalAlignment.Stretch;
 
         _statusLabel = CreateStatusLabel(StatusBarEnum.Ready.ToString(), 0);
+        _localeLabel = CreateStatusLabel("en-US", 1);
 
         Child = new Grid
         {
@@ -33,7 +35,7 @@ public class StatusBar : Border
             Children =
             {
                 _statusLabel,
-                CreateStatusLabel("en-US", 1)
+                _localeLabel
             }
         };
 
@@ -79,5 +81,10 @@ public class StatusBar : Border
             _statusLabel.Text = text;
             _timer.Start();
         }
+    }
+
+    public void SetLocaleText(string text)
+    {
+        _localeLabel.Text = text;
     }
 }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using MiniSheets.Shared;
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Format;
+using System.Globalization;
 
 namespace MiniSheets.Core.Formula;
 
@@ -17,14 +18,14 @@ public class SpreadsheetEngine
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
 
-    public SpreadsheetEngine(Workbook workbook)
+    public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
         _workbook = workbook;
         _recalculator = new Recalculator(_workbook);
         _styleManager = new StyleManager(_workbook);
         _evaluator = new Evaluator(_workbook, _styleManager);
         _parser = new Parser();
-        _localeSettings = new LocaleSettings(LocaleType.EN_US);
+        _localeSettings = localeSettings;
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
