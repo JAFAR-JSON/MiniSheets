@@ -25,9 +25,7 @@ public class SpreadsheetCommandHistory
             throw new IndexOutOfRangeException();
         }
 
-        SpreadsheetCommand command = _commands[_positionInHistory];
-        _commands.RemoveAt(_positionInHistory--);
-        return command.Unexecute();
+        return _commands[_positionInHistory--].Unexecute();
     }
 
     public SpreadsheetEvent Redo()

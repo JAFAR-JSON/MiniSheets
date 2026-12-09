@@ -153,6 +153,7 @@ public sealed class MenuBar : Border
 
             case FileActionsEnum.Settings:
                 SettingsClicked?.Invoke(this, EventArgs.Empty);
+                break;
                 
             case FileActionsEnum.Exit:
                 ExitClicked?.Invoke(this, EventArgs.Empty);

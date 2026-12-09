@@ -42,19 +42,15 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
     public void Undo()
     {
         try
-        {
-            NotifySubscribers(_commandHistory.Undo());
-        }
-        catch (ArgumentOutOfRangeException) { }
+            { NotifySubscribers(_commandHistory.Undo()); }
+        catch (IndexOutOfRangeException) { }
     }
 
     public void Redo()
     {
         try
-        {
-            NotifySubscribers(_commandHistory.Redo());
-        }
-        catch (ArgumentOutOfRangeException) { }
+            { NotifySubscribers(_commandHistory.Redo()); }
+        catch (IndexOutOfRangeException) { }
     }
 
     public void SetWorkbook(Workbook workbook)
