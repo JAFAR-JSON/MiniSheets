@@ -45,6 +45,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _formulaBar.GoToCell += SendGridToCell;
         _formulaBar.StatusTextChanged += ChangeStatusBarText;
         _formulaBar.FocusOnCellGrid += FocusOnCellGrid;
+        _formulaBar.EditFinished += FinishFormulaBarEdit;
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
@@ -73,6 +74,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _toolBar.CurrencySelected += CurrencySelected;
+    }
+
+    private void FinishFormulaBarEdit(object? sender, EventArgs e)
+    {
+        _gridView.FinishFormulaBarEdit();
     }
 
     private void OpenSettingsScreen(object? sender, EventArgs e)
@@ -196,7 +202,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         _gridView.LoadSheet(new Sheet("Sheet1"));
         _workbookFile.New();
-        UpdateTitle();
+        _workbookFile.UpdateTitle(_gridView);
     }
 
     private async void OpenClicked(object? sender, EventArgs e)
@@ -212,7 +218,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         {
             var workbook = _workbookFile.Open(path);
             _gridView.LoadSheet(workbook.Sheet);
-            UpdateTitle();
+            _workbookFile.UpdateTitle(_gridView);
             _statusBar.SetStatusText("Opened");
         }
         catch (Exception)
@@ -311,7 +317,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         try
         {
             _workbookFile.Save(path);
-            UpdateTitle();
+            _workbookFile.UpdateTitle(_gridView);
             _statusBar.SetStatusText("Saved");
         }
         catch (Exception)
@@ -374,14 +380,6 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void MarkDirty(object? sender, EventArgs e)
     {
         _workbookFile.MarkDirty();
-        UpdateTitle();
-    }
-
-    private void UpdateTitle()
-    {
-        if (TopLevel.GetTopLevel(_gridView) is not Window window)
-            return;
-
-        window.Title = "MiniSheets - " + _workbookFile.FileName + (_workbookFile.IsDirty ? "*" : "");
+        _workbookFile.UpdateTitle(_gridView);
     }
 }

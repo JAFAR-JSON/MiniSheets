@@ -45,6 +45,9 @@ public class GridView : Border
     private TextBox? _activeTextBox;
     private Border? _editingCell;
     private string _editingOriginalText = string.Empty;
+    private Border? _formulaBarDraftCell;
+    private CellKey? _formulaBarDraftCellKey;
+    private string? _formulaBarDraftText;
     private bool _isHandlingNavigation;
 
     private readonly List<Border> _highlightedCells = new();
@@ -346,8 +349,10 @@ public class GridView : Border
             }
             else if (keyEvent.Key == Key.Escape)
             {
-                textBox.Text = "";
+                textBox.Text = _editingOriginalText;
                 FinishEditing();
+                CellClicked(cell);
+                cell.Focus();
                 keyEvent.Handled = true;
             }
         }, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -559,8 +564,16 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        // Update the raw value of the selected cell
-        CellKey cellKey = GetCellKey(_selectedCell);
+        Border selectedCell = _selectedCell;
+        CellKey cellKey = GetCellKey(selectedCell);
+        if (IsFormulaBarDraftCell(cellKey))
+            ClearFormulaBarDraft();
+
+        UpdateCellContent(cellKey, text, selectedCell);
+    }
+
+    private void UpdateCellContent(CellKey cellKey, string text, Border cell)
+    {
         string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
         if (oldText != text)
         {
@@ -570,10 +583,11 @@ public class GridView : Border
             CellContentChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
-            RefreshVisibleCell(cellKey, _selectedCell);
+        if (cell.Child is TextBlock || cell.Child is TextBox)
+            RefreshVisibleCell(cellKey, cell);
 
-        NotifySelectedCellChanged(_selectedCell);
+        if (_selectedCell == cell)
+            NotifySelectedCellChanged(cell);
     }
 
     private void RefreshVisibleCells(IEnumerable<CellKey> cellKeys)
@@ -599,10 +613,21 @@ public class GridView : Border
 
         if (visibleCell.Child is TextBlock textBlock)
         {
-            textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
+            if (IsFormulaBarDraftCell(cellKey) &&
+                _formulaBarDraftText is string draftText)
+            {
+                textBlock.Text = draftText;
+            }
+            else
+            {
+                textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
+            }
+
             SetCellForeground(cellKey, textBlock);
             if (_selectedCell == visibleCell)
-                NotifySelectedCellChanged(visibleCell);
+                NotifySelectedCellChanged(
+                    visibleCell,
+                    IsFormulaBarDraftCell(cellKey) ? _formulaBarDraftText : null);
         }
     }
 
@@ -630,18 +655,40 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        // Update the raw value of the selected cell
-        var cellKey = GetCellKey(_selectedCell);
-        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
-        _spreadsheetProviderService.SetCellText(cellKey, text);
-        if (oldText != text)
-            CellContentChanged?.Invoke(this, EventArgs.Empty);
+        Border draftCell = _formulaBarDraftCell ?? _selectedCell;
+        CellKey draftCellKey = _formulaBarDraftCellKey ?? GetCellKey(draftCell);
+        _formulaBarDraftCell = draftCell;
+        _formulaBarDraftCellKey = draftCellKey;
 
-        if (_selectedCell.Child is TextBlock textBlock)
-        {
-            textBlock.Text = _spreadsheetProviderService.GetRawCellText(cellKey);
-        }
+        _formulaBarDraftText = text;
+        if (draftCell.Child is TextBlock textBlock)
+            textBlock.Text = text;
+
+        if (_selectedCell == draftCell)
+            NotifySelectedCellChanged(draftCell, text);
     }
+
+    public void FinishFormulaBarEdit()
+    {
+        if (_formulaBarDraftCellKey is not CellKey cellKey ||
+            _formulaBarDraftCell is not Border draftCell ||
+            _formulaBarDraftText is not string draftText)
+            return;
+
+        ClearFormulaBarDraft();
+        UpdateCellContent(cellKey, draftText, draftCell);
+    }
+
+    private void ClearFormulaBarDraft()
+    {
+        _formulaBarDraftCell = null;
+        _formulaBarDraftCellKey = null;
+        _formulaBarDraftText = null;
+    }
+
+    private bool IsFormulaBarDraftCell(CellKey cellKey)
+        => _formulaBarDraftCellKey is CellKey draftCellKey &&
+           draftCellKey.Equals(cellKey);
 
     private static bool IsNavigationKey(Key key)
     {
