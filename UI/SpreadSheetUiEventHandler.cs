@@ -1,10 +1,10 @@
 using System.Text;
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
 using MiniSheets.UI;
+using MiniSheets.UI.Models;
 using MiniSheets.State;
 
 namespace MiniSheets.State;
@@ -21,8 +21,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly Workbook _workbook;
     private readonly LocaleSettings _localeSettings;
     private Sheet Sheet => _workbook.Sheet;
-    private readonly FileService _fileService = new();
-    private string? _filePath;
+    private readonly WorkbookFile _workbookFile;
+    private bool _closeConfirmed;
 
     // TODO: This is not good.
     // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
@@ -32,6 +32,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _spreadsheetProviderService = spreadsheetProviderService;
         _workbook = workbook;
         _localeSettings = localeSettings;
+        _workbookFile = new WorkbookFile(workbook);
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
@@ -47,6 +48,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
+        _gridView.CellContentChanged += MarkDirty;
         // When the "Borders" menu item is clicked, apply a border to the selected cell in the grid view
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
@@ -59,6 +61,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
         _menuBar.SettingsClicked += OpenSettingsScreen;
+        _menuBar.ExitClicked += ExitClicked;
 
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
@@ -184,23 +187,30 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         importCSVScreen.Show();
     }
 
-    private void NewClicked(object? sender, EventArgs e)
+    private async void NewClicked(object? sender, EventArgs e)
     {
+        if (!await CheckUnsavedChanges())
+            return;
+
         _gridView.LoadSheet(new Sheet("Sheet1"));
-        _filePath = null;
+        _workbookFile.New();
+        UpdateTitle();
     }
 
     private async void OpenClicked(object? sender, EventArgs e)
     {
-        var path = await PickOpenFile();
+        if (!await CheckUnsavedChanges())
+            return;
+
+        var path = await _workbookFile.PickOpenFile();
         if (path == null)
             return;
 
         try
         {
-            var workbook = _fileService.Open(path);
+            var workbook = _workbookFile.Open(path);
             _gridView.LoadSheet(workbook.Sheet);
-            _filePath = path;
+            UpdateTitle();
             _statusBar.SetStatusText("Opened");
         }
         catch (Exception)
@@ -211,23 +221,22 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void SaveClicked(object? sender, EventArgs e)
     {
-        if (_filePath == null)
+        if (_workbookFile.FilePath == null)
         {
             SaveAsClicked(sender, e);
             return;
         }
 
-        SaveToFile();
+        SaveToFile(_workbookFile.FilePath);
     }
 
     private async void SaveAsClicked(object? sender, EventArgs e)
     {
-        var path = await PickSaveFile();
+        var path = await _workbookFile.PickSaveFile();
         if (path == null)
             return;
 
-        _filePath = path;
-        SaveToFile();
+        SaveToFile(path);
     }
 
     private async void IncreaseDecimalsClicked(object? sender, EventArgs e)
@@ -292,13 +301,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         {
             Currency = currencyType
         });
+        MarkDirty(sender, e);
     }
 
-    private void SaveToFile()
+    private void SaveToFile(string path)
     {
         try
         {
-            _fileService.Save(_workbook, _filePath!);
+            _workbookFile.Save(path);
+            UpdateTitle();
             _statusBar.SetStatusText("Saved");
         }
         catch (Exception)
@@ -307,45 +318,68 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         }
     }
 
-    private async Task<string?> PickSaveFile()
+    private void ExitClicked(object? sender, EventArgs e)
     {
-        var topLevel = TopLevel.GetTopLevel(_gridView);
-        if (topLevel == null)
-            return null;
-
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Save as",
-            DefaultExtension = "msheet",
-            SuggestedFileName = "Untitled",
-            FileTypeChoices = new[]
-            {
-                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
-            }
-        });
-
-        return file?.TryGetLocalPath();
+        if (TopLevel.GetTopLevel(_gridView) is Window window)
+            window.Close();
     }
 
-    private async Task<string?> PickOpenFile()
+    internal async void WindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        var topLevel = TopLevel.GetTopLevel(_gridView);
-        if (topLevel == null)
-            return null;
+        _gridView.FinishEditing();
 
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        if (_closeConfirmed || !_workbookFile.IsDirty)
+            return;
+
+        // Closing cant wait for the dialog
+        e.Cancel = true;
+
+        if (!await CheckUnsavedChanges())
+            return;
+
+        _closeConfirmed = true;
+        ExitClicked(sender, e);
+    }
+
+    // If the user cancelled it will return false
+    private async Task<bool> CheckUnsavedChanges()
+    {
+        if (!_workbookFile.IsDirty)
+            return true;
+
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return true;
+
+        var result = await new MessageBox(MessageBoxEnum.UnsavedChanges, _workbookFile.FileName).ShowDialog<string?>(window);
+
+        if (result == "Save")
         {
-            Title = "Open",
-            AllowMultiple = false,
-            FileTypeFilter = new[]
+            var path = _workbookFile.FilePath;
+            if (path == null)
             {
-                new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }
+                path = await _workbookFile.PickSaveFile();
+                if (path == null)
+                    return false;
             }
-        });
 
-        if (files.Count == 0)
-            return null;
+            SaveToFile(path);
+            return !_workbookFile.IsDirty;
+        }
 
-        return files[0].TryGetLocalPath();
+        return result == "Don't save";
+    }
+
+    private void MarkDirty(object? sender, EventArgs e)
+    {
+        _workbookFile.MarkDirty();
+        UpdateTitle();
+    }
+
+    private void UpdateTitle()
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        window.Title = "MiniSheets - " + _workbookFile.FileName + (_workbookFile.IsDirty ? "*" : "");
     }
 }

@@ -23,6 +23,7 @@ public sealed class MenuBar : Border
     public event EventHandler? SaveClicked;
     public event EventHandler? SaveAsClicked;
     public event EventHandler? SettingsClicked;
+    public event EventHandler? ExitClicked;
 
     private readonly Dictionary<string, ClipboardEnum> _clipboardActions = new()
     {
@@ -152,6 +153,9 @@ public sealed class MenuBar : Border
 
             case FileActionsEnum.Settings:
                 SettingsClicked?.Invoke(this, EventArgs.Empty);
+                
+            case FileActionsEnum.Exit:
+                ExitClicked?.Invoke(this, EventArgs.Empty);
                 break;
         }
     }
