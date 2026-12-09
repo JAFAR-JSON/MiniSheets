@@ -15,6 +15,9 @@ public sealed class MenuBar : Border
     public event EventHandler? PasteButtonClicked;
     public event EventHandler? CutButtonClicked;
 
+    public event EventHandler? UndoClicked;
+    public event EventHandler? RedoClicked;
+    
     public event EventHandler? ExportCsvClicked;
     public event EventHandler? ImportCsvClicked;
 
@@ -76,6 +79,14 @@ public sealed class MenuBar : Border
             if (item == "Borders")
             {
                 menuItem.Click += (_, _) => BordersClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Undo")
+            {
+                menuItem.Click += (_, _) => UndoClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Redo")
+            {
+                menuItem.Click += (_, _) => RedoClicked?.Invoke(this, EventArgs.Empty);
             }
             else if (_clipboardActions.ContainsKey(item))
             {
