@@ -3,17 +3,14 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.State;
 
-/// <summary>
-/// Class that connects the GUI with the SpeadsheetEngine logic
-/// </summary>
-public class SpreadsheetProviderService : ISpreadsheetEventPublisher
+public class WorkbookStore : ISpreadsheetEventPublisher
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
     private readonly SpreadsheetCommandHistory _commandHistory = new();
 
     private readonly List<ISpreadsheetEventSubscriber> _subscribers = new();
 
-    public SpreadsheetProviderService(SpreadsheetEngine spreadsheetEngine)
+    public WorkbookStore(SpreadsheetEngine spreadsheetEngine)
     {
         _spreadsheetEngine = spreadsheetEngine;
     }
@@ -116,5 +113,10 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
     public CellStyle? GetCellStyle(CellKey cellKey)
     {
         return _spreadsheetEngine.GetCellStyle(cellKey);
+    }
+
+    public Workbook GetWorkbook()
+    {
+        return _spreadsheetEngine.GetWorkbook();
     }
 }

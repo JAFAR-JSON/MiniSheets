@@ -19,7 +19,7 @@ public class GridView : Border
     private readonly Grid _grid;
 
     private readonly ScrollViewer _scrollViewer;
-    private readonly SpreadsheetProviderService _spreadsheetProviderService;
+    private readonly WorkbookStore _workbookStore;
 
     private readonly Dictionary<CellKey, Border> _visibleCells = new();
 
@@ -58,9 +58,9 @@ public class GridView : Border
 
     private List<CellKey> _dirtyCells = new();
 
-    public GridView(SpreadsheetProviderService spreadsheetProviderService)
+    public GridView(WorkbookStore workbookStore)
     {
-        _spreadsheetProviderService = spreadsheetProviderService;
+        _workbookStore = workbookStore;
         Padding = new Thickness(10);
 
         _grid = new Grid
@@ -258,7 +258,7 @@ public class GridView : Border
             BorderThickness = new Thickness(0.6),
             Child = new TextBlock
             {
-                Text = _spreadsheetProviderService.GetFormattedCellText(
+                Text = _workbookStore.GetFormattedCellText(
                     new CellKey(columnIndex - 1, rowIndex + 1)),
                 FontSize = 14,
                 FontWeight = rowIndex == 0 && _firstRowIsHeader
@@ -319,7 +319,7 @@ public class GridView : Border
             return;
 
         var cellKey = GetCellKey(cell);
-        _editingOriginalText = _spreadsheetProviderService.GetRawCellText(cellKey);
+        _editingOriginalText = _workbookStore.GetRawCellText(cellKey);
 
         var textBox = new TextBox
         {
@@ -576,10 +576,10 @@ public class GridView : Border
 
     private void UpdateCellContent(CellKey cellKey, string text, Border cell)
     {
-        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
+        string oldText = _workbookStore.GetRawCellText(cellKey);
         if (oldText != text)
         {
-            _spreadsheetProviderService.SetCellText(cellKey, text);
+            _workbookStore.SetCellText(cellKey, text);
             List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
             RefreshVisibleCells(recalculatedCells);
             CellContentChanged?.Invoke(this, EventArgs.Empty);
@@ -608,7 +608,7 @@ public class GridView : Border
     {
         if (visibleCell.Child is TextBox textBox)
         {
-            textBox.Text = _spreadsheetProviderService.GetRawCellText(cellKey);
+            textBox.Text = _workbookStore.GetRawCellText(cellKey);
             SetCellForeground(cellKey, textBox);
             return;
         }
@@ -622,7 +622,7 @@ public class GridView : Border
             }
             else
             {
-                textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
+                textBlock.Text = _workbookStore.GetFormattedCellText(cellKey);
             }
 
             SetCellForeground(cellKey, textBlock);
@@ -636,7 +636,7 @@ public class GridView : Border
     private void SetCellForeground(CellKey cellKey, Control control)
     {
         string foregroundColor =
-            _spreadsheetProviderService.GetCellValue(cellKey) is CellValue.Error
+            _workbookStore.GetCellValue(cellKey) is CellValue.Error
                 ? "#B00020"
                 : "#374151";
         var foreground = new SolidColorBrush(Color.Parse(foregroundColor));
@@ -710,11 +710,11 @@ public class GridView : Border
         switch (keyEvent.Key)
         {
             case Key.Z:
-                _spreadsheetProviderService.Undo();
+                _workbookStore.Undo();
                 RefreshVisibleCells();
                 return true;
             case Key.Y:
-                _spreadsheetProviderService.Redo();
+                _workbookStore.Redo();
                 RefreshVisibleCells();
                 return true;
             default:
@@ -827,7 +827,7 @@ public class GridView : Border
         var cellKey = GetCellKey(cell);
         var cellName = $"{GetColumnName(column - 1)}{row}";
 
-        var rawText = textOverride ?? _spreadsheetProviderService.GetRawCellText(cellKey);
+        var rawText = textOverride ?? _workbookStore.GetRawCellText(cellKey);
 
         SelectedCellChanged?.Invoke(this, (cellName, rawText));
     }
@@ -849,7 +849,7 @@ public class GridView : Border
     public CellValue? GetSelectedCellValue()
         => GetSelectedCellKey() switch
         {
-            CellKey cellKey => _spreadsheetProviderService.GetCellValue(cellKey),
+            CellKey cellKey => _workbookStore.GetCellValue(cellKey),
             _ => null
         };
 
@@ -1029,7 +1029,7 @@ public class GridView : Border
         }
 
         _firstRowIsHeader = isFirstRowHeader;
-        _spreadsheetProviderService.ImportCsvFile(
+        _workbookStore.ImportCsvFile(
             csvValues,
             rowCount,
             columnCount,
@@ -1119,7 +1119,7 @@ public class GridView : Border
                 UpdateSelectedCellContent(textBox.Text);
 
             string formattedText =
-            _spreadsheetProviderService.GetFormattedCellText(cellKey);
+            _workbookStore.GetFormattedCellText(cellKey);
 
             var cellContent = new TextBlock
             {

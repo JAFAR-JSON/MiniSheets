@@ -17,22 +17,20 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
-    private SpreadsheetProviderService _spreadsheetProviderService;
-    private readonly Workbook _workbook;
+    private WorkbookStore _workbookStore;
     private readonly LocaleSettings _localeSettings;
-    private Sheet Sheet => _workbook.Sheet;
+    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private readonly WorkbookFile _workbookFile;
     private bool _closeConfirmed;
 
     // TODO: This is not good.
-    // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
+    // The UI should only ever rely on WorkbookStore rather than on the workbook,
     // or any other element.
-    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
-        _spreadsheetProviderService = spreadsheetProviderService;
-        _workbook = workbook;
+        _workbookStore = workbookStore;
         _localeSettings = localeSettings;
-        _workbookFile = new WorkbookFile(workbook);
+        _workbookFile = new WorkbookFile(_workbookStore.GetWorkbook());
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
@@ -91,12 +89,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
-        _spreadsheetProviderService.Undo();
+        _workbookStore.Undo();
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
-        _spreadsheetProviderService.Redo();
+        _workbookStore.Redo();
     }
 
     private void RefreshVisibleCells(object? sender, string text)
@@ -203,7 +201,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         Sheet newSheet = new Sheet("Sheet1");
         Workbook newWorkbook = new Workbook();
         newWorkbook.Sheet = newSheet;
-        _spreadsheetProviderService.SetWorkbook(newWorkbook);
+        _workbookStore.SetWorkbook(newWorkbook);
         _workbookFile.New();
         _workbookFile.UpdateTitle(_gridView);
     }
@@ -220,7 +218,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         try
         {
             var workbook = _workbookFile.Open(path);
-            _spreadsheetProviderService.SetWorkbook(workbook);
+            _workbookStore.SetWorkbook(workbook);
             _workbookFile.UpdateTitle(_gridView);
             _statusBar.SetStatusText("Opened");
         }
@@ -305,10 +303,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (_gridView.GetSelectedCellKey() is not CellKey cellKey)
             return;
 
-        if (_spreadsheetProviderService.GetCellStyle(cellKey) is not CellStyle style)
+        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style)
             return;
 
-        _spreadsheetProviderService.SetCellStyle(cellKey, style with
+        _workbookStore.SetCellStyle(cellKey, style with
         {
             Currency = currencyType
         });
