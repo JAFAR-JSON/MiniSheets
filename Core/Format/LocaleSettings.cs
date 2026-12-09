@@ -8,14 +8,14 @@ namespace MiniSheets.Core.Format;
 public class LocaleSettings
 {
     public LocaleType CurrentLocale { get; set; }
-    public event EventHandler<LocaleType>? LocaleChanged;
+    public bool IsUsingSystemDefault = true;
 
     public LocaleSettings()
     {
-        SetCurrentLocale();
+        SetDefaultLocale();
     }
 
-    public void SetCurrentLocale()
+    public void SetDefaultLocale()
     {
         CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
         var locale = currentCulture.Name switch
@@ -24,13 +24,24 @@ public class LocaleSettings
             _ => LocaleType.EN_US
         };
         CurrentLocale = locale;
-        LocaleChanged?.Invoke(this, CurrentLocale);
+        IsUsingSystemDefault = true;
+    }
+
+    public string GetSystemDefaultLocale()
+    {
+        CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
+        return currentCulture.Name;
+    }
+
+    public LocaleType GetCurrentLocale()
+    {
+        return CurrentLocale;
     }
 
     public void SetLocale(LocaleType locale)
     {
+        IsUsingSystemDefault = false;
         CurrentLocale = locale;
-        LocaleChanged?.Invoke(this, CurrentLocale);
     }
 
     public string DecimalSeperator

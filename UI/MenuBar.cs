@@ -11,6 +11,8 @@ public sealed class MenuBar : Border
 {
     public event EventHandler? BordersClicked;
 
+    public event EventHandler? UndoButtonClicked;
+    public event EventHandler? RedoButtonClicked;
     public event EventHandler? CopyButtonClicked;
     public event EventHandler? PasteButtonClicked;
     public event EventHandler? CutButtonClicked;
@@ -22,13 +24,16 @@ public sealed class MenuBar : Border
     public event EventHandler? OpenClicked;
     public event EventHandler? SaveClicked;
     public event EventHandler? SaveAsClicked;
+    public event EventHandler? SettingsClicked;
     public event EventHandler? ExitClicked;
 
-    private readonly Dictionary<string, ClipboardEnum> _clipboardActions = new()
+    private readonly Dictionary<string, EditActionsEnum> _editActions = new()
     {
-        ["Copy"] = ClipboardEnum.Copy,
-        ["Paste"] = ClipboardEnum.Paste,
-        ["Cut"] = ClipboardEnum.Cut
+        ["Undo"] = EditActionsEnum.Undo,
+        ["Redo"] = EditActionsEnum.Redo,
+        ["Copy"] = EditActionsEnum.Copy,
+        ["Paste"] = EditActionsEnum.Paste,
+        ["Cut"] = EditActionsEnum.Cut
     };
 
     private readonly Dictionary<string, FileActionsEnum> _fileActions = new()
@@ -56,7 +61,6 @@ public sealed class MenuBar : Border
                 CreateMenuButton("File", "New", "Open", "Save", "Save As", "Import CSV", "Export CSV", "Settings", "Exit"),
                 CreateMenuButton("Edit", "Undo", "Redo", "Cut", "Copy", "Paste"),
                 CreateMenuButton("Format", "Fill", "Text colour", "Increase decimals", "Decrease decimals", "Borders"),
-                //CreateMenuButton("Sheet", "Add Sheet", "Rename Sheet", "Delete Sheet", "Insert row above", "Delete row", "Insert column left", "Delete column"),
             }
         };
     }
@@ -77,10 +81,10 @@ public sealed class MenuBar : Border
             {
                 menuItem.Click += (_, _) => BordersClicked?.Invoke(this, EventArgs.Empty);
             }
-            else if (_clipboardActions.ContainsKey(item))
+            else if (_editActions.ContainsKey(item))
             {
-                var action = _clipboardActions[item];
-                menuItem.Click += (_, _) => HandleClipboardAction(action);
+                var action = _editActions[item];
+                menuItem.Click += (_, _) => HandleEditActions(action);
             }
             else if (_fileActions.ContainsKey(item))
             {
@@ -104,24 +108,32 @@ public sealed class MenuBar : Border
         };
     }
 
-    private void HandleClipboardAction(ClipboardEnum action)
+    private void HandleEditActions(EditActionsEnum action)
     {
         switch (action)
         {
-            case ClipboardEnum.Copy:
+            case EditActionsEnum.Undo:
+                UndoButtonClicked?.Invoke(this, EventArgs.Empty);
+                break;
+
+            case EditActionsEnum.Redo:
+                RedoButtonClicked?.Invoke(this, EventArgs.Empty);
+                break;
+
+            case EditActionsEnum.Copy:
                 CopyButtonClicked?.Invoke(this, EventArgs.Empty);
                 break;
 
-            case ClipboardEnum.Paste:
+            case EditActionsEnum.Paste:
                 PasteButtonClicked?.Invoke(this, EventArgs.Empty);
                 break;
 
-            case ClipboardEnum.Cut:
+            case EditActionsEnum.Cut:
                 CutButtonClicked?.Invoke(this, EventArgs.Empty);
                 break;
         }
     }
-    
+
     private void HandleFileActions(FileActionsEnum action)
     {
         switch (action)
@@ -150,6 +162,10 @@ public sealed class MenuBar : Border
                 SaveAsClicked?.Invoke(this, EventArgs.Empty);
                 break;
 
+            case FileActionsEnum.Settings:
+                SettingsClicked?.Invoke(this, EventArgs.Empty);
+                break;
+                
             case FileActionsEnum.Exit:
                 ExitClicked?.Invoke(this, EventArgs.Empty);
                 break;

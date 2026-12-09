@@ -51,6 +51,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _gridView.CellContentChanged += MarkDirty;
         // When the "Borders" menu item is clicked, apply a border to the selected cell in the grid view
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
+        _menuBar.UndoButtonClicked += UndoButtonClicked;
+        _menuBar.RedoButtonClicked += RedoButtonClicked;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
         _menuBar.PasteButtonClicked += PasteIntoSelectedCell;
         _menuBar.CutButtonClicked += CutSelectedCellContent;
@@ -60,17 +62,40 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.OpenClicked += OpenClicked;
         _menuBar.SaveClicked += SaveClicked;
         _menuBar.SaveAsClicked += SaveAsClicked;
+        _menuBar.SettingsClicked += OpenSettingsScreen;
         _menuBar.ExitClicked += ExitClicked;
 
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+        _toolBar.UndoButtonClicked += UndoButtonClicked;
+        _toolBar.RedoButtonClicked += RedoButtonClicked;
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _toolBar.CurrencySelected += CurrencySelected;
+    }
 
+    private void OpenSettingsScreen(object? sender, EventArgs e)
+    {
+        var settingsScreen = new Settings(_localeSettings);
+        settingsScreen.ChangeLocaleBarText += SetLocaleText;
+        settingsScreen.RefreshVisibleCells += RefreshVisibleCells;
+        settingsScreen.Show();
+    }
 
-        _localeSettings.LocaleChanged += SetLocaleText;
+    private void UndoButtonClicked(object? sender, EventArgs e)
+    {
+        _spreadsheetProviderService.Undo();
+    }
+
+    private void RedoButtonClicked(object? sender, EventArgs e)
+    {
+        _spreadsheetProviderService.Redo();
+    }
+
+    private void RefreshVisibleCells(object? sender, string text)
+    {
+        _gridView.RefreshVisibleCells();
     }
 
     public void Update(SpreadsheetEvent spreadsheetEvent)
@@ -80,6 +105,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             case SpreadsheetEvent.CellsChanged e:
             {
                 _gridView.AddDirtyCells(e.Cells);
+                _gridView.RefreshVisibleCells();
             }
             break;
             
@@ -87,9 +113,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         }
     }
     
-    private void SetLocaleText(object? sender, LocaleType locale)
+    private void SetLocaleText(object? sender, string text)
     {
-        _statusBar.SetLocaleText(locale.ToString());
+        _statusBar.SetLocaleText(text);
     }
 
     private void FocusOnCellGrid(object? sender, EventArgs e)

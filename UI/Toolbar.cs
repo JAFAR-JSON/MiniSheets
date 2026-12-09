@@ -11,6 +11,8 @@ public sealed class ToolBar : Border
     public event EventHandler? CopyButtonClicked;
     public event EventHandler? PasteButtonClicked;
     public event EventHandler? CutButtonClicked;
+    public event EventHandler? UndoButtonClicked;
+    public event EventHandler? RedoButtonClicked;
     public event EventHandler? IncreaseDecimalsClicked;
     public event EventHandler? DecreaseDecimalsClicked;
     public event EventHandler<CurrencySelectedEventArgs>? CurrencySelected;
@@ -99,6 +101,14 @@ public sealed class ToolBar : Border
         else if (title == "Paste")
         {
             button.Click += (_, _) => PasteButtonClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "Undo")
+        {
+            button.Click += (_, _) => UndoButtonClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "Redo")
+        {
+            button.Click += (_, _) => RedoButtonClicked?.Invoke(this, EventArgs.Empty);
         }
         else if (title == "Cut")
         {

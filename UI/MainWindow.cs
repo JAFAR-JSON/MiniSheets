@@ -21,11 +21,11 @@ internal sealed class MainWindow : Window
         var menuBar = new MenuBar();
         var formulaBar = new FormulaBar();
         var toolBar = new ToolBar();
-        var statusBar = new StatusBar();
 
         var workbook = new Workbook();
         var sheet = workbook.Sheet;
         var localeSettings = new LocaleSettings();
+        var statusBar = new StatusBar(localeSettings.GetSystemDefaultLocale());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
         var gridView = new GridView(sheet, spreadsheetProviderService);
