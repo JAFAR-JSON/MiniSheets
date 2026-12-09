@@ -54,6 +54,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
         _menuBar.PasteButtonClicked += PasteIntoSelectedCell;
         _menuBar.CutButtonClicked += CutSelectedCellContent;
+        _menuBar.UndoClicked += UndoClicked;
+        _menuBar.RedoClicked += RedoClicked;
         _menuBar.ExportCsvClicked += ExportCsvClicked;
         _menuBar.ImportCsvClicked += ImportCsvClicked;
         _menuBar.NewClicked += NewClicked;
@@ -65,6 +67,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
+        _toolBar.UndoClicked += UndoClicked;
+        _toolBar.RedoClicked += RedoClicked;
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _toolBar.CurrencySelected += CurrencySelected;
@@ -80,6 +84,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             case SpreadsheetEvent.CellsChanged e:
             {
                 _gridView.AddDirtyCells(e.Cells);
+                if (!_gridView.IsEditing)
+                    _gridView.ShowDirtyCells();
             }
             break;
             
@@ -136,6 +142,20 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void CutSelectedCellContent(object? sender, EventArgs e)
     {
         _ = _gridView.CutSelectedCellAsync();
+    }
+
+    private void UndoClicked(object? sender, EventArgs e)
+    {
+        _gridView.FinishEditing();
+        _spreadsheetProviderService.Undo();
+        MarkDirty(sender, e);
+    }
+
+    private void RedoClicked(object? sender, EventArgs e)
+    {
+        _gridView.FinishEditing();
+        _spreadsheetProviderService.Redo();
+        MarkDirty(sender, e);
     }
 
     private void ChangeStatusBarText(object? sender, string text)
