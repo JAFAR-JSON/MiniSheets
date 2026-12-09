@@ -66,6 +66,22 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
         var command =
             new SetWorkbookSpreadsheetCommand(_spreadsheetEngine, workbook);
         NotifySubscribers(_commandHistory.Do(command));
+        _commandHistory.DeleteHistory();
+    }
+
+    public void ImportCsvFile(
+        List<List<string>> csvValues,
+        int rowCount,
+        int columnCount,
+        int maxCellLength)
+    {
+        var command = new ImportCsvFileSpreadsheetCommand(
+            _spreadsheetEngine,
+            csvValues,
+            rowCount,
+            columnCount,
+            maxCellLength);
+        NotifySubscribers(_commandHistory.Do(command));
     }
 
     public void SetCellText(CellKey cellKey, string text)

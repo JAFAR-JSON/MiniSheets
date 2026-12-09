@@ -18,7 +18,6 @@ public class GridView : Border
 {
     private readonly Grid _grid;
 
-    private readonly Sheet _sheet;
     private readonly ScrollViewer _scrollViewer;
     private readonly SpreadsheetProviderService _spreadsheetProviderService;
 
@@ -49,6 +48,7 @@ public class GridView : Border
     private CellKey? _formulaBarDraftCellKey;
     private string? _formulaBarDraftText;
     private bool _isHandlingNavigation;
+    private bool _firstRowIsHeader;
 
     private readonly List<Border> _highlightedCells = new();
 
@@ -58,9 +58,8 @@ public class GridView : Border
 
     private List<CellKey> _dirtyCells = new();
 
-    public GridView(Sheet sheet, SpreadsheetProviderService spreadsheetProviderService)
+    public GridView(SpreadsheetProviderService spreadsheetProviderService)
     {
-        _sheet = sheet;
         _spreadsheetProviderService = spreadsheetProviderService;
         Padding = new Thickness(10);
 
@@ -262,6 +261,9 @@ public class GridView : Border
                 Text = _spreadsheetProviderService.GetFormattedCellText(
                     new CellKey(columnIndex - 1, rowIndex + 1)),
                 FontSize = 14,
+                FontWeight = rowIndex == 0 && _firstRowIsHeader
+                    ? FontWeight.Bold
+                    : FontWeight.Normal,
                 Foreground = new SolidColorBrush(Color.Parse("#374151")),
                 Padding = new Thickness(4, 0, 0, 0),
                 TextAlignment = TextAlignment.Left,
@@ -862,27 +864,6 @@ public class GridView : Border
         EnterOrArrowPressedOnCell(currentRow, currentColumn, Key.Enter, false);
     }
 
-    public void LoadSheet(Sheet sheet)
-    {
-        // Clear() breaks the dependency graph
-        foreach (var kvp in _sheet.Cells.ToList())
-        {
-            if (kvp.Value.Raw != "")
-                _spreadsheetProviderService.SetCellText(kvp.Key, "");
-        }
-        _sheet.Name = sheet.Name;
-
-        foreach (var kvp in sheet.Cells)
-        {
-            _spreadsheetProviderService.SetCellText(kvp.Key, kvp.Value.Raw);
-        }
-
-        RefreshVisibleCells();
-
-        if (_selectedCell != null)
-            NotifySelectedCellChanged(_selectedCell);
-    }
-
     public async Task CopySelectedCellToClipboardAsync()
     {
         if (_selectedCell == null)
@@ -1039,52 +1020,34 @@ public class GridView : Border
         if (csvValues.Count == 0)
             return;
 
-        var columnCount = csvValues.Max(row => row.Count);
-        var rowCount = csvValues.Count;
-        if (csvValues.Count > MaxRows || columnCount > MaxColumns)
+        int requestedColumnCount = csvValues.Max(row => row.Count);
+        int rowCount = Math.Min(csvValues.Count, MaxRows);
+        int columnCount = Math.Min(requestedColumnCount, MaxColumns);
+        if (csvValues.Count > MaxRows || requestedColumnCount > MaxColumns)
         {
             StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
-            columnCount = Math.Min(columnCount, MaxColumns);
-            rowCount = Math.Min(rowCount, MaxRows);
         }
-        ClearAllCells();
 
-        // Right now importing a lot of data is super slow
-        for (int row = 0; row < rowCount; row++)
+        _firstRowIsHeader = isFirstRowHeader;
+        _spreadsheetProviderService.ImportCsvFile(
+            csvValues,
+            rowCount,
+            columnCount,
+            MaxCellLength);
+        GetDirtyCellsDestructive();
+
+        foreach (var visibleCell in _visibleCells)
         {
-            for (int column = 0; column < csvValues[row].Count; column++)
+            if (visibleCell.Key.Row == 1 && visibleCell.Value.Child is TextBlock textBlock)
             {
-                var cellKey = new CellKey(column, row + 1);
-                var value = csvValues[row][column];
-                if (value.Length > MaxCellLength)
-                {
-                    value = value.Substring(0, MaxCellLength);
-                }
-                _spreadsheetProviderService.SetCellText(cellKey, value);
-
-                if (_visibleCells.TryGetValue(cellKey, out var cell) &&
-                    cell.Child is TextBlock textBlock)
-                {
-                    textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
-
-                    // For now make header row bold if the first row is a headers
-                    if (isFirstRowHeader && row == 0)
-                    {
-                        textBlock.FontWeight = FontWeight.Bold;
-                    }
-                }
+                textBlock.FontWeight = isFirstRowHeader
+                    ? FontWeight.Bold
+                    : FontWeight.Normal;
             }
         }
 
-        RefreshVisibleCells();
-
-        var firstCell = GetCell(0, 1);
-        if (firstCell != null)
-        {
-            CellClicked(firstCell);
-        }
-        EnsureRenderedThrough(rowCount - 1, columnCount);
-        VirtualizeVisibleCells();
+        SelectCellAt(0, 1);
+        CellContentChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private Border? GetCell(int row, int column)
@@ -1123,22 +1086,6 @@ public class GridView : Border
             _selectedCell.BorderThickness = new Thickness(2);
             _selectedCell.Focus();
         }
-    }
-
-    private void ClearAllCells()
-    {
-        foreach (var cell in _visibleCells.Values)
-        {
-            var cellKey = GetCellKey(cell);
-            _spreadsheetProviderService.SetCellText(cellKey, "");
-
-            if (cell.Child is TextBlock textBlock)
-            {
-                textBlock.Text = "";
-            }
-        }
-
-        RefreshVisibleCells();
     }
 
     private static void PermenantlyHighlightCell(Border cell)

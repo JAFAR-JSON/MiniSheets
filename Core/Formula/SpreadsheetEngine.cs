@@ -57,6 +57,83 @@ public class SpreadsheetEngine
         return new SpreadsheetEvent.CellsChanged(cellKeys);
     }
 
+    public SpreadsheetEvent ImportCsvFile(List<List<string>> csvValues, int rowCount, int columnCount, int maxCellLength)
+    {
+        Sheet sheet = _workbook.Sheet;
+        sheet.Cells.Clear();
+        List<CellKey> changedCells = new List<CellKey>();
+        for (int row = 0; row < rowCount; row++)
+        {
+            for (int column = 0; column < csvValues[row].Count; column++)
+            {
+                var cellKey = new CellKey(column, row + 1);
+                var value = csvValues[row][column];
+                if (value.Length > maxCellLength)
+                {
+                    value = value.Substring(0, maxCellLength);
+                }
+                var cell = new Cell { };
+                cell.Raw = value;
+                cell.Ast = _valueParser.Parse(cell);
+                sheet.Cells.Add(cellKey, cell);
+                changedCells.Add(cellKey);
+            }
+        }
+        RecalculationInfo recalculationInfo = _recalculator.CalculateSheet();
+
+        List<CellKey> recalculatedCells = CalculateCells(recalculationInfo);
+
+        changedCells.AddRange(recalculatedCells);
+        return new SpreadsheetEvent.CellsChanged(changedCells);
+    }
+
+    public Dictionary<CellKey, string> GetAllCellTexts()
+    {
+        var cellTexts = new Dictionary<CellKey, string>();
+        foreach (var cellKvp in _workbook.Sheet.Cells)
+        {
+            CellKey cellKey = cellKvp.Key;
+            Cell cell = cellKvp.Value;
+            cellTexts[cellKey] = cell.Raw;
+        }
+        return cellTexts;
+    }
+
+    public SpreadsheetEvent RestoreCellTexts(Dictionary<CellKey, string> cellTexts)
+    {
+        List<CellKey> changedCells = new();
+        Sheet sheet = _workbook.Sheet;
+
+        sheet.Cells.Clear();
+
+        foreach (var cellTextKvp in cellTexts)
+        {
+            CellKey cellKey = cellTextKvp.Key;
+            string text = cellTextKvp.Value;
+
+            if (text.Length == 0)
+                continue;
+
+            var cell = new Cell
+            {
+                Raw = text
+            };
+
+            cell.Ast = _valueParser.Parse(cell);
+
+            sheet.Cells.Add(cellKey, cell);
+            changedCells.Add(cellKey);
+        }
+
+        RecalculationInfo recalculationInfo = _recalculator.CalculateSheet();
+
+        List<CellKey> recalculatedCells = CalculateCells(recalculationInfo);
+
+        changedCells.AddRange(recalculatedCells);
+
+        return new SpreadsheetEvent.CellsChanged(changedCells);
+    }
+
     /// <summary>
     /// Sets the text of the specified cell to the given text.
     /// Cells recalculated using this function can be gotten with GetDirtyCellsDestructive.

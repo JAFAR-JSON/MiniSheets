@@ -28,7 +28,7 @@ internal sealed class MainWindow : Window
         var statusBar = new StatusBar(localeSettings.GetSystemDefaultLocale());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
         var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
-        var gridView = new GridView(sheet, spreadsheetProviderService);
+        var gridView = new GridView(spreadsheetProviderService);
         var uiHandler = new SpreadSheetUiEventHandler
           (spreadsheetProviderService, workbook, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
         spreadsheetProviderService.AddSubscriber(uiHandler);

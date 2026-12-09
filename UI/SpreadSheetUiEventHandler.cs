@@ -109,11 +109,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         switch (spreadsheetEvent)
         {
             case SpreadsheetEvent.CellsChanged e:
-            {
-                _gridView.AddDirtyCells(e.Cells);
-                _gridView.RefreshVisibleCells();
-            }
-            break;
+                {
+                    _gridView.AddDirtyCells(e.Cells);
+                    _gridView.RefreshVisibleCells();
+                }
+                break;
             
             default: break;
         }
@@ -200,7 +200,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (!await CheckUnsavedChanges())
             return;
 
-        _gridView.LoadSheet(new Sheet("Sheet1"));
+        Sheet newSheet = new Sheet("Sheet1");
+        Workbook newWorkbook = new Workbook();
+        newWorkbook.Sheet = newSheet;
+        _spreadsheetProviderService.SetWorkbook(newWorkbook);
         _workbookFile.New();
         _workbookFile.UpdateTitle(_gridView);
     }
@@ -217,7 +220,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         try
         {
             var workbook = _workbookFile.Open(path);
-            _gridView.LoadSheet(workbook.Sheet);
+            _spreadsheetProviderService.SetWorkbook(workbook);
             _workbookFile.UpdateTitle(_gridView);
             _statusBar.SetStatusText("Opened");
         }
