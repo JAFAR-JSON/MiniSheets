@@ -178,9 +178,7 @@ public class Lexer
             }
             else if (character == '"')
             {
-                SkipChar();
-                character = ConsumeChar();
-                if (character == null || character != '"')
+                if (!AcceptChar('"'))
                 {
                     break;
                 }
@@ -391,7 +389,7 @@ public class Lexer
         return (Token.Identifier) new (_text.Substring(startIndex: start, length: _current - start));
     }
 
-    private Token.Cell? TokenizeCell()
+    private Token? TokenizeCell()
     {
         int start = _current;
         char? character = null;
@@ -442,7 +440,12 @@ public class Lexer
             return null;
         }
 
-        return (Token.Cell) new (column.Value, isColumnFixed, row.Value, isRowFixed);
+        return (column.Value < ColumnEncodingConverter.Decode("A")
+                || ColumnEncodingConverter.Decode("ZZ") < column.Value
+                || row.Value < 1
+                || 10000 < row.Value)
+            ? new Token.Error("#REF")
+            : new Token.Cell(column.Value, isColumnFixed, row.Value, isRowFixed);
     }
 
     private Token.Cell? TokenizeCellBare()

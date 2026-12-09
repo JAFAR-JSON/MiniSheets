@@ -30,15 +30,13 @@ public class ValueParser
 
     public AstNode Parse(Cell cell)
     {
-        return Parse(CellFormat.General, cell);
-    }
-
-    public AstNode Parse(CellFormat format, Cell cell)
-    {
         string text = cell.Raw;
+        CellFormat format = _styleManager.GetStyle(cell.StyleId).Format;
 
         if (string.IsNullOrEmpty(text))
+        {
             return new AstNode.Literal(new CellValue.Empty());
+        }
 
         if (text.Length >= 1 && text[0] == '\'')
         {
@@ -46,12 +44,9 @@ public class ValueParser
         }
         else if (text.Length >= 1 && text[0] == '=')
         {
-            if (format == CellFormat.Text)
-            {
-                return new AstNode.Literal(new CellValue.Text(text));
-            }
-
-            return _parser.ParseText(text.Substring(1));
+            return format is CellFormat.Text
+                ? new AstNode.Literal(new CellValue.Text(text))
+                : _parser.ParseText(text.Substring(1));
         }
 
         return format switch
@@ -75,38 +70,20 @@ public class ValueParser
         => new AstNode.Literal(new CellValue.Error("#VALUE!"));
 
     public AstNode? HandleBoolean(Cell cell)
-    {
-        string text = cell.Raw;
-        string convertedText = text.ToUpper();
-
-        if (convertedText.Equals("TRUE"))
+        => cell.Raw.ToUpper() switch
         {
-            return new AstNode.Literal(new CellValue.Bool(true));
-        }
-        else if (convertedText.Equals("FALSE"))
-        {
-            return new AstNode.Literal(new CellValue.Bool(false));
-        }
-        else
-        {
-            return null;
-        }
-    }
+            "TRUE"  => new AstNode.Literal(new CellValue.Bool(true )),
+            "FALSE" => new AstNode.Literal(new CellValue.Bool(false)),
+            _ => null
+        };
 
     public AstNode? HandleNumber(Cell cell)
-    {
-        string text = cell.Raw;
-        decimal? decimalOrNull = AttemptParseDecimal(text);
-        return decimalOrNull switch
+        => AttemptParseDecimal(cell.Raw) switch
         {
-            null => null,
-            decimal d =>
-                new AstNode.Literal(new CellValue.Number((double) d))
+            decimal d => new AstNode.Literal(new CellValue.Number((double) d)),
+            _ => null
         };
-    }
 
-    // TODO: Handle the case where if a Cell's style is General,
-    // then set it to Currency with 2 decimal places.
     public AstNode? HandleCurrency(Cell cell)
     {
         string text = cell.Raw;
@@ -122,7 +99,7 @@ public class ValueParser
         if (currencyString is not null)
         {
             text = text.Substring(currencyString.Length, text.Length - 1);
-            currencyType = ConvertStringToCurrency(currencyString);
+            currencyType = currencyString.ToCurrency();
             if (currencyType is not null)
             {
                 HandleCurrencyStyleChanges(cell, currencyType.Value);
@@ -138,14 +115,14 @@ public class ValueParser
             }
 
             text = text.Substring(0, text.Length - currencyString.Length - 1);
-            currencyType = ConvertStringToCurrency(currencyString);
+            currencyType = currencyString.ToCurrency();
             if (currencyType is not null)
             {
                 HandleCurrencyStyleChanges(cell, currencyType.Value);
             }
         }
 
-        HandleCurrencyStyleChanges(cell, CurrencyType.DEFAULT);
+        HandleCurrencyStyleChanges(cell, null);
 
         text = text.Trim();
 
@@ -160,7 +137,7 @@ public class ValueParser
         return new AstNode.Literal(new CellValue.Decimal(d));
     }
 
-    private void HandleCurrencyStyleChanges(Cell cell, CurrencyType currencyType)
+    private void HandleCurrencyStyleChanges(Cell cell, CurrencyType? currencyType)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
         {
@@ -176,26 +153,14 @@ public class ValueParser
             };
         }
 
-        if (currencyType is not CurrencyType.DEFAULT)
+        if (currencyType is CurrencyType c)
         {
             _styleManager.SetStyle(cell.StyleId, style with
             {
-                Currency = currencyType
+                Currency = c
             });
         }
     }
-
-    private static CurrencyType? ConvertStringToCurrency(string currencyStr)
-        => currencyStr switch
-        {
-            "€"   => CurrencyType.EUR,
-            "$"   => CurrencyType.USD,
-            "£"   => CurrencyType.GBP,
-            "EUR" => CurrencyType.EUR,
-            "USD" => CurrencyType.USD,
-            "GBP" => CurrencyType.GBP,
-            _ => null
-        };
 
     private decimal? AttemptParseDecimal(string text)
     {
@@ -224,18 +189,21 @@ public class ValueParser
     {
         string text = cell.Raw.Trim();
 
+        return HandleDateWithFormat(text, _localeSettings.ShortDate)
+            ?? HandleDateWithFormat(text, "yyyy-MM-dd")
+            ?? null;
+    }
+
+    private AstNode? HandleDateWithFormat(string text, string format)
+    {
         try
         {
-            string dateFormat = _localeSettings.ShortDate;
+            DateOnly date = DateOnly.ParseExact(text, format);
+            return new AstNode.Literal(new CellValue.Date(date));
+        }
+        catch (FormatException) {}
 
-            DateOnly firstDate =
-                DateOnly.ParseExact(text, dateFormat);
-            return new AstNode.Literal(new CellValue.Date(firstDate));
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
+        return null;
     }
 
     private bool IsDigit(char character)
