@@ -22,11 +22,10 @@ public class SpreadsheetCommandHistory
     {
         if (_positionInHistory < 0)
         {
-            throw new IndexOutOfRangeException();
+            throw new ArgumentOutOfRangeException();
         }
 
-        SpreadsheetCommand command = _commands[_positionInHistory];
-        _commands.RemoveAt(_positionInHistory--);
+        SpreadsheetCommand command = _commands[_positionInHistory--];
         return command.Unexecute();
     }
 
@@ -34,7 +33,7 @@ public class SpreadsheetCommandHistory
     {
         if (_positionInHistory + 1 >= _commands.Count)
         {
-            throw new IndexOutOfRangeException();
+            throw new ArgumentOutOfRangeException();
         }
 
         return _commands[++_positionInHistory].Execute();
