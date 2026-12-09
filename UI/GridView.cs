@@ -1166,6 +1166,15 @@ public class GridView : Border
         };
     }
 
+    public bool IsEditing => _activeTextBox != null;
+
+    public void ShowDirtyCells()
+    {
+        RefreshVisibleCells(GetDirtyCellsDestructive());
+        if (_selectedCell != null && !IsEditing)
+            NotifySelectedCellChanged(_selectedCell);
+    }
+
     public List<CellKey> GetDirtyCellsDestructive()
     {
         var dirtyCells = _dirtyCells;
