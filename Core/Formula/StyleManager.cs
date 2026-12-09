@@ -45,6 +45,7 @@ public class StyleManager
         {
             if (!_workbook.Styles.ContainsKey(i))
             {
+                _workbook.Styles[i] = style;
                 return i;
             }
         }

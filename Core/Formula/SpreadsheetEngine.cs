@@ -4,28 +4,27 @@ using MiniSheets.State;
 
 namespace MiniSheets.Core.Formula;
 
-// TODO: Implement Cell ranges.
 public class SpreadsheetEngine
 {
     private Workbook _workbook;
+    private readonly Parser _parser = new();
+    private readonly ReferenceRewriter _referenceRewriter = new();
+    private readonly LocaleSettings _localeSettings;
     private readonly WorkbookController _workbookController;
     private readonly Recalculator _recalculator;
     private readonly StyleManager _styleManager;
     private readonly Evaluator _evaluator;
-    private readonly Parser _parser;
-    private readonly LocaleSettings _localeSettings;
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
 
     public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
         _workbook = workbook;
+        _localeSettings = localeSettings;
         _workbookController = new WorkbookController(_workbook);
         _recalculator = new Recalculator(_workbookController);
         _styleManager = new StyleManager(_workbookController);
         _evaluator = new Evaluator(_workbookController, _styleManager);
-        _parser = new Parser();
-        _localeSettings = localeSettings;
         _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
@@ -39,7 +38,6 @@ public class SpreadsheetEngine
         _workbook = workbook;
         _workbookController.SetWorkbook(_workbook);
 
-        // Calculate paths for all of that.
         Sheet sheet = _workbook.Sheet;
 
         // Parse workbook.

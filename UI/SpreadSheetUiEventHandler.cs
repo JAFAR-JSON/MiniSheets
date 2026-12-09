@@ -253,29 +253,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
     {
-        CurrencyType? currencyTypeOrNull = e.CurrencyString switch
-        {
-            "Default" => CurrencyType.DEFAULT,
-            "EUR" => CurrencyType.EUR,
-            "USD" => CurrencyType.USD,
-            "GBP" => CurrencyType.GBP,
-            _ => null,
-        };
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        if (_spreadsheetProviderService
+                .GetCellStyle(cellKey) is not CellStyle style) return;
 
-        Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
-
-        if (currencyTypeOrNull is not CurrencyType currencyType)
-            return;
-
-        if (_gridView.GetSelectedCellKey() is not CellKey cellKey)
-            return;
-
-        if (_spreadsheetProviderService.GetCellStyle(cellKey) is not CellStyle style)
-            return;
-
+        // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
         _spreadsheetProviderService.SetCellStyle(cellKey, style with
         {
-            Currency = currencyType
+            Format = CellFormat.Currency,
+            Currency = e.CurrencyString.ToCurrency()
         });
         MarkDirty(sender, e);
     }

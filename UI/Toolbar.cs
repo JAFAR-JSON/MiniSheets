@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MiniSheets.Core.Model;
 
 namespace MiniSheets.UI;
 
@@ -121,7 +122,9 @@ public sealed class ToolBar : Border
         {
             Width = 120,
             Height = 30,
-            ItemsSource = new string[] { "Default", "EUR", "USD" , "GBP"},
+            ItemsSource = new[] { "Default" }
+                .Concat(Enum.GetValues<CurrencyType>()
+                .Select(currencyType => currencyType.ToCurrencyCode())),
             PlaceholderText = "Currency",
 
             Background = Brushes.Transparent,
