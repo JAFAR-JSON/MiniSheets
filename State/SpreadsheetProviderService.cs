@@ -47,7 +47,7 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
             if (spreadsheetEvent != null)
                 NotifySubscribers(spreadsheetEvent);
         }
-        catch (ArgumentOutOfRangeException) { }
+        catch (IndexOutOfRangeException) { }
     }
 
     public void Redo()
@@ -58,7 +58,7 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
             if (spreadsheetEvent != null)
                 NotifySubscribers(spreadsheetEvent);
         }
-        catch (ArgumentOutOfRangeException) { }
+        catch (IndexOutOfRangeException) { }
     }
 
     public void SetWorkbook(Workbook workbook)

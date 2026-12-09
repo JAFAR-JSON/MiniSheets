@@ -31,10 +31,7 @@ public class SpreadsheetCommandHistory
             return null;
         }
 
-        SpreadsheetCommand command = _commands[_positionInHistory];
-        //_commands.RemoveAt(_positionInHistory--);
-        _positionInHistory--;
-        return command.Unexecute();
+        return _commands[_positionInHistory--].Unexecute();
     }
 
     public SpreadsheetEvent? Redo()
