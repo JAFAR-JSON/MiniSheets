@@ -66,6 +66,9 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
 
     public void SetCellText(CellKey cellKey, string text)
     {
+        if (_spreadsheetEngine.GetRawCellText(cellKey) == text)
+            return;
+        
         var command =
             new SetCellTextSpreadsheetCommand(_spreadsheetEngine, cellKey, text);
         NotifySubscribers(_commandHistory.Do(command));
