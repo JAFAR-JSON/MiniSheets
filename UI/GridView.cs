@@ -277,7 +277,11 @@ public class GridView : Border
 
         cell.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Source == cell && IsNavigationKey(e.Key))
+            if (e.Source == cell && HandleUndoRedoCommand(e))
+            {
+                e.Handled = true;
+            }
+            else if (e.Source == cell && IsNavigationKey(e.Key))
             {
                 e.Handled = HandleNavigationKey(rowIndex, columnIndex, e);
             }
@@ -644,14 +648,34 @@ public class GridView : Border
         return key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down or Key.Tab;
     }
 
-    private static bool IsClipboardModifierPressed(KeyEventArgs keyEvent)
+    private static bool IsModifierPressed(KeyEventArgs keyEvent)
     {
         return (keyEvent.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
     }
 
+    private bool HandleUndoRedoCommand(KeyEventArgs keyEvent)
+    {
+        if (!IsModifierPressed(keyEvent))
+            return false;
+
+        switch (keyEvent.Key)
+        {
+            case Key.Z:
+                _spreadsheetProviderService.Undo();
+                RefreshVisibleCells();
+                return true;
+            case Key.Y:
+                _spreadsheetProviderService.Redo();
+                RefreshVisibleCells();
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private bool HandleCellClipboardCommand(Border cell, KeyEventArgs keyEvent)
     {
-        if (!IsClipboardModifierPressed(keyEvent))
+        if (!IsModifierPressed(keyEvent))
             return false;
 
         switch (keyEvent.Key)

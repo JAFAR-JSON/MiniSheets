@@ -51,6 +51,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _gridView.CellContentChanged += MarkDirty;
         // When the "Borders" menu item is clicked, apply a border to the selected cell in the grid view
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
+        _menuBar.UndoButtonClicked += UndoButtonClicked;
+        _menuBar.RedoButtonClicked += RedoButtonClicked;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
         _menuBar.PasteButtonClicked += PasteIntoSelectedCell;
         _menuBar.CutButtonClicked += CutSelectedCellContent;
