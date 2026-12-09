@@ -4,6 +4,7 @@ public class SpreadsheetCommandHistory
 {
     private readonly List<SpreadsheetCommand> _commands = new();
     private int _positionInHistory = -1;
+    private const int MaxHistorySize = 100;
 
     public SpreadsheetEvent Do(SpreadsheetCommand command)
     {
@@ -13,28 +14,34 @@ public class SpreadsheetCommandHistory
         {
             _commands.RemoveRange(_positionInHistory, _commands.Count - _positionInHistory);
         }
+        else if (_commands.Count >= MaxHistorySize)
+        {
+            _commands.RemoveAt(0);
+            --_positionInHistory;
+        }
 
         _commands.Add(command);
         return command.Execute();
     }
 
-    public SpreadsheetEvent Undo()
+    public SpreadsheetEvent? Undo()
     {
         if (_positionInHistory < 0)
         {
-            throw new IndexOutOfRangeException();
+            return null;
         }
 
         SpreadsheetCommand command = _commands[_positionInHistory];
-        _commands.RemoveAt(_positionInHistory--);
+        //_commands.RemoveAt(_positionInHistory--);
+        _positionInHistory--;
         return command.Unexecute();
     }
 
-    public SpreadsheetEvent Redo()
+    public SpreadsheetEvent? Redo()
     {
         if (_positionInHistory + 1 >= _commands.Count)
         {
-            throw new IndexOutOfRangeException();
+            return null;
         }
 
         return _commands[++_positionInHistory].Execute();

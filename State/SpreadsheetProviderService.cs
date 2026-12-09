@@ -43,7 +43,9 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
     {
         try
         {
-            NotifySubscribers(_commandHistory.Undo());
+            var spreadsheetEvent = _commandHistory.Undo();
+            if (spreadsheetEvent != null)
+                NotifySubscribers(spreadsheetEvent);
         }
         catch (ArgumentOutOfRangeException) { }
     }
@@ -52,7 +54,9 @@ public class SpreadsheetProviderService : ISpreadsheetEventPublisher
     {
         try
         {
-            NotifySubscribers(_commandHistory.Redo());
+            var spreadsheetEvent = _commandHistory.Redo();
+            if (spreadsheetEvent != null)
+                NotifySubscribers(spreadsheetEvent);
         }
         catch (ArgumentOutOfRangeException) { }
     }
