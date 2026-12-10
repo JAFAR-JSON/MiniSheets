@@ -286,6 +286,17 @@ public class GridView : Border
             {
                 e.Handled = true;
             }
+            else if (e.Source == cell && IsClearContentsKey(e))
+            {
+                var cellKey = GetCellKey(cell);
+                if (_spreadsheetProviderService.GetRawCellText(cellKey) != "")
+                {
+                    _spreadsheetProviderService.SetCellText(cellKey, "");
+                    RefreshVisibleCell(cellKey, cell);
+                    CellContentChanged?.Invoke(this, EventArgs.Empty);
+                }
+                e.Handled = true;
+            }
             else if (e.Source == cell && IsNavigationKey(e.Key))
             {
                 e.Handled = HandleNavigationKey(rowIndex, columnIndex, e);
@@ -692,6 +703,14 @@ public class GridView : Border
         => _formulaBarDraftCellKey is CellKey draftCellKey &&
            draftCellKey.Equals(cellKey);
 
+    private static bool IsClearContentsKey(KeyEventArgs keyEvent)
+    {
+        if (keyEvent.Key is not (Key.Delete or Key.Back))
+            return false;
+
+        return (keyEvent.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0;
+    }
+    
     private static bool IsNavigationKey(Key key)
     {
         return key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down or Key.Tab;
