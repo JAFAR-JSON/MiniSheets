@@ -17,22 +17,20 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
-    private SpreadsheetProviderService _spreadsheetProviderService;
-    private readonly Workbook _workbook;
+    private WorkbookStore _workbookStore;
     private readonly LocaleSettings _localeSettings;
-    private Sheet Sheet => _workbook.Sheet;
+    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private readonly WorkbookFile _workbookFile;
     private bool _closeConfirmed;
 
     // TODO: This is not good.
-    // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
+    // The UI should only ever rely on WorkbookStore rather than on the workbook,
     // or any other element.
-    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
-        _spreadsheetProviderService = spreadsheetProviderService;
-        _workbook = workbook;
+        _workbookStore = workbookStore;
         _localeSettings = localeSettings;
-        _workbookFile = new WorkbookFile(workbook);
+        _workbookFile = new WorkbookFile(_workbookStore.GetWorkbook());
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
@@ -45,6 +43,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _formulaBar.GoToCell += SendGridToCell;
         _formulaBar.StatusTextChanged += ChangeStatusBarText;
         _formulaBar.FocusOnCellGrid += FocusOnCellGrid;
+        _formulaBar.EditFinished += FinishFormulaBarEdit;
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
@@ -75,6 +74,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.CurrencySelected += CurrencySelected;
     }
 
+    private void FinishFormulaBarEdit(object? sender, EventArgs e)
+    {
+        _gridView.FinishFormulaBarEdit();
+    }
+
     private void OpenSettingsScreen(object? sender, EventArgs e)
     {
         var settingsScreen = new Settings(_localeSettings);
@@ -85,12 +89,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
-        _spreadsheetProviderService.Undo();
+        _workbookStore.Undo();
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
-        _spreadsheetProviderService.Redo();
+        _workbookStore.Redo();
     }
 
     private void RefreshVisibleCells(object? sender, string text)
@@ -103,11 +107,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         switch (spreadsheetEvent)
         {
             case SpreadsheetEvent.CellsChanged e:
-            {
-                _gridView.AddDirtyCells(e.Cells);
-                _gridView.RefreshVisibleCells();
-            }
-            break;
+                {
+                    _gridView.AddDirtyCells(e.Cells);
+                    _gridView.RefreshVisibleCells();
+                }
+                break;
             
             default: break;
         }
@@ -183,7 +187,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (filePath == null)
             return;
 
-        csvReader.ReadCsv(filePath);
+        var csvText = csvReader.ReadCsv(filePath);
+        csvReader.ParseCsv(csvText);
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
@@ -194,9 +199,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (!await CheckUnsavedChanges())
             return;
 
-        _gridView.LoadSheet(new Sheet("Sheet1"));
+        Sheet newSheet = new Sheet("Sheet1");
+        Workbook newWorkbook = new Workbook();
+        newWorkbook.Sheet = newSheet;
+        _workbookStore.SetWorkbook(newWorkbook);
         _workbookFile.New();
-        UpdateTitle();
+        _workbookFile.UpdateTitle(_gridView);
     }
 
     private async void OpenClicked(object? sender, EventArgs e)
@@ -211,8 +219,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         try
         {
             var workbook = _workbookFile.Open(path);
-            _gridView.LoadSheet(workbook.Sheet);
-            UpdateTitle();
+            _workbookStore.SetWorkbook(workbook);
+            _workbookFile.UpdateTitle(_gridView);
             _statusBar.SetStatusText("Opened");
         }
         catch (Exception)
@@ -280,11 +288,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
     {
         if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
-        if (_spreadsheetProviderService
+        if (_workbookStore
                 .GetCellStyle(cellKey) is not CellStyle style) return;
 
         // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
-        _spreadsheetProviderService.SetCellStyle(cellKey, style with
+        _workbookStore.SetCellStyle(cellKey, style with
         {
             Format = CellFormat.Currency,
             Currency = e.CurrencyString.ToCurrency()
@@ -297,7 +305,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         try
         {
             _workbookFile.Save(path);
-            UpdateTitle();
+            _workbookFile.UpdateTitle(_gridView);
             _statusBar.SetStatusText("Saved");
         }
         catch (Exception)
@@ -360,14 +368,6 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void MarkDirty(object? sender, EventArgs e)
     {
         _workbookFile.MarkDirty();
-        UpdateTitle();
-    }
-
-    private void UpdateTitle()
-    {
-        if (TopLevel.GetTopLevel(_gridView) is not Window window)
-            return;
-
-        window.Title = "MiniSheets - " + _workbookFile.FileName + (_workbookFile.IsDirty ? "*" : "");
+        _workbookFile.UpdateTitle(_gridView);
     }
 }

@@ -21,6 +21,7 @@ public class FormulaBar : Border
     public event EventHandler<(string firstChar, string restOfCellName)>? GoToCell;
     public event EventHandler<string>? StatusTextChanged;
     public event EventHandler? FocusOnCellGrid;
+    public event EventHandler? EditFinished;
 
     public FormulaBar()
     {
@@ -47,6 +48,9 @@ public class FormulaBar : Border
             StatusTextChanged?.Invoke(this, "Edit");
             FocusOnCellGrid?.Invoke(this, EventArgs.Empty);
         };
+        _formulaTextBox.LostFocus += (_, _) =>
+            EditFinished?.Invoke(this, EventArgs.Empty);
+
         _formulaTextBox.TextChanged += (_, _) =>
         {
             if (_updatingFromSelection)

@@ -54,7 +54,7 @@ public class SpreadsheetEngine
 
         return new SpreadsheetEvent.CellsChanged(cellKeys);
     }
-
+    
     /// <summary>
     /// Sets the text of the specified cell to the given text.
     /// Cells recalculated using this function can be gotten with GetDirtyCellsDestructive.

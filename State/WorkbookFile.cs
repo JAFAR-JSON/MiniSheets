@@ -1,8 +1,10 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
+using MiniSheets.UI;
 
 namespace MiniSheets.State;
 
@@ -45,6 +47,14 @@ public class WorkbookFile
     public void MarkDirty()
     {
         IsDirty = true;
+    }
+
+    public void UpdateTitle(GridView _gridView)
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        window.Title = "MiniSheets - " + FileName + (IsDirty ? "*" : "");
     }
 
     public async Task<string?> PickSaveFile()

@@ -43,4 +43,10 @@ public class SpreadsheetCommandHistory
 
         return _commands[++_positionInHistory].Execute();
     }
+
+    public void DeleteHistory()
+    {
+        _commands.Clear();
+        _positionInHistory = -1;
+    }
 }

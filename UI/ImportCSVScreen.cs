@@ -207,12 +207,14 @@ public class ImportCSVScreen : Window
         int rowsWithHeader = rowCount + 1;
 
         int columnCount = _csvReader?.GetColumnCount() ?? 0;
-        if (columnCount < 3)
+        int maxColumns = 702;
+        int minPreviewColumns = 3;
+        if (columnCount < minPreviewColumns)
         {
             columnCount = 3;
         }
         // Max column case
-        else if (columnCount > 702)
+        else if (columnCount > maxColumns)
         {
             columnCount = 702;
         }
@@ -361,15 +363,6 @@ public class ImportCSVScreen : Window
 
         importButton.Click += (_, _) =>
         {
-            char delimiter = delimiterComboBox?.SelectedIndex switch
-            {
-                0 => ';',
-                1 => ',',
-                2 => ';',
-                3 => '\t',
-                _ => ';'
-            };
-
             bool isFirstRowHeader = hasHeadersCheckBox?.IsChecked ?? false;
 
             if (_csvReader != null)

@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using MiniSheets.Core.Model;
 using MiniSheets.State;
 using MiniSheets.Shared;
+using MiniSheets.IO;
 
 namespace MiniSheets.UI;
 
@@ -18,9 +19,8 @@ public class GridView : Border
 {
     private readonly Grid _grid;
 
-    private readonly Sheet _sheet;
     private readonly ScrollViewer _scrollViewer;
-    private readonly SpreadsheetProviderService _spreadsheetProviderService;
+    private readonly WorkbookStore _workbookStore;
 
     private readonly Dictionary<CellKey, Border> _visibleCells = new();
 
@@ -45,7 +45,11 @@ public class GridView : Border
     private TextBox? _activeTextBox;
     private Border? _editingCell;
     private string _editingOriginalText = string.Empty;
+    private Border? _formulaBarDraftCell;
+    private CellKey? _formulaBarDraftCellKey;
+    private string? _formulaBarDraftText;
     private bool _isHandlingNavigation;
+    private bool _firstRowIsHeader;
 
     private readonly List<Border> _highlightedCells = new();
 
@@ -55,10 +59,9 @@ public class GridView : Border
 
     private List<CellKey> _dirtyCells = new();
 
-    public GridView(Sheet sheet, SpreadsheetProviderService spreadsheetProviderService)
+    public GridView(WorkbookStore workbookStore)
     {
-        _sheet = sheet;
-        _spreadsheetProviderService = spreadsheetProviderService;
+        _workbookStore = workbookStore;
         Padding = new Thickness(10);
 
         _grid = new Grid
@@ -256,9 +259,12 @@ public class GridView : Border
             BorderThickness = new Thickness(0.6),
             Child = new TextBlock
             {
-                Text = _spreadsheetProviderService.GetFormattedCellText(
+                Text = _workbookStore.GetFormattedCellText(
                     new CellKey(columnIndex - 1, rowIndex + 1)),
                 FontSize = 14,
+                FontWeight = rowIndex == 0 && _firstRowIsHeader
+                    ? FontWeight.Bold
+                    : FontWeight.Normal,
                 Foreground = new SolidColorBrush(Color.Parse("#374151")),
                 Padding = new Thickness(4, 0, 0, 0),
                 TextAlignment = TextAlignment.Left,
@@ -284,9 +290,9 @@ public class GridView : Border
             else if (e.Source == cell && IsClearContentsKey(e))
             {
                 var cellKey = GetCellKey(cell);
-                if (_spreadsheetProviderService.GetRawCellText(cellKey) != "")
+                if (_workbookStore.GetRawCellText(cellKey) != "")
                 {
-                    _spreadsheetProviderService.SetCellText(cellKey, "");
+                    _workbookStore.SetCellText(cellKey, "");
                     RefreshVisibleCell(cellKey, cell);
                     CellContentChanged?.Invoke(this, EventArgs.Empty);
                 }
@@ -325,7 +331,7 @@ public class GridView : Border
             return;
 
         var cellKey = GetCellKey(cell);
-        _editingOriginalText = _spreadsheetProviderService.GetRawCellText(cellKey);
+        _editingOriginalText = _workbookStore.GetRawCellText(cellKey);
 
         var textBox = new TextBox
         {
@@ -357,8 +363,10 @@ public class GridView : Border
             }
             else if (keyEvent.Key == Key.Escape)
             {
-                textBox.Text = "";
+                textBox.Text = _editingOriginalText;
                 FinishEditing();
+                CellClicked(cell);
+                cell.Focus();
                 keyEvent.Handled = true;
             }
         }, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -570,21 +578,30 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        // Update the raw value of the selected cell
-        CellKey cellKey = GetCellKey(_selectedCell);
-        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
+        Border selectedCell = _selectedCell;
+        CellKey cellKey = GetCellKey(selectedCell);
+        if (IsFormulaBarDraftCell(cellKey))
+            ClearFormulaBarDraft();
+
+        UpdateCellContent(cellKey, text, selectedCell);
+    }
+
+    private void UpdateCellContent(CellKey cellKey, string text, Border cell)
+    {
+        string oldText = _workbookStore.GetRawCellText(cellKey);
         if (oldText != text)
         {
-            _spreadsheetProviderService.SetCellText(cellKey, text);
+            _workbookStore.SetCellText(cellKey, text);
             List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
             RefreshVisibleCells(recalculatedCells);
             CellContentChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        if (_selectedCell.Child is TextBlock || _selectedCell.Child is TextBox)
-            RefreshVisibleCell(cellKey, _selectedCell);
+        if (cell.Child is TextBlock || cell.Child is TextBox)
+            RefreshVisibleCell(cellKey, cell);
 
-        NotifySelectedCellChanged(_selectedCell);
+        if (_selectedCell == cell)
+            NotifySelectedCellChanged(cell);
     }
 
     private void RefreshVisibleCells(IEnumerable<CellKey> cellKeys)
@@ -603,24 +620,35 @@ public class GridView : Border
     {
         if (visibleCell.Child is TextBox textBox)
         {
-            textBox.Text = _spreadsheetProviderService.GetRawCellText(cellKey);
+            textBox.Text = _workbookStore.GetRawCellText(cellKey);
             SetCellForeground(cellKey, textBox);
             return;
         }
 
         if (visibleCell.Child is TextBlock textBlock)
         {
-            textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
+            if (IsFormulaBarDraftCell(cellKey) &&
+                _formulaBarDraftText is string draftText)
+            {
+                textBlock.Text = draftText;
+            }
+            else
+            {
+                textBlock.Text = _workbookStore.GetFormattedCellText(cellKey);
+            }
+
             SetCellForeground(cellKey, textBlock);
             if (_selectedCell == visibleCell)
-                NotifySelectedCellChanged(visibleCell);
+                NotifySelectedCellChanged(
+                    visibleCell,
+                    IsFormulaBarDraftCell(cellKey) ? _formulaBarDraftText : null);
         }
     }
 
     private void SetCellForeground(CellKey cellKey, Control control)
     {
         string foregroundColor =
-            _spreadsheetProviderService.GetCellValue(cellKey) is CellValue.Error
+            _workbookStore.GetCellValue(cellKey) is CellValue.Error
                 ? "#B00020"
                 : "#374151";
         var foreground = new SolidColorBrush(Color.Parse(foregroundColor));
@@ -641,18 +669,40 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        // Update the raw value of the selected cell
-        var cellKey = GetCellKey(_selectedCell);
-        string oldText = _spreadsheetProviderService.GetRawCellText(cellKey);
-        _spreadsheetProviderService.SetCellText(cellKey, text);
-        if (oldText != text)
-            CellContentChanged?.Invoke(this, EventArgs.Empty);
+        Border draftCell = _formulaBarDraftCell ?? _selectedCell;
+        CellKey draftCellKey = _formulaBarDraftCellKey ?? GetCellKey(draftCell);
+        _formulaBarDraftCell = draftCell;
+        _formulaBarDraftCellKey = draftCellKey;
 
-        if (_selectedCell.Child is TextBlock textBlock)
-        {
-            textBlock.Text = _spreadsheetProviderService.GetRawCellText(cellKey);
-        }
+        _formulaBarDraftText = text;
+        if (draftCell.Child is TextBlock textBlock)
+            textBlock.Text = text;
+
+        if (_selectedCell == draftCell)
+            NotifySelectedCellChanged(draftCell, text);
     }
+
+    public void FinishFormulaBarEdit()
+    {
+        if (_formulaBarDraftCellKey is not CellKey cellKey ||
+            _formulaBarDraftCell is not Border draftCell ||
+            _formulaBarDraftText is not string draftText)
+            return;
+
+        ClearFormulaBarDraft();
+        UpdateCellContent(cellKey, draftText, draftCell);
+    }
+
+    private void ClearFormulaBarDraft()
+    {
+        _formulaBarDraftCell = null;
+        _formulaBarDraftCellKey = null;
+        _formulaBarDraftText = null;
+    }
+
+    private bool IsFormulaBarDraftCell(CellKey cellKey)
+        => _formulaBarDraftCellKey is CellKey draftCellKey &&
+           draftCellKey.Equals(cellKey);
 
     private static bool IsClearContentsKey(KeyEventArgs keyEvent)
     {
@@ -680,11 +730,11 @@ public class GridView : Border
         switch (keyEvent.Key)
         {
             case Key.Z:
-                _spreadsheetProviderService.Undo();
+                _workbookStore.Undo();
                 RefreshVisibleCells();
                 return true;
             case Key.Y:
-                _spreadsheetProviderService.Redo();
+                _workbookStore.Redo();
                 RefreshVisibleCells();
                 return true;
             default:
@@ -797,7 +847,7 @@ public class GridView : Border
         var cellKey = GetCellKey(cell);
         var cellName = $"{GetColumnName(column - 1)}{row}";
 
-        var rawText = textOverride ?? _spreadsheetProviderService.GetRawCellText(cellKey);
+        var rawText = textOverride ?? _workbookStore.GetRawCellText(cellKey);
 
         SelectedCellChanged?.Invoke(this, (cellName, rawText));
     }
@@ -819,7 +869,7 @@ public class GridView : Border
     public CellValue? GetSelectedCellValue()
         => GetSelectedCellKey() switch
         {
-            CellKey cellKey => _spreadsheetProviderService.GetCellValue(cellKey),
+            CellKey cellKey => _workbookStore.GetCellValue(cellKey),
             _ => null
         };
 
@@ -832,27 +882,6 @@ public class GridView : Border
         var currentColumn = Grid.GetColumn(_selectedCell);
 
         EnterOrArrowPressedOnCell(currentRow, currentColumn, Key.Enter, false);
-    }
-
-    public void LoadSheet(Sheet sheet)
-    {
-        // Clear() breaks the dependency graph
-        foreach (var kvp in _sheet.Cells.ToList())
-        {
-            if (kvp.Value.Raw != "")
-                _spreadsheetProviderService.SetCellText(kvp.Key, "");
-        }
-        _sheet.Name = sheet.Name;
-
-        foreach (var kvp in sheet.Cells)
-        {
-            _spreadsheetProviderService.SetCellText(kvp.Key, kvp.Value.Raw);
-        }
-
-        RefreshVisibleCells();
-
-        if (_selectedCell != null)
-            NotifySelectedCellChanged(_selectedCell);
     }
 
     public async Task CopySelectedCellToClipboardAsync()
@@ -1011,52 +1040,31 @@ public class GridView : Border
         if (csvValues.Count == 0)
             return;
 
-        var columnCount = csvValues.Max(row => row.Count);
-        var rowCount = csvValues.Count;
-        if (csvValues.Count > MaxRows || columnCount > MaxColumns)
+        int requestedColumnCount = csvValues.Max(row => row.Count);
+        int rowCount = Math.Min(csvValues.Count, MaxRows);
+        int columnCount = Math.Min(requestedColumnCount, MaxColumns);
+        if (csvValues.Count > MaxRows || requestedColumnCount > MaxColumns)
         {
             StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
-            columnCount = Math.Min(columnCount, MaxColumns);
-            rowCount = Math.Min(rowCount, MaxRows);
         }
-        ClearAllCells();
 
-        // Right now importing a lot of data is super slow
-        for (int row = 0; row < rowCount; row++)
+        var serializer = new CsvSerializer();
+        var workbook = serializer.Deserialize(csvValues);
+        _workbookStore.SetCsvWorkbook(workbook);
+        _firstRowIsHeader = isFirstRowHeader;
+
+        foreach (var visibleCell in _visibleCells)
         {
-            for (int column = 0; column < csvValues[row].Count; column++)
+            if (visibleCell.Key.Row == 1 && visibleCell.Value.Child is TextBlock textBlock)
             {
-                var cellKey = new CellKey(column, row + 1);
-                var value = csvValues[row][column];
-                if (value.Length > MaxCellLength)
-                {
-                    value = value.Substring(0, MaxCellLength);
-                }
-                _spreadsheetProviderService.SetCellText(cellKey, value);
-
-                if (_visibleCells.TryGetValue(cellKey, out var cell) &&
-                    cell.Child is TextBlock textBlock)
-                {
-                    textBlock.Text = _spreadsheetProviderService.GetFormattedCellText(cellKey);
-
-                    // For now make header row bold if the first row is a headers
-                    if (isFirstRowHeader && row == 0)
-                    {
-                        textBlock.FontWeight = FontWeight.Bold;
-                    }
-                }
+                textBlock.FontWeight = isFirstRowHeader
+                    ? FontWeight.Bold
+                    : FontWeight.Normal;
             }
         }
 
-        RefreshVisibleCells();
-
-        var firstCell = GetCell(0, 1);
-        if (firstCell != null)
-        {
-            CellClicked(firstCell);
-        }
-        EnsureRenderedThrough(rowCount - 1, columnCount);
-        VirtualizeVisibleCells();
+        SelectCellAt(0, 1);
+        CellContentChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private Border? GetCell(int row, int column)
@@ -1097,22 +1105,6 @@ public class GridView : Border
         }
     }
 
-    private void ClearAllCells()
-    {
-        foreach (var cell in _visibleCells.Values)
-        {
-            var cellKey = GetCellKey(cell);
-            _spreadsheetProviderService.SetCellText(cellKey, "");
-
-            if (cell.Child is TextBlock textBlock)
-            {
-                textBlock.Text = "";
-            }
-        }
-
-        RefreshVisibleCells();
-    }
-
     private static void PermenantlyHighlightCell(Border cell)
     {
         cell.BorderBrush = new SolidColorBrush(Color.Parse("#565b5f"));
@@ -1144,7 +1136,7 @@ public class GridView : Border
                 UpdateSelectedCellContent(textBox.Text);
 
             string formattedText =
-            _spreadsheetProviderService.GetFormattedCellText(cellKey);
+            _workbookStore.GetFormattedCellText(cellKey);
 
             var cellContent = new TextBlock
             {
