@@ -289,9 +289,9 @@ public class GridView : Border
             else if (e.Source == cell && IsClearContentsKey(e))
             {
                 var cellKey = GetCellKey(cell);
-                if (_spreadsheetProviderService.GetRawCellText(cellKey) != "")
+                if (_workbookStore.GetRawCellText(cellKey) != "")
                 {
-                    _spreadsheetProviderService.SetCellText(cellKey, "");
+                    _workbookStore.SetCellText(cellKey, "");
                     RefreshVisibleCell(cellKey, cell);
                     CellContentChanged?.Invoke(this, EventArgs.Empty);
                 }
@@ -1047,13 +1047,10 @@ public class GridView : Border
             StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
         }
 
+        var serializer = new CsvSerializer();
+        var workbook = serializer.Deserialize(csvValues);
+        _workbookStore.SetCsvWorkbook(workbook);
         _firstRowIsHeader = isFirstRowHeader;
-        _workbookStore.ImportCsvFile(
-            csvValues,
-            rowCount,
-            columnCount,
-            MaxCellLength);
-        GetDirtyCellsDestructive();
 
         foreach (var visibleCell in _visibleCells)
         {

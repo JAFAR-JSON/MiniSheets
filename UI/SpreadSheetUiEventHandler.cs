@@ -187,7 +187,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (filePath == null)
             return;
 
-        csvReader.ReadCsv(filePath);
+        var csvText = csvReader.ReadCsv(filePath);
+        csvReader.ParseCsv(csvText);
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();

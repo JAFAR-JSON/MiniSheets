@@ -66,18 +66,10 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         _commandHistory.DeleteHistory();
     }
 
-    public void ImportCsvFile(
-        List<List<string>> csvValues,
-        int rowCount,
-        int columnCount,
-        int maxCellLength)
+    public void SetCsvWorkbook(Workbook workbook)
     {
-        var command = new ImportCsvFileSpreadsheetCommand(
-            _spreadsheetEngine,
-            csvValues,
-            rowCount,
-            columnCount,
-            maxCellLength);
+        var command =
+            new SetWorkbookSpreadsheetCommand(_spreadsheetEngine, workbook);
         NotifySubscribers(_commandHistory.Do(command));
     }
 
