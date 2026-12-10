@@ -1,5 +1,6 @@
 using MiniSheets.Core.Model;
-using MiniSheets.IO;
+
+namespace MiniSheets.IO;
 
 public class CsvSerializer
 {
