@@ -855,6 +855,16 @@ public class GridView : Border
             NotifySelectedCellChanged(_selectedCell);
     }
 
+    public void LoadWorkbook(Workbook workbook)
+    {
+        _spreadsheetProviderService.SetWorkbook(workbook);
+
+        RefreshVisibleCells();
+
+        if (_selectedCell != null)
+            NotifySelectedCellChanged(_selectedCell);
+    }
+
     public async Task CopySelectedCellToClipboardAsync()
     {
         if (_selectedCell == null)
