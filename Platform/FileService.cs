@@ -1,4 +1,4 @@
-namespace MiniSheets.IO;
+namespace MiniSheets.Platform;
 
 public static class FileService
 {

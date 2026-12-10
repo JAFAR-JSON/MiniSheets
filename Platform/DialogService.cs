@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 
-namespace MiniSheets.IO;
+namespace MiniSheets.Platform;
 
 public static class DialogService
 {
