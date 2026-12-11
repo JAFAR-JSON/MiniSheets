@@ -10,6 +10,8 @@ namespace MiniSheets.UI;
 public sealed class MenuBar : Border
 {
     public event EventHandler? BordersClicked;
+    public event EventHandler? FillClicked;
+    public event EventHandler? TextColourClicked;
 
     public event EventHandler? UndoButtonClicked;
     public event EventHandler? RedoButtonClicked;
@@ -80,6 +82,14 @@ public sealed class MenuBar : Border
             if (item == "Borders")
             {
                 menuItem.Click += (_, _) => BordersClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Fill")
+            {
+                menuItem.Click += (_, _) => FillClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Text colour")
+            {
+                menuItem.Click += (_, _) => TextColourClicked?.Invoke(this, EventArgs.Empty);
             }
             else if (_editActions.ContainsKey(item))
             {

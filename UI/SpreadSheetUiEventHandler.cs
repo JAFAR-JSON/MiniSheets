@@ -56,6 +56,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _gridView.CellContentChanged += MarkDirty;
         // When the "Borders" menu item is clicked, apply a border to the selected cell in the grid view
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
+        _menuBar.FillClicked += ShowFillPalette;
+        _menuBar.TextColourClicked += ShowTextPalette;
         _menuBar.UndoButtonClicked += UndoButtonClicked;
         _menuBar.RedoButtonClicked += RedoButtonClicked;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
@@ -78,6 +80,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
         _toolBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _toolBar.CurrencySelected += CurrencySelected;
+        _toolBar.FillColourSelected += FillColourSelected;
+        _toolBar.TextColourSelected += TextColourSelected;
     }
 
     private void FinishFormulaBarEdit(object? sender, EventArgs e)
@@ -307,6 +311,34 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             Currency = e.CurrencyString.ToCurrency()
         });
         MarkDirty(sender, e);
+    }
+
+    private void ShowFillPalette(object? sender, EventArgs e)
+    {
+        _toolBar.ShowFillPalette();
+    }
+
+    private void ShowTextPalette(object? sender, EventArgs e)
+    {
+        _toolBar.ShowTextPalette();
+    }
+
+    private void FillColourSelected(object? sender, string? colour)
+    {
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style) return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { Fill = colour ?? "#FFFFFF" });
+        MarkDirty(sender, EventArgs.Empty);
+    }
+
+    private void TextColourSelected(object? sender, string? colour)
+    {
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style) return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { TextColor = colour ?? "#000000" });
+        MarkDirty(sender, EventArgs.Empty);
     }
 
     private void SaveToFile(string path)

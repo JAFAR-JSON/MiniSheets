@@ -26,6 +26,9 @@ public sealed class ToolBar : Border
         "#92D050", "#00B050", "#00B0F0", "#0070C0", "#002060", "#7030A0", "#F4B183", "#BDD7EE"
     };
 
+    private Button? _fillButton;
+    private Button? _textButton;
+
     public ToolBar()
     {
         Padding = new Thickness(8, 8, 10, 8);
@@ -134,13 +137,25 @@ public sealed class ToolBar : Border
         else if (title == "Fill")
         {
             button.Flyout = CreateColourPalette(colour => FillColourSelected?.Invoke(this, colour));
+            _fillButton = button;
         }
         else if (title == "Text")
         {
             button.Flyout = CreateColourPalette(colour => TextColourSelected?.Invoke(this, colour));
+            _textButton = button;
         }
 
         return button;
+    }
+
+    public void ShowFillPalette()
+    {
+        _fillButton?.Flyout?.ShowAt(_fillButton);
+    }
+
+    public void ShowTextPalette()
+    {
+        _textButton?.Flyout?.ShowAt(_textButton);
     }
 
     // Null means no colour
