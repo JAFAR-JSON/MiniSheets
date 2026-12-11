@@ -18,10 +18,9 @@ public class CsvReader
         Delimiter = delimiter;
     }
 
-    public List<List<string>> ReadCsv(string filePath, bool refresh = false)
+    public string ReadCsv(string filePath, bool refresh = false)
     {
-        Results = new List<List<string>>();
-
+        var fullText = "";
         try
         {
             // Allow to open if it is already opened by another process
@@ -35,9 +34,9 @@ public class CsvReader
 
             FileName = Path.GetFileName(filePath).Replace(".csv", "", StringComparison.OrdinalIgnoreCase);
             var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-            using (var reader = new StreamReader(stream, utf8, detectEncodingFromByteOrderMarks: false))
+            using (var reader = new StreamReader(stream, utf8, detectEncodingFromByteOrderMarks: true))
             {
-                var fullText = reader.ReadToEnd();
+                fullText = reader.ReadToEnd();
 
                 if (!refresh)
                 {
@@ -47,8 +46,6 @@ public class CsvReader
                     )[0];
                     Delimiter = ConfirmDelimiter(firstLine);
                 }
-                
-                Results = ParseCsv(fullText, Delimiter);
             }
         }
         catch (DecoderFallbackException exception)
@@ -60,8 +57,12 @@ public class CsvReader
             Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
         }
 
-
-        return Results;
+        return fullText;
+    }
+    
+    public List<List<string>> ParseCsv(string text)
+    {
+        return ParseCsv(text, Delimiter);
     }
 
     private List<List<string>> ParseCsv(string text, string delimiter)
@@ -162,7 +163,7 @@ public class CsvReader
             row.Add(field.ToString());
             results.Add(row);
         }
-
+        Results = results;
         return results;
     }
 
@@ -240,7 +241,8 @@ public class CsvReader
         if (string.IsNullOrEmpty(FilePath))
             return;
 
-        ReadCsv(FilePath, true);
+        var content = ReadCsv(FilePath, true);
+        ParseCsv(content);
     }
 
     public string GetFileName()

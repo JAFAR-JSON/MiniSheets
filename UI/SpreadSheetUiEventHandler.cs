@@ -16,12 +16,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
-    private SpreadsheetProviderService _spreadsheetProviderService;
-    private readonly Workbook _workbook;
+    private WorkbookStore _workbookStore;
     private readonly LocaleSettings _localeSettings;
-    private Sheet Sheet => _workbook.Sheet;
+    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private readonly WorkbookSerializer _workbookSerializer;
-
     private bool _closeConfirmed;
 
     private string? _workbookFilePath = null;
@@ -32,17 +30,16 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private bool   _workbookIsDirty = false;
 
     // TODO: This is not good.
-    // The UI should only ever rely on SpreadsheetProviderService rather than on work book,
+    // The UI should only ever rely on WorkbookStore rather than on the workbook,
     // or any other element.
-    public SpreadSheetUiEventHandler(SpreadsheetProviderService spreadsheetProviderService, Workbook workbook, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
         _menuBar = menuBar;
         _statusBar = statusBar;
-        _spreadsheetProviderService = spreadsheetProviderService;
-        _workbook = workbook;
+        _workbookStore = workbookStore;
         _localeSettings = localeSettings;
         _workbookSerializer = new WorkbookSerializer();
 
@@ -52,6 +49,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _formulaBar.GoToCell += SendGridToCell;
         _formulaBar.StatusTextChanged += ChangeStatusBarText;
         _formulaBar.FocusOnCellGrid += FocusOnCellGrid;
+        _formulaBar.EditFinished += FinishFormulaBarEdit;
         // When the selected cell changes, update both formula-bar fields
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
@@ -82,6 +80,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.CurrencySelected += CurrencySelected;
     }
 
+    private void FinishFormulaBarEdit(object? sender, EventArgs e)
+    {
+        _gridView.FinishFormulaBarEdit();
+    }
+
     private void OpenSettingsScreen(object? sender, EventArgs e)
     {
         var settingsScreen = new Settings(_localeSettings);
@@ -92,12 +95,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
-        _spreadsheetProviderService.Undo();
+        _workbookStore.Undo();
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
-        _spreadsheetProviderService.Redo();
+        _workbookStore.Redo();
     }
 
     private void RefreshVisibleCells(object? sender, string text)
@@ -110,11 +113,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         switch (spreadsheetEvent)
         {
             case SpreadsheetEvent.CellsChanged e:
-            {
-                _gridView.AddDirtyCells(e.Cells);
-                _gridView.RefreshVisibleCells();
-            }
-            break;
+                {
+                    _gridView.AddDirtyCells(e.Cells);
+                    _gridView.RefreshVisibleCells();
+                }
+                break;
             
             default: break;
         }
@@ -190,7 +193,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (filePath == null)
             return;
 
-        csvReader.ReadCsv(filePath);
+        var csvText = csvReader.ReadCsv(filePath);
+        csvReader.ParseCsv(csvText);
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
         importCSVScreen.Show();
@@ -220,8 +224,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         {
             var text = FileService.Load(path); 
             var workbook = _workbookSerializer.Deserialize(text);
-
             _gridView.LoadWorkbook(workbook);
+
+            _workbookFilePath = path;
+            _workbookIsDirty = false;
+
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
         }
@@ -290,11 +297,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
     {
         if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
-        if (_spreadsheetProviderService
+        if (_workbookStore
                 .GetCellStyle(cellKey) is not CellStyle style) return;
 
         // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
-        _spreadsheetProviderService.SetCellStyle(cellKey, style with
+        _workbookStore.SetCellStyle(cellKey, style with
         {
             Format = CellFormat.Currency,
             Currency = e.CurrencyString.ToCurrency()
@@ -306,8 +313,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     {
         try
         {
-            _workbook.ModifiedAt = DateTime.UtcNow;
-            var text = _workbookSerializer.Serialize(_workbook);
+            var workbook = _workbookStore.GetWorkbook();
+            workbook.ModifiedAt = DateTime.UtcNow;
+            var text = _workbookSerializer.Serialize(workbook);
             FileService.Save(path, text);
 
             _workbookFilePath = path;

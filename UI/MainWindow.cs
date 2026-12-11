@@ -27,11 +27,11 @@ internal sealed class MainWindow : Window
         var localeSettings = new LocaleSettings();
         var statusBar = new StatusBar(localeSettings.GetSystemDefaultLocale());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
-        var spreadsheetProviderService = new SpreadsheetProviderService(spreadsheetEngine);
-        var gridView = new GridView(sheet, spreadsheetProviderService);
+        var workbookStore = new WorkbookStore(spreadsheetEngine);
+        var gridView = new GridView(workbookStore);
         var uiHandler = new SpreadSheetUiEventHandler
-          (spreadsheetProviderService, workbook, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
-        spreadsheetProviderService.AddSubscriber(uiHandler);
+          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
+        workbookStore.AddSubscriber(uiHandler);
         Closing += uiHandler.WindowClosing;
 
         DockPanel.SetDock(menuBar, Dock.Top);
