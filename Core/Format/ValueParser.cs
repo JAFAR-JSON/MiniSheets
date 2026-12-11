@@ -153,12 +153,22 @@ public class ValueParser
             };
         }
 
-        if (currencyType is CurrencyType c)
+        style = style with
         {
-            _styleManager.SetStyle(cell.StyleId, style with
+            Currency = currencyType switch
             {
-                Currency = c
-            });
+                CurrencyType c => c,
+                _ => _localeSettings.DefaultCurrency
+            }
+        };
+
+        if (_styleManager.FindStyle(style) is not int foundStyleId)
+        {
+            cell.StyleId = _styleManager.AddStyle(style);
+        }
+        else
+        {
+            cell.StyleId = foundStyleId;
         }
     }
 
