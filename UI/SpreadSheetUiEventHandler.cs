@@ -1,11 +1,10 @@
-using System.Text;
 using Avalonia.Controls;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
+using MiniSheets.Platform;
 using MiniSheets.UI;
 using MiniSheets.UI.Models;
-using MiniSheets.State;
 
 namespace MiniSheets.State;
 
@@ -20,22 +19,29 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private WorkbookStore _workbookStore;
     private readonly LocaleSettings _localeSettings;
     private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
-    private readonly WorkbookFile _workbookFile;
+    private readonly WorkbookSerializer _workbookSerializer;
     private bool _closeConfirmed;
+
+    private string? _workbookFilePath = null;
+    private string _workbookFilename => _workbookFilePath is null
+        ? "Untitled"
+        : Path.GetFileName(_workbookFilePath)
+        ;
+    private bool   _workbookIsDirty = false;
 
     // TODO: This is not good.
     // The UI should only ever rely on WorkbookStore rather than on the workbook,
     // or any other element.
     public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
-        _workbookStore = workbookStore;
-        _localeSettings = localeSettings;
-        _workbookFile = new WorkbookFile(_workbookStore.GetWorkbook());
         _gridView = gridView;
         _formulaBar = formulaBar;
         _toolBar = toolBar;
         _menuBar = menuBar;
         _statusBar = statusBar;
+        _workbookStore = workbookStore;
+        _localeSettings = localeSettings;
+        _workbookSerializer = new WorkbookSerializer();
 
         // Subscribe to events
         _formulaBar.ChangeGridCellContent += UpdateSelectedCellContent;
@@ -199,12 +205,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (!await CheckUnsavedChanges())
             return;
 
-        Sheet newSheet = new Sheet("Sheet1");
-        Workbook newWorkbook = new Workbook();
-        newWorkbook.Sheet = newSheet;
-        _workbookStore.SetWorkbook(newWorkbook);
-        _workbookFile.New();
-        _workbookFile.UpdateTitle(_gridView);
+        _workbookFilePath = null;
+        _workbookIsDirty = false;
+        _gridView.LoadWorkbook(new Workbook());
+        UpdateMainWindowTitle();
     }
 
     private async void OpenClicked(object? sender, EventArgs e)
@@ -212,15 +216,20 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (!await CheckUnsavedChanges())
             return;
 
-        var path = await _workbookFile.PickOpenFile();
+        var path = await DialogService.PickOpenFile();
         if (path == null)
             return;
 
         try
         {
-            var workbook = _workbookFile.Open(path);
-            _workbookStore.SetWorkbook(workbook);
-            _workbookFile.UpdateTitle(_gridView);
+            var text = FileService.Load(path); 
+            var workbook = _workbookSerializer.Deserialize(text);
+            _gridView.LoadWorkbook(workbook);
+
+            _workbookFilePath = path;
+            _workbookIsDirty = false;
+
+            UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
         }
         catch (Exception)
@@ -231,18 +240,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void SaveClicked(object? sender, EventArgs e)
     {
-        if (_workbookFile.FilePath == null)
+        if (_workbookFilePath is null)
         {
             SaveAsClicked(sender, e);
             return;
         }
 
-        SaveToFile(_workbookFile.FilePath);
+        SaveToFile(_workbookFilePath);
     }
 
     private async void SaveAsClicked(object? sender, EventArgs e)
     {
-        var path = await _workbookFile.PickSaveFile();
+        var path = await DialogService.PickSaveFile();
         if (path == null)
             return;
 
@@ -304,8 +313,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     {
         try
         {
-            _workbookFile.Save(path);
-            _workbookFile.UpdateTitle(_gridView);
+            var workbook = _workbookStore.GetWorkbook();
+            workbook.ModifiedAt = DateTime.UtcNow;
+            var text = _workbookSerializer.Serialize(workbook);
+            FileService.Save(path, text);
+
+            _workbookFilePath = path;
+            _workbookIsDirty  = false;
+
+            UpdateMainWindowTitle();
             _statusBar.SetStatusText("Saved");
         }
         catch (Exception)
@@ -324,7 +340,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     {
         _gridView.FinishEditing();
 
-        if (_closeConfirmed || !_workbookFile.IsDirty)
+        if (_closeConfirmed || !_workbookIsDirty)
             return;
 
         // Closing cant wait for the dialog
@@ -340,26 +356,26 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     // If the user cancelled it will return false
     private async Task<bool> CheckUnsavedChanges()
     {
-        if (!_workbookFile.IsDirty)
+        if (!_workbookIsDirty)
             return true;
 
         if (TopLevel.GetTopLevel(_gridView) is not Window window)
             return true;
 
-        var result = await new MessageBox(MessageBoxEnum.UnsavedChanges, _workbookFile.FileName).ShowDialog<string?>(window);
+        var result = await new MessageBox(MessageBoxEnum.UnsavedChanges, _workbookFilename).ShowDialog<string?>(window);
 
         if (result == "Save")
         {
-            var path = _workbookFile.FilePath;
+            var path = _workbookFilePath;
             if (path == null)
             {
-                path = await _workbookFile.PickSaveFile();
+                path = await DialogService.PickSaveFile();
                 if (path == null)
                     return false;
             }
 
             SaveToFile(path);
-            return !_workbookFile.IsDirty;
+            return !_workbookIsDirty;
         }
 
         return result == "Don't save";
@@ -367,7 +383,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void MarkDirty(object? sender, EventArgs e)
     {
-        _workbookFile.MarkDirty();
-        _workbookFile.UpdateTitle(_gridView);
+        _workbookIsDirty = true;
+        UpdateMainWindowTitle();
+    }
+
+    private void UpdateMainWindowTitle()
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        window.Title = "MiniSheets - " + _workbookFilename + (_workbookIsDirty ? "*" : "");
     }
 }

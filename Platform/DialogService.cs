@@ -2,62 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
-using MiniSheets.Core.Model;
-using MiniSheets.IO;
-using MiniSheets.UI;
 
-namespace MiniSheets.State;
+namespace MiniSheets.Platform;
 
-public class WorkbookFile
+public static class DialogService
 {
-    private readonly Workbook _workbook;
-    private readonly FileService _fileService = new();
-
-    public string? FilePath { get; private set; }
-    public bool IsDirty { get; private set; }
-
-    public string FileName => FilePath == null ? "Untitled" : Path.GetFileName(FilePath);
-
-    public WorkbookFile(Workbook workbook)
-    {
-        _workbook = workbook;
-    }
-
-    public void New()
-    {
-        FilePath = null;
-        IsDirty = false;
-    }
-
-    public Workbook Open(string path)
-    {
-        var workbook = _fileService.Open(path);
-        FilePath = path;
-        IsDirty = false;
-        return workbook;
-    }
-
-    public void Save(string path)
-    {
-        FilePath = path;
-        _fileService.Save(_workbook, path);
-        IsDirty = false;
-    }
-
-    public void MarkDirty()
-    {
-        IsDirty = true;
-    }
-
-    public void UpdateTitle(GridView _gridView)
-    {
-        if (TopLevel.GetTopLevel(_gridView) is not Window window)
-            return;
-
-        window.Title = "MiniSheets - " + FileName + (IsDirty ? "*" : "");
-    }
-
-    public async Task<string?> PickSaveFile()
+    public static async Task<string?> PickSaveFile()
     {
         var storageProvider = GetStorageProvider();
         if (storageProvider == null)
@@ -77,7 +27,7 @@ public class WorkbookFile
         return file?.TryGetLocalPath();
     }
 
-    public async Task<string?> PickOpenFile()
+    public static async Task<string?> PickOpenFile()
     {
         var storageProvider = GetStorageProvider();
         if (storageProvider == null)

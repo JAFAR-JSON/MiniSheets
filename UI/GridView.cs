@@ -884,6 +884,16 @@ public class GridView : Border
         EnterOrArrowPressedOnCell(currentRow, currentColumn, Key.Enter, false);
     }
 
+    public void LoadWorkbook(Workbook workbook)
+    {
+        _workbookStore.SetWorkbook(workbook);
+
+        RefreshVisibleCells();
+
+        if (_selectedCell != null)
+            NotifySelectedCellChanged(_selectedCell);
+    }
+
     public async Task CopySelectedCellToClipboardAsync()
     {
         if (_selectedCell == null)

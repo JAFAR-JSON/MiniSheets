@@ -8,7 +8,7 @@ public class Workbook
     public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;
     public Dictionary<int, CellStyle> Styles { get; } = new();
 
-    public Workbook() { }
+    public Workbook() {}
     // Used when opening a file, the id has to stay the same as in the file.
     public Workbook(Guid id) { this.Id = id; }
 
