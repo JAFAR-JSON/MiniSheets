@@ -254,7 +254,7 @@ public class GridView : Border
     {
         var cell = new Border
         {
-            Background = Brushes.White,
+            Background = GetCellFill(new CellKey(columnIndex - 1, rowIndex + 1)),
             BorderBrush = new SolidColorBrush(Color.Parse("#83878da8")),
             BorderThickness = new Thickness(0.6),
             Child = new TextBlock
@@ -265,7 +265,7 @@ public class GridView : Border
                 FontWeight = rowIndex == 0 && _firstRowIsHeader
                     ? FontWeight.Bold
                     : FontWeight.Normal,
-                Foreground = new SolidColorBrush(Color.Parse("#374151")),
+                Foreground = GetCellForeground(new CellKey(columnIndex - 1, rowIndex + 1)),
                 Padding = new Thickness(4, 0, 0, 0),
                 TextAlignment = TextAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -618,6 +618,8 @@ public class GridView : Border
 
     private void RefreshVisibleCell(CellKey cellKey, Border visibleCell)
     {
+        visibleCell.Background = GetCellFill(cellKey);
+
         if (visibleCell.Child is TextBox textBox)
         {
             textBox.Text = _workbookStore.GetRawCellText(cellKey);
@@ -645,13 +647,24 @@ public class GridView : Border
         }
     }
 
-    private void SetCellForeground(CellKey cellKey, Control control)
+    private IBrush GetCellFill(CellKey cellKey)
+    {
+        string fill = _workbookStore.GetCellStyle(cellKey)?.Fill ?? "#FFFFFF";
+        return new SolidColorBrush(Color.Parse(fill));
+    }
+
+    private IBrush GetCellForeground(CellKey cellKey)
     {
         string foregroundColor =
             _workbookStore.GetCellValue(cellKey) is CellValue.Error
                 ? "#B00020"
-                : "#374151";
-        var foreground = new SolidColorBrush(Color.Parse(foregroundColor));
+                : _workbookStore.GetCellStyle(cellKey)?.TextColor ?? "#000000";
+        return new SolidColorBrush(Color.Parse(foregroundColor));
+    }
+
+    private void SetCellForeground(CellKey cellKey, Control control)
+    {
+        var foreground = GetCellForeground(cellKey);
 
         switch (control)
         {
