@@ -469,8 +469,11 @@ public class Evaluator
         };
 
     private Ordering? Compare(CellValue left, CellValue right)
-        => (left, right) switch
+        => CompareConvertEmpty(left, right) switch
         {
+            (CellValue.Empty l, CellValue.Empty r)
+                => Ordering.EQ,
+
             (CellValue.Text l, CellValue.Text r)
                 => CompareText(l.Value, r.Value),
 
@@ -493,6 +496,27 @@ public class Evaluator
                 => CompareDecimal(l.Value, r.Value),
 
             _ => null
+        };
+
+    private (CellValue, CellValue) CompareConvertEmpty(CellValue left, CellValue right)
+        => left switch
+        {
+            CellValue.Empty => right switch
+            {
+                CellValue.Empty => (left, right),
+                CellValue.Number  => (new CellValue.Number (0), right),
+                CellValue.Decimal => (new CellValue.Decimal(0), right),
+                CellValue.Bool => (new CellValue.Bool(false), right),
+                CellValue.Text => (new CellValue.Text(""), right),
+                CellValue.Date => (new CellValue.Error("#VALUE"), right),
+                _ => (left, right)
+            },
+            CellValue.Number  => (left, right is CellValue.Empty ? new CellValue.Number (0) : right),
+            CellValue.Decimal => (left, right is CellValue.Empty ? new CellValue.Decimal(0) : right),
+            CellValue.Bool => (left, right is CellValue.Empty ? new CellValue.Bool(false) : right),
+            CellValue.Text => (left, right is CellValue.Empty ? new CellValue.Text("") : right),
+            CellValue.Date => (left, new CellValue.Error("#VALUE")),
+            _ => (left, right)
         };
 
     private Ordering CompareText
