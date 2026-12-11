@@ -10,8 +10,6 @@ public abstract record AstNode
 
     public abstract record Primary() : AstNode
     {
-        // public sealed record Identifier(string Value) : Primary;
-
         public sealed record Text(string Value) : Primary;
         public sealed record Date(DateOnly Value) : Primary;
         public sealed record Number(string Value) : Primary;
@@ -25,11 +23,4 @@ public abstract record AstNode
     public sealed record Call(string Name, AstNode[] Arguments) : AstNode;
     public sealed record Unary(UnaryAstNodeOperator Op, AstNode Body) : AstNode;
     public sealed record Binary(BinaryAstNodeOperator Op, AstNode Left, AstNode Right) : AstNode;
-
-    // // Literals
-    // public sealed record Identifier(string identifier) : ASTNode;
-    // public sealed record Str(string str) : ASTNode;
-    // public sealed record Number(string number) : ASTNode;
-    // public sealed record Cell
-    //     (int column, bool is_column_fixed, int row, bool is_row_fixed) : ASTNode;
 }

@@ -45,6 +45,7 @@ public class ValueFormatter
         {
             CellFormat.General => DisplayGeneralNumberRule(style, d),
             CellFormat.Number  => DisplayNumberRule(style, d),
+            CellFormat.Currency => DisplayCurrencyRule(style, (decimal) d),
             CellFormat.Date    => DisplayGeneralNumberRule(style, d),
             _ => throw new UnreachableException($"Cell that stores doubles cannot be of format '{style.Format}'.")
         };

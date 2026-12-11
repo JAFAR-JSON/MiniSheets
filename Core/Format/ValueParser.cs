@@ -170,6 +170,7 @@ public class ValueParser
         {
             cell.StyleId = foundStyleId;
         }
+        Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
     }
 
     private decimal? AttemptParseDecimal(string text)
