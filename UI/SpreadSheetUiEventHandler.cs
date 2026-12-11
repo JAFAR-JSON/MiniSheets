@@ -150,6 +150,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void ApplyBorderToSelectedCell(object? sender, EventArgs e)
     {
         _gridView.ApplyBorderToSelectedCell();
+        MarkDirty(sender, e);
     }
 
     private void MoveDownToNextCell(object? sender, string text)
