@@ -44,9 +44,9 @@ public class Evaluator
             AstNode.Primary.Text   e => new CellValue.Text(e.Value),
             AstNode.Primary.Date   e => new CellValue.Date(e.Value),
             AstNode.Primary.Number e => EvaluateNumber(e.Value),
-            AstNode.Primary.Error  e => new CellValue.Error(e.Value),
+            AstNode.Primary.Error  e => e.ToCellValueError(),
             AstNode.Primary.Cell   e => GetCellValue(e.Column, e.Row),
-            AstNode.Primary.Range  e => new CellValue.Error("#VALUE!"),
+            AstNode.Primary.Range  e => new CellValue.Error.Value(),
 
             _ => throw new UnreachableException(expr.ToString())
         };
@@ -80,7 +80,7 @@ public class Evaluator
             "OR"      => EvaluateFunctionOr      (astCall.Arguments),
             "TODAY"   => EvaluateFunctionToday   (astCall.Arguments),
             "DATE"    => EvaluateFunctionDate    (astCall.Arguments),
-            _ => new CellValue.Error("#NAME?"),
+            _ => new CellValue.Error.Name(),
         };
 
     /// <summary>
@@ -97,7 +97,7 @@ public class Evaluator
         }
         catch (OverflowException)
         {
-            return new CellValue.Error("#NUM!");
+            return new CellValue.Error.Num();
         }
         catch (FormatException) { }
 
@@ -110,7 +110,7 @@ public class Evaluator
         }
         catch (FormatException) { }
 
-        return new CellValue.Error("#VALUE!");
+        return new CellValue.Error.Value();
     }
 
     private CellValue EvaluateNumber(string canonizedString)
@@ -123,11 +123,11 @@ public class Evaluator
         }
         catch (FormatException)
         {
-            return new CellValue.Error("#VALUE!");
+            return new CellValue.Error.Value();
         }
         catch (OverflowException)
         {
-            return new CellValue.Error("#NUM!");
+            return new CellValue.Error.Num();
         }
     }
 
@@ -164,13 +164,13 @@ public class Evaluator
                 => v with { Value = -v.Value },
 
             CellValue.Text v
-                => new CellValue.Error("#VALUE!"),
+                => new CellValue.Error.Value(),
 
             CellValue.Bool    v
                 => v with { Value = !v.Value },
 
             CellValue.Date    v
-                => new CellValue.Error("#VALUE!"),
+                => new CellValue.Error.Value(),
 
             CellValue.Error   v => v,
 
@@ -267,7 +267,7 @@ public class Evaluator
             CellValue.Bool    v => v,
             CellValue.Error   v => v,
 
-            _ => new CellValue.Error("#VALUE!")
+            _ => new CellValue.Error.Value()
         };
 
     private CellValue EvaluateBinary(AstNode.Binary astBinary)
@@ -372,7 +372,7 @@ public class Evaluator
             var result = doubleFunc(left, right);
             return !double.IsInfinity(result)
                 ? new CellValue.Number(result)
-                : new CellValue.Error("#NUM!");
+                : new CellValue.Error.Num();
         };
 
         var evalDecimals = CellValue (decimal left, decimal right) =>
@@ -380,7 +380,7 @@ public class Evaluator
             try
                 { return new CellValue.Decimal(checked(decimalFunc(left, right))); }
             catch (OverflowException)
-                { return new CellValue.Error("#NUM!"); }
+                { return new CellValue.Error.Num(); }
         };
 
         return (left, right) switch
@@ -397,7 +397,7 @@ public class Evaluator
             (CellValue.Decimal l, CellValue.Decimal r)
                 => evalDecimals(l.Value, r.Value),
 
-            _ => new CellValue.Error("#ERROR!")
+            _ => new CellValue.Error.Generic()
         };
     }
 
@@ -466,7 +466,7 @@ public class Evaluator
         => Compare(left, right) switch
         {
             Ordering ordering => new CellValue.Bool(orderingToBool(ordering)),
-            _ => new CellValue.Error("#ERROR!")
+            _ => new CellValue.Error.Generic()
         };
 
     private Ordering? Compare(CellValue left, CellValue right)
@@ -509,14 +509,14 @@ public class Evaluator
                 CellValue.Decimal => (new CellValue.Decimal(0), right),
                 CellValue.Bool => (new CellValue.Bool(false), right),
                 CellValue.Text => (new CellValue.Text(""), right),
-                CellValue.Date => (new CellValue.Error("#VALUE"), right),
+                CellValue.Date => (new CellValue.Error.Value(), right),
                 _ => (left, right)
             },
             CellValue.Number  => (left, right is CellValue.Empty ? new CellValue.Number (0) : right),
             CellValue.Decimal => (left, right is CellValue.Empty ? new CellValue.Decimal(0) : right),
             CellValue.Bool => (left, right is CellValue.Empty ? new CellValue.Bool(false) : right),
             CellValue.Text => (left, right is CellValue.Empty ? new CellValue.Text("") : right),
-            CellValue.Date => (left, new CellValue.Error("#VALUE")),
+            CellValue.Date => (left, new CellValue.Error.Value()),
             _ => (left, right)
         };
 
@@ -588,7 +588,7 @@ public class Evaluator
         {
             (CellValue.Text leftText, CellValue.Text rightText)
                 => new CellValue.Text(string.Join("", leftText.Value, rightText.Value)),
-            _ => new CellValue.Error("#ERROR!")
+            _ => new CellValue.Error.Generic()
         };
 
     // ================================================================================
@@ -597,7 +597,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionSum(AstNode[] arguments)
     {
-        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length == 0) return new CellValue.Error.Generic();
 
         decimal total = 0;
         bool decimalWasFound = false;
@@ -628,7 +628,7 @@ public class Evaluator
             }
             else if (result is not CellValue.Number and not CellValue.Decimal)
             {
-                return new CellValue.Error("#VALUE!");
+                return new CellValue.Error.Value();
             }
 
             AccumulateNumericValue(result, ref total, ref decimalWasFound);
@@ -641,7 +641,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionAverage(AstNode[] arguments)
     {
-        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length == 0) return new CellValue.Error.Generic();
 
         int valuesFound = 0;
         decimal total = 0;
@@ -677,7 +677,7 @@ public class Evaluator
             }
             else if (result is not CellValue.Number and not CellValue.Decimal)
             {
-                return new CellValue.Error("#VALUE!");
+                return new CellValue.Error.Value();
             }
 
             AccumulateNumericValue(result, ref total, ref decimalWasFound);
@@ -685,7 +685,7 @@ public class Evaluator
             ++valuesFound;
         }
 
-        if (valuesFound == 0) return new CellValue.Error("#DIV/0!");
+        if (valuesFound == 0) return new CellValue.Error.DivBy0();
 
         return decimalWasFound
             ? new CellValue.Decimal(total / valuesFound)
@@ -716,7 +716,7 @@ public class Evaluator
     private CellValue EvaluateFunctionGetExtreme
         (AstNode[] arguments, Func<Ordering, bool> predicate)
     {
-        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length == 0) return new CellValue.Error.Generic();
 
         CellValue current = new CellValue.Empty();
 
@@ -752,7 +752,7 @@ public class Evaluator
             }
             else if (!IsUsableByExtreme(result))
             {
-                return new CellValue.Error("#VALUE!");
+                return new CellValue.Error.Value();
             }
             else if (current is CellValue.Empty)
             {
@@ -791,7 +791,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionCount(AstNode[] arguments)
     {
-        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length == 0) return new CellValue.Error.Generic();
 
         int count = 0;
 
@@ -830,7 +830,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionRound(AstNode[] arguments)
     {
-        if (arguments.Length != 2) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 2) return new CellValue.Error.Generic();
 
         decimal numberToRound = 0;
         int placesToRound = 0;
@@ -845,7 +845,7 @@ public class Evaluator
                 isDecimalFound = true;
                 break;
 
-            default: return new CellValue.Error("#VALUE!");
+            default: return new CellValue.Error.Value();
         };
 
         CellValue places = Evaluate(arguments[1]);
@@ -854,7 +854,7 @@ public class Evaluator
             case CellValue.Number   v: placesToRound = (int)  double.Truncate(v.Value); break;
             case CellValue.Decimal  v: placesToRound = (int) decimal.Truncate(v.Value); break;
 
-            default: return new CellValue.Error("#VALUE!");
+            default: return new CellValue.Error.Value();
         };
 
         decimal rounded;
@@ -867,7 +867,7 @@ public class Evaluator
         }
         catch (OverflowException)
         {
-            return new CellValue.Error("#NUM!");
+            return new CellValue.Error.Num();
         }
 
         return isDecimalFound
@@ -877,7 +877,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionAbs(AstNode[] arguments)
     {
-        if (arguments.Length != 1) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 1) return new CellValue.Error.Generic();
 
         CellValue result = Evaluate(arguments[0]);
         return result switch
@@ -903,7 +903,7 @@ public class Evaluator
     private CellValue EvaluateFunctionOnText
         (AstNode[] arguments, Func<string, CellValue> func)
     {
-        if (arguments.Length != 1) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 1) return new CellValue.Error.Generic();
 
         CellValue result = EvaluateText(arguments[0]);
         return result is CellValue.Text text ? func(text.Value) : result;
@@ -917,7 +917,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionConcat(AstNode[] arguments)
     {
-        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length == 0) return new CellValue.Error.Generic();
 
         string joined = "";
 
@@ -948,7 +948,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionIf(AstNode[] arguments)
     {
-        if (arguments.Length != 2 && arguments.Length != 3) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 2 && arguments.Length != 3) return new CellValue.Error.Generic();
 
         CellValue condition = AttemptConvertToBool(Evaluate(arguments[0]));
         if (condition is not CellValue.Bool b) return condition;
@@ -965,7 +965,7 @@ public class Evaluator
 
     private CellValue EvaluateFunctionIfError(AstNode[] arguments)
     {
-        if (arguments.Length != 2) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 2) return new CellValue.Error.Generic();
 
         CellValue result = Evaluate(arguments[0]);
         return result is CellValue.Error ? Evaluate(arguments[1]) : result;
@@ -982,7 +982,7 @@ public class Evaluator
     private CellValue EvaluateFunctionLogical
         (AstNode[] arguments, bool start, Func<bool, bool, bool> func)
     {
-        if (arguments.Length == 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length == 0) return new CellValue.Error.Generic();
 
         bool result = start;
         bool valueFound = false;
@@ -1014,19 +1014,19 @@ public class Evaluator
 
         return valueFound
             ? new CellValue.Bool(result)
-            : new CellValue.Error("#VALUE!");
+            : new CellValue.Error.Value();
     }
 
     private CellValue EvaluateFunctionToday(AstNode[] arguments)
     {
-        if (arguments.Length != 0) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 0) return new CellValue.Error.Generic();
 
         return new CellValue.Date(DateOnly.FromDateTime(DateTime.Today));
     }
 
     private CellValue EvaluateFunctionDate(AstNode[] arguments)
     {
-        if (arguments.Length != 3) return new CellValue.Error("#ERROR!");
+        if (arguments.Length != 3) return new CellValue.Error.Generic();
 
         int[] parts = new int[3];
         try
@@ -1037,7 +1037,7 @@ public class Evaluator
                 if (result is CellValue.Error) return result;
 
                 decimal? number = ExtractNumericValue(result);
-                if (number is null) return new CellValue.Error("#VALUE!");
+                if (number is null) return new CellValue.Error.Value();
 
                 parts[i] = (int) decimal.Truncate(number.Value);
             }
@@ -1047,11 +1047,11 @@ public class Evaluator
         }
         catch (ArgumentOutOfRangeException)
         {
-            return new CellValue.Error("#NUM!");
+            return new CellValue.Error.Num();
         }
         catch (OverflowException)
         {
-            return new CellValue.Error("#NUM!");
+            return new CellValue.Error.Num();
         }
     }
 

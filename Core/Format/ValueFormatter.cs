@@ -30,9 +30,9 @@ public class ValueFormatter
             CellValue.Number  v => FormatDouble(cell, v.Value),
             CellValue.Decimal v => FormatDecimal(cell, v.Value),
             CellValue.Text    v => v.Value.ToString(),
-            CellValue.Bool    v => v.Value.ToString(),
+            CellValue.Bool    v => v.Value.ToString().ToUpper(),
             CellValue.Date    v => v.Value.ToString(_localeSettings.ShortDate),
-            CellValue.Error   v => v.Value.ToString(),
+            CellValue.Error   v => v.ToString(),
             _ => throw new UnreachableException()
         };
 

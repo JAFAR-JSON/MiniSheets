@@ -67,7 +67,7 @@ public class ValueParser
     }
 
     private AstNode ReturnError()
-        => new AstNode.Literal(new CellValue.Error("#VALUE!"));
+        => new AstNode.Literal(new CellValue.Error.Value());
 
     public AstNode? HandleBoolean(Cell cell)
         => cell.Raw.ToUpper() switch

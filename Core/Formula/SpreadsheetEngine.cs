@@ -95,7 +95,7 @@ public class SpreadsheetEngine
         foreach (var cellKey in recalculationInfo.Circular)
         {
             Cell cell = _workbook.GetCell(cellKey);
-            cell.Value = new CellValue.Error("#CIRC!");
+            cell.Value = new CellValue.Error.Circ();
             // Console.WriteLine($"DEBUG: CalculateCells.CircularKey(column: {c.Column}, row: {c.Row})");
         }
         cellKeys.AddRange(recalculationInfo.Circular);
