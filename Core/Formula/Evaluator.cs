@@ -28,9 +28,9 @@ public class Evaluator
     }
 
     /// <summary>
-    /// The "entry-point" (for lack of a better term) in the evaluator class.<br/>
-    /// Evaluates every kind of AstNode, with the exception of ranges,<br/>
-    /// which have to be handled manually (i.e. during function evaluation).<br/>
+    /// The "entry-point" (for lack of a better term) in the evaluator class.
+    /// Evaluates every kind of AstNode, with the exception of ranges,
+    /// which have to be handled manually (i.e. during function evaluation).
     /// </summary>
     public CellValue Evaluate(AstNode expr)
         => expr switch
@@ -39,7 +39,6 @@ public class Evaluator
             AstNode.Unary   e => EvaluateUnary(e),
             AstNode.Binary  e => EvaluateBinary(e),
 
-            // AstNode.Primary.Function e => EvaluateFunction(e),
             AstNode.Call e => EvaluateFunction(e),
             AstNode.Primary.Text   e => new CellValue.Text(e.Value),
             AstNode.Primary.Date   e => new CellValue.Date(e.Value),
