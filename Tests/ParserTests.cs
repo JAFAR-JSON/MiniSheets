@@ -1,4 +1,5 @@
 ﻿using MiniSheets.Core.Formula;
+using MiniSheets.Core.Model;
 
 namespace MiniSheets.Tests;
 

@@ -36,7 +36,7 @@ public class Parser
         }
         catch (ParsingException)
         {
-            return new AstNode.Primary.Error("#ERROR!");
+            return new AstNode.Primary.Error.Generic();
         }
     }
 
@@ -140,6 +140,9 @@ public class Parser
 
             case Token.False _:
                 return new AstNode.Literal(new CellValue.Bool(false));
+
+            case Token.Error v:
+                return v.Value.ToAstNodeError() ?? throw new UnreachableException();
 
             case Token.LeftParenthesis _:
             {

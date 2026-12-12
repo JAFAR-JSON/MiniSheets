@@ -25,7 +25,6 @@ public class CsvWriter
         {
             var rowIndex = cell.Key.Row;
             var columnIndex = cell.Key.Column;
-            Console.WriteLine($"DEBUG: Writing cell at Row: {rowIndex}, Column: {columnIndex}, Value: {cell.Value}");
 
             while (data.Count <= rowIndex)
             {
@@ -45,7 +44,7 @@ public class CsvWriter
                 CellValue.Bool boolean => boolean.Value.ToString(),
                 CellValue.Decimal decimalValue => decimalValue.Value.ToString(),
                 CellValue.Date date => date.Value.ToString(),
-                CellValue.Error error => error.Value.ToString(),
+                CellValue.Error error => error.ToText(),
                 CellValue.Empty => "",
                 _ => ""
             };

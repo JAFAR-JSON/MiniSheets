@@ -1,9 +1,17 @@
 using System.Diagnostics;
 using MiniSheets.Core.Model;
 using MiniSheets.Core.Formula;
+using System.Globalization;
 
 namespace MiniSheets.Core.Format;
 
+/// <summary>
+/// Relevant sections: 3.4.1, 3.4.1;
+/// Section 3.4.3 is not very clear, since, as far as I understand,
+/// decimals are used in cells with currency formats,
+/// whereas numbers are used elsewhere (according to section 3.4.1).
+/// As a result, we will be ignoring parts of the section that contradict the previous section.
+/// </summary>
 public class ValueFormatter
 {
     private readonly StyleManager _styleManager;
@@ -22,25 +30,25 @@ public class ValueFormatter
             CellValue.Number  v => FormatDouble(cell, v.Value),
             CellValue.Decimal v => FormatDecimal(cell, v.Value),
             CellValue.Text    v => v.Value.ToString(),
-            CellValue.Bool    v => v.Value.ToString(),
+            CellValue.Bool    v => v.Value.ToString().ToUpper(),
             CellValue.Date    v => v.Value.ToString(_localeSettings.ShortDate),
-            CellValue.Error   v => v.Value.ToString(),
+            CellValue.Error   v => v.ToText(),
             _ => throw new UnreachableException()
         };
 
-    // public string FormatCurrency(Cell cell, double d)
-    //     => FormatCurrency(cell, (decimal) d);
-    public string FormatDouble(Cell cell, double d)
+    private string FormatDouble(Cell cell, double d)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
             throw new UnreachableException(cell.StyleId.ToString());
 
-        if (style.Format is CellFormat.Currency)
-            throw new UnreachableException("Cell that stores doubles cannot be of format 'Currency'.");
-
-        // Console.WriteLine($"DEGUG: FormatDouble(style: {style})");
-
-        return StringifyNumber(style, d);
+        return style.Format switch
+        {
+            CellFormat.General => DisplayGeneralNumberRule(style, d),
+            CellFormat.Number  => DisplayNumberRule(style, d),
+            CellFormat.Currency => DisplayCurrencyRule(style, (decimal) d),
+            CellFormat.Date    => DisplayGeneralNumberRule(style, d),
+            _ => throw new UnreachableException($"Cell that stores doubles cannot be of format '{style.Format}'.")
+        };
     }
 
     public string FormatDecimal(Cell cell, decimal d)
@@ -48,27 +56,106 @@ public class ValueFormatter
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
             throw new UnreachableException(cell.StyleId.ToString());
 
-        string stringified = StringifyNumber(style, d);
-        if (style.Format is not CellFormat.Currency)
-            return stringified;
+        return style.Format switch
+        {
+            CellFormat.General  => DisplayGeneralNumberRule(style, d),
+            CellFormat.Currency => DisplayCurrencyRule(style, d),
+            CellFormat.Date     => DisplayGeneralNumberRule(style, d),
+            _ => throw new UnreachableException($"Cell that stores decimals cannot be of format '{style.Format}'.")
+        };
+    }
+
+    private string DisplayGeneralNumberRule(CellStyle style, double d)
+    {
+        int decimals = style.Decimals < 0
+            ? 0
+            : (style.Decimals > 10 ? 10 : style.Decimals);
+
+        double abs = Math.Abs(d);
+
+        bool scientific = abs >= 1e15 || (abs > 0 && abs < 1e-10);
+
+        string format = "0";
+        if (decimals > 0)
+            format += "." + new string('#', decimals);
+
+        if (scientific)
+            format += "E+0";
+
+        var numberFormat = new NumberFormatInfo();
+        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
+        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+
+        return d.ToString(format, numberFormat);
+    }
+
+    private string DisplayGeneralNumberRule(CellStyle style, decimal d)
+    {
+        int decimals = style.Decimals < 0
+            ? 0
+            : (style.Decimals > 10 ? 10 : style.Decimals);
+
+        decimal largeLimit = 1_000_000_000_000_000m;
+        decimal smallLimit = 0.0000000001m;
+
+        bool scientific =
+               d >= largeLimit
+            || d <= -largeLimit
+            || (d > 0m && d < smallLimit)
+            || (d < 0m && d > -smallLimit);
+
+        string format = "0";
+        if (decimals > 0)
+            format += "." + new string('#', decimals);
+
+        if (scientific)
+            format += "E+0";
+
+        var numberFormat = new NumberFormatInfo();
+        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
+        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+
+        return d.ToString(format, numberFormat);
+    }
+
+
+    private string DisplayNumberRule(CellStyle style, double d)
+    {
+        int decimals = style.Decimals < 0
+            ? 0
+            : (style.Decimals > 10 ? 10 : style.Decimals);
+
+        double rounded = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
+
+        var numberFormat = new NumberFormatInfo();
+        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
+        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+
+        return d.ToString($"N{decimals}", numberFormat);
+    }
+
+    private string DisplayCurrencyRule(CellStyle style, decimal d)
+    {
+        int decimals = style.Decimals < 0
+            ? 0
+            : (style.Decimals > 10 ? 10 : style.Decimals);
+
+        decimal rounded = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
+
+        var numberFormat = new NumberFormatInfo();
+        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
+        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
 
         if (style.Currency is not CurrencyType currencyType)
             currencyType = _localeSettings.DefaultCurrency;
 
-        // Console.WriteLine($"DEGUG: FormatDecimal(style: {style})");
+        string formattedNumber = d.ToString($"N{decimals}", numberFormat);
 
-        string currencyString = currencyType.ToCurrencySign();
-
-        return stringified + " " + currencyString;
+        return _localeSettings.GetCurrentLocale() switch
+        {
+            LocaleType.EN_US => currencyType.ToCurrencySign() + formattedNumber,
+            LocaleType.LT_LT => formattedNumber + " " + currencyType.ToCurrencySign(),
+            _ => throw new UnreachableException("Unknown locale type found.")
+        };
     }
-
-    private string StringifyNumber(CellStyle style, double d)
-        => d.ToString($"n{style.Decimals}");
-
-    private string StringifyNumber(CellStyle style, decimal d)
-        => d.ToString($"n{style.Decimals}");
-
-    // private string FormatDate(CellValue.Date dateValue, int styleId)
-    // {
-    // }
 }

@@ -36,7 +36,7 @@ public class ReferenceRewriter
                 || ColumnEncodingConverter.Decode("ZZ") < newColumn
                 || newRow < 0
                 || 9999 < newRow)
-            ? new AstNode.Primary.Error("#REF!")
+            ? new AstNode.Primary.Error.Ref()
             : n with { Column = newColumn, Row = newRow, };
     }
 
@@ -115,7 +115,7 @@ public class ReferenceRewriter
             AstNode.Primary.Date date =>
                 date.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             AstNode.Primary.Number number => number.Value,
-            AstNode.Primary.Error error => error.Value,
+            AstNode.Primary.Error error => error.ToText(),
             AstNode.Call call =>
                 $"{call.Name}({string.Join(", ", call.Arguments.Select(ToRawInput))})",
             AstNode.Unary unary => UnaryToRawInput(unary),
@@ -141,7 +141,7 @@ public class ReferenceRewriter
             CellValue.Text text => $"\"{text.Value}\"",
             CellValue.Bool boolean => boolean.Value ? "TRUE" : "FALSE",
             CellValue.Date date => date.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            CellValue.Error error => error.Value,
+            CellValue.Error error => error.ToText(),
             _ => throw new InvalidOperationException($"Unsupported cell value type: {value.GetType().Name}")
         };
 

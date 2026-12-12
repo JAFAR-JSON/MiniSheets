@@ -64,14 +64,12 @@ public class SpreadsheetEngine
     /// </summary>
     public SpreadsheetEvent SetCellText(CellKey cellKey, string text)
     {
-        // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row})");
-        // Console.WriteLine($"DEBUG: SetCellText(text: \"{text}\")");
         Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
         cell.Raw = text;
         cell.Ast = _valueParser.Parse(cell);
-        Console.WriteLine($"DEBUG: SetCellText({cell.Raw}, {cell.Ast})");
+        Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
         // Evaluate every dependency in order.
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
@@ -95,7 +93,7 @@ public class SpreadsheetEngine
         foreach (var cellKey in recalculationInfo.Circular)
         {
             Cell cell = _workbook.GetCell(cellKey);
-            cell.Value = new CellValue.Error("#CIRC!");
+            cell.Value = new CellValue.Error.Circ();
             // Console.WriteLine($"DEBUG: CalculateCells.CircularKey(column: {c.Column}, row: {c.Row})");
         }
         cellKeys.AddRange(recalculationInfo.Circular);
@@ -125,20 +123,12 @@ public class SpreadsheetEngine
 
     public SpreadsheetEvent SetCellStyle(CellKey cellKey, CellStyle style)
     {
-        int styleId;
+        Cell cell = _workbook.GetCell(cellKey);
 
-        if (_styleManager.FindStyle(style) is {} foundStyleId)
-        {
-            styleId = foundStyleId;
-        }
-        else
-        {
-            styleId = _styleManager.AddStyle(style);
-        }
-
-        _workbook.GetCell(cellKey).StyleId = styleId;
-
-        return new SpreadsheetEvent.CellsChanged(new List<CellKey>{ cellKey });
+        cell.StyleId = _styleManager.SetStyle(style);
+        return SetCellText(cellKey, cell.Raw); // Not entirely sure if this is necessary.
+                                               // If it is, although inefficient,
+                                               // this is the simplest way of doing this.
     }
 
     public Workbook GetWorkbook()
