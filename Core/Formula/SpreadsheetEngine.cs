@@ -126,11 +126,9 @@ public class SpreadsheetEngine
         Cell cell = _workbook.GetCell(cellKey);
 
         cell.StyleId = _styleManager.SetStyle(style);
-        SetCellText(cellKey, cell.Raw); // Not entirely sure if this is necessary.
-                                        // If it is, although inefficient,
-                                        // this is the simplest way of doing this.
-
-        return new SpreadsheetEvent.CellsChanged(new List<CellKey>{ cellKey });
+        return SetCellText(cellKey, cell.Raw); // Not entirely sure if this is necessary.
+                                               // If it is, although inefficient,
+                                               // this is the simplest way of doing this.
     }
 
     public Workbook GetWorkbook()

@@ -260,45 +260,26 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private async void IncreaseDecimalsClicked(object? sender, EventArgs e)
     {
-        if (_gridView.GetSelectedCellValue() is not CellValue cellValue)
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey)
             return;
 
-        // Not very good, ignores localisation.
-        switch (cellValue)
-        {
-            case CellValue.Number n:
-                _gridView.UpdateSelectedCellContent((n.Value * 10).ToString());
-                break;
-
-            case CellValue.Decimal n:
-                _gridView.UpdateSelectedCellContent((n.Value * 10).ToString());
-                break;
-        }
+        var style = _workbookStore.GetCellStyle(cellKey);
+        _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals + 1 });
     }
 
     private async void DecreaseDecimalsClicked(object? sender, EventArgs e)
     {
-        if (_gridView.GetSelectedCellValue() is not CellValue cellValue)
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey)
             return;
 
-        // Not very good, ignores localisation.
-        switch (cellValue)
-        {
-            case CellValue.Number n:
-                _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
-                break;
-
-            case CellValue.Decimal n:
-                _gridView.UpdateSelectedCellContent((n.Value / 10).ToString());
-                break;
-        }
+        var style = _workbookStore.GetCellStyle(cellKey);
+        _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals - 1 });
     }
 
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
     {
         if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
-        if (_workbookStore
-                .GetCellStyle(cellKey) is not CellStyle style) return;
+        var style = _workbookStore.GetCellStyle(cellKey);
 
         // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
         _workbookStore.SetCellStyle(cellKey, style with

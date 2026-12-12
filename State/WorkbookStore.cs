@@ -102,7 +102,7 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         return _spreadsheetEngine.GetRawCellText(cellValue);
     }
 
-    public CellStyle? GetCellStyle(CellKey cellKey)
+    public CellStyle GetCellStyle(CellKey cellKey)
     {
         return _spreadsheetEngine.GetCellStyle(cellKey);
     }
