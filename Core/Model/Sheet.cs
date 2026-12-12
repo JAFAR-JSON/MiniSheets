@@ -82,8 +82,8 @@ public class Sheet
         var lastColumn = populatedCells.Max(key => key.Column);
 
         if (firstColumn == lastColumn && firstRow == lastRow)
-            return $"{ColumnEncodingConverter.Encode(firstColumn)}{firstRow}";
+            return $"{ColumnEncodingConverter.Encode(firstColumn)}{firstRow + 1}";
 
-        return $"A1:{ColumnEncodingConverter.Encode(lastColumn)}{lastRow}";
+        return $"A1:{ColumnEncodingConverter.Encode(lastColumn)}{lastRow + 1}";
     }
 }

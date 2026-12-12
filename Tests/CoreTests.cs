@@ -41,11 +41,11 @@ public class CoreTests
         {
             SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
 
-            spreadsheetEngine.SetCellText(new CellKey(0, 1), "2");
-            spreadsheetEngine.SetCellText(new CellKey(0, 2), "3");
-            spreadsheetEngine.SetCellText(new CellKey(0, 3), "=A1+A2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 0), "2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 1), "3");
+            spreadsheetEngine.SetCellText(new CellKey(0, 2), "=A1+A2");
 
-            Cell cell = workbook.GetCell(new CellKey(0, 3));
+            Cell cell = workbook.GetCell(new CellKey(0, 2));
             Assert.True(cell.Value is CellValue.Number, "Cell value is not a number: " + cell.Value);
             if (cell.Value is CellValue.Number number)
             {
@@ -63,7 +63,7 @@ public class CoreTests
     {
         Workbook workbook = new();
         SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
-        CellKey cellKey = new(0, 1);
+        CellKey cellKey = new(0, 0);
 
         spreadsheetEngine.SetCellText(cellKey, "=1+2");
 
@@ -80,11 +80,11 @@ public class CoreTests
         {
             SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
 
-            spreadsheetEngine.SetCellText(new CellKey(0, 1), "Hello");
-            spreadsheetEngine.SetCellText(new CellKey(0, 2), ", World!");
-            spreadsheetEngine.SetCellText(new CellKey(0, 3), "=A1&A2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 0), "Hello");
+            spreadsheetEngine.SetCellText(new CellKey(0, 1), ", World!");
+            spreadsheetEngine.SetCellText(new CellKey(0, 2), "=A1&A2");
 
-            Cell cell = workbook.GetCell(new CellKey(0, 3));
+            Cell cell = workbook.GetCell(new CellKey(0, 2));
             Assert.True(cell.Value is CellValue.Text, "Cell value is not a number: " + cell.Value);
             if (cell.Value is CellValue.Text text)
             {
@@ -107,14 +107,14 @@ public class CoreTests
             SpreadsheetEngine spreadsheetEngine = CreateSpreadsheetEngine(workbook);
 
             // Console.WriteLine($"DEBUG: CoreTests: {true}");
-            spreadsheetEngine.SetCellText(new CellKey(0, 1), "1");
-            spreadsheetEngine.SetCellText(new CellKey(0, 2), "2");
-            spreadsheetEngine.SetCellText(new CellKey(0, 3), "7");
-            spreadsheetEngine.SetCellText(new CellKey(1, 1), "7");
-            spreadsheetEngine.SetCellText(new CellKey(0, 4), "=SUM(A1:A3, B1)");
+            spreadsheetEngine.SetCellText(new CellKey(0, 0), "1");
+            spreadsheetEngine.SetCellText(new CellKey(0, 1), "2");
+            spreadsheetEngine.SetCellText(new CellKey(0, 2), "7");
+            spreadsheetEngine.SetCellText(new CellKey(1, 0), "7");
+            spreadsheetEngine.SetCellText(new CellKey(0, 3), "=SUM(A1:A3, B1)");
             // Console.WriteLine($"DEBUG: CoreTests: {cellKeys.Count}");
 
-            Cell cell = workbook.GetCell(new CellKey(0, 4));
+            Cell cell = workbook.GetCell(new CellKey(0, 3));
             // Console.WriteLine($"DEBUG: CoreTests: {cell.Ast}");
             if (cell.Ast is AstNode.Call nodeCall)
             {

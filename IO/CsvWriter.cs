@@ -23,9 +23,9 @@ public class CsvWriter
 
         foreach (var cell in populatedCells)
         {
-            var rowIndex = cell.Key.Row - 1;
+            var rowIndex = cell.Key.Row;
             var columnIndex = cell.Key.Column;
-            Console.WriteLine($"DEBUG: Writing cell at Row: {rowIndex + 1}, Column: {columnIndex}, Value: {cell.Value}");
+            Console.WriteLine($"DEBUG: Writing cell at Row: {rowIndex}, Column: {columnIndex}, Value: {cell.Value}");
 
             while (data.Count <= rowIndex)
             {

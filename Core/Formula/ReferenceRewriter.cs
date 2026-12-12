@@ -34,8 +34,8 @@ public class ReferenceRewriter
 
         return (newColumn < ColumnEncodingConverter.Decode("A")
                 || ColumnEncodingConverter.Decode("ZZ") < newColumn
-                || newRow < 1
-                || 10000 < newRow)
+                || newRow < 0
+                || 9999 < newRow)
             ? new AstNode.Primary.Error("#REF!")
             : n with { Column = newColumn, Row = newRow, };
     }
@@ -120,7 +120,7 @@ public class ReferenceRewriter
                 $"{call.Name}({string.Join(", ", call.Arguments.Select(ToRawInput))})",
             AstNode.Unary unary => UnaryToRawInput(unary),
             AstNode.Binary binary =>
-                $"({ToRawInput(binary.Left)} {BinaryOperatorToRawInput(binary.Op)} {ToRawInput(binary.Right)})",
+                $"{ToRawInput(binary.Left)}{BinaryOperatorToRawInput(binary.Op)}{ToRawInput(binary.Right)}",
             _ => throw new InvalidOperationException($"Unsupported AST node type: {ast.GetType().Name}")
         };
     }
@@ -129,7 +129,7 @@ public class ReferenceRewriter
     {
         string column = ColumnEncodingConverter.Encode(cell.Column)
             ?? throw new InvalidOperationException($"Invalid column index: {cell.Column}");
-        return $"{(cell.isColumnFixed ? "$" : "")}{column}{(cell.isRowFixed ? "$" : "")}{cell.Row}";
+        return $"{(cell.isColumnFixed ? "$" : "")}{column}{(cell.isRowFixed ? "$" : "")}{cell.Row + 1}";
     }
 
     private static string LiteralToRawInput(CellValue value)
@@ -157,8 +157,8 @@ public class ReferenceRewriter
 
     private string UnaryToRawInput(AstNode.Unary unary)
         => unary.Op is UnaryAstNodeOperator.Percentify
-            ? $"({ToRawInput(unary.Body)})%"
-            : $"{UnaryOperatorToRawInput(unary.Op)}({ToRawInput(unary.Body)})";
+            ? $"{ToRawInput(unary.Body)}%"
+            : $"{UnaryOperatorToRawInput(unary.Op)}{ToRawInput(unary.Body)}";
 
     private static string BinaryOperatorToRawInput(BinaryAstNodeOperator op)
         => op switch

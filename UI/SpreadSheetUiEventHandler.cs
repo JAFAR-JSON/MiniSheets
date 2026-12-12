@@ -70,6 +70,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.SettingsClicked += OpenSettingsScreen;
         _menuBar.ExitClicked += ExitClicked;
 
+        _toolBar.NewClicked += NewClicked;
+        _toolBar.OpenClicked += OpenClicked;
+        _toolBar.SaveClicked += SaveClicked;
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
@@ -95,11 +98,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
+        if (_gridView.CancelPendingCut())
+            return;
         _workbookStore.Undo();
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
+        if (_gridView.CancelPendingCut())
+            return;
         _workbookStore.Redo();
     }
 
@@ -301,6 +308,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
                 .GetCellStyle(cellKey) is not CellStyle style) return;
 
         // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
+        _gridView.CancelPendingCut();
         _workbookStore.SetCellStyle(cellKey, style with
         {
             Format = CellFormat.Currency,

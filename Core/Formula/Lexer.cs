@@ -445,7 +445,7 @@ public class Lexer
                 || row.Value < 1
                 || 10000 < row.Value)
             ? new Token.Error("#REF")
-            : new Token.Cell(column.Value, isColumnFixed, row.Value, isRowFixed);
+            : new Token.Cell(column.Value, isColumnFixed, row.Value - 1, isRowFixed);
     }
 
     private Token.Cell? TokenizeCellBare()
@@ -470,7 +470,7 @@ public class Lexer
             return null;
         }
 
-        return (Token.Cell) new (column.Value, false, row.Value, false);
+        return (Token.Cell) new (column.Value, false, row.Value - 1, false);
     }
 
     private int? ConsumeColumn()

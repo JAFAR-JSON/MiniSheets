@@ -97,8 +97,23 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         NotifySubscribers(_commandHistory.Do(command));
     }
 
-    public void PasteCellContents(CellKey targetCell, string rawInput, CellStyle? style)
+    public void PasteCellContents(CellKey targetCell, string rawInput, CellKey? sourceCell, CellStyle? style)
     {
+        if (rawInput.StartsWith("=") && sourceCell is CellKey source)
+        {
+            Workbook workbook = GetWorkbook();
+            AstNode? sourceCellAst = workbook.GetCell(source).Ast;
+            if (sourceCellAst != null)
+            {
+                int columnsRight = targetCell.Column - source.Column;
+                int rowsDown = targetCell.Row - source.Row;
+
+                AstNode updatedAst = _spreadsheetEngine.MoveReferences(sourceCellAst, columnsRight, rowsDown);
+
+                rawInput = "=" + _spreadsheetEngine.ToRawInput(updatedAst);
+            }
+        }
+        
         var contents = new Dictionary<CellKey, (string Text, CellStyle Style)>
         {
             [targetCell] = (rawInput, style ?? GetCellStyle(targetCell) ?? new CellStyle())

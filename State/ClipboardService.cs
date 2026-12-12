@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Avalonia.Input;
 using MiniSheets.Core.Model;
+using MiniSheets.Core.Formula;
 
 namespace MiniSheets.State;
 

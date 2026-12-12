@@ -89,7 +89,7 @@ public class MsheetValidator
         foreach (KeyValuePair<string, MsheetCell> pair in sheet.Cells ?? new())
         {
             CellKey? cellKey = WorkbookSerializer.ToCellKey(pair.Key);
-            if (cellKey == null || cellKey.Value.Column > maxColumn || cellKey.Value.Row < 1 || cellKey.Value.Row > maxRow)
+            if (cellKey == null || cellKey.Value.Column > maxColumn || cellKey.Value.Row < 0 || cellKey.Value.Row >= maxRow)
                 throw new WorkbookFileException($"{where}: cell key outside A1:ZZ10000");
 
             // The cell itself can be null too, e.g. "A1": null.

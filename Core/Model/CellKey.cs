@@ -2,7 +2,7 @@ namespace MiniSheets.Core.Model;
 
 /// <summary>
 /// Represents grid coordinates.<br/>
-/// Column starts from zero, Row starts from one.
+/// Column and row start from zero.
 /// </summary>
 public struct CellKey
 {

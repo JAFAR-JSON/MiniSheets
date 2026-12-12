@@ -207,7 +207,7 @@ public class WorkbookSerializer
 
     // CellKey(0, 1) -> "A1", the column starts from 0 and the row from 1, same as in the Lexer.
     private static string ToAddress(CellKey cellKey)
-        => ColumnEncodingConverter.Encode(cellKey.Column) + cellKey.Row.ToString(CultureInfo.InvariantCulture);
+        => ColumnEncodingConverter.Encode(cellKey.Column) + (cellKey.Row + 1).ToString(CultureInfo.InvariantCulture);
 
     // "A1" -> CellKey(0, 1), null if the address is not valid.
     // Internal, since MsheetValidator uses it to check the cell keys.
@@ -223,7 +223,7 @@ public class WorkbookSerializer
             return null;
         }
 
-        return new CellKey(column.Value, row);
+        return new CellKey(column.Value, row - 1);
     }
 
     private static string ToDateText(DateTime date)
