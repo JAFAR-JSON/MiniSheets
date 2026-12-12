@@ -62,7 +62,7 @@ public sealed class MenuBar : Border
             {
                 CreateMenuButton("File", "New", "Open", "Save", "Save As", "Import CSV", "Export CSV", "Settings", "Exit"),
                 CreateMenuButton("Edit", "Undo", "Redo", "Cut", "Copy", "Paste"),
-                CreateMenuButton("Format", "Fill", "Text colour", "Increase decimals", "Decrease decimals", "Borders"),
+                CreateMenuButton("Format", "Fill colour", "Text colour", "Increase decimals", "Decrease decimals", "Borders"),
             }
         };
     }
@@ -83,7 +83,7 @@ public sealed class MenuBar : Border
             {
                 menuItem.Click += (_, _) => BordersClicked?.Invoke(this, EventArgs.Empty);
             }
-            else if (item == "Fill")
+            else if (item == "Fill colour")
             {
                 menuItem.Click += (_, _) => FillClicked?.Invoke(this, EventArgs.Empty);
             }

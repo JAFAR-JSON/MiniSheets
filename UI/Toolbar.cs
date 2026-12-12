@@ -20,12 +20,6 @@ public sealed class ToolBar : Border
     public event EventHandler<string?>? FillColourSelected;
     public event EventHandler<string?>? TextColourSelected;
 
-    private static readonly string[] PaletteColours =
-    {
-        "#000000", "#7F7F7F", "#D9D9D9", "#FFFFFF", "#C00000", "#FF0000", "#FFC000", "#FFFF00",
-        "#92D050", "#00B050", "#00B0F0", "#0070C0", "#002060", "#7030A0", "#F4B183", "#BDD7EE"
-    };
-
     private Button? _fillButton;
     private Button? _textButton;
 
@@ -164,7 +158,7 @@ public sealed class ToolBar : Border
         var flyout = new Flyout();
         var swatches = new UniformGrid { Columns = 8 };
 
-        foreach (var colour in PaletteColours)
+        foreach (var colour in CellStyle.PaletteColours)
         {
             var swatch = new Border
             {
@@ -177,8 +171,9 @@ public sealed class ToolBar : Border
                 CornerRadius = new CornerRadius(2),
             };
 
-            swatch.PointerPressed += (_, _) =>
+            swatch.PointerPressed += (_, e) =>
             {
+                if (!e.GetCurrentPoint(swatch).Properties.IsLeftButtonPressed) return;
                 colourSelected(colour);
                 flyout.Hide();
             };
