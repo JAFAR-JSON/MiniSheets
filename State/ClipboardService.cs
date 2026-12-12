@@ -5,11 +5,17 @@ using Avalonia.Input.Platform;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Avalonia.Input;
+using MiniSheets.Core.Model;
 
 namespace MiniSheets.State;
 
-public static class Clipboard
+public class Clipboard
 {
+    public string RawInput { get; private set; } = string.Empty;
+    public CellStyle? Style { get; private set; }
+    public CellKey? SourceCell { get; private set; }
+    public ClipboardOperation Operation { get; private set; }
+
     public static IClipboard? Get()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window }) {
@@ -25,12 +31,12 @@ public static class Clipboard
         return null;
     }
 
-    public static async Task CopyAsync(string text)
+    public async Task<bool> CopyAsync(string text, CellStyle? style, CellKey? sourceCell, ClipboardOperation operation)
     {
         var clipboard = Get();
 
         if (clipboard == null)
-            return;
+            return false;
 
         var data = new DataTransfer();
         data.Add(DataTransferItem.CreateText(text));
@@ -38,13 +44,46 @@ public static class Clipboard
         await clipboard.SetDataAsync(data);
 
         await clipboard.FlushAsync();
+        RawInput = text;
+        Style = style;
+        SourceCell = sourceCell;
+        Operation = operation;
+        return true;
     }
 
-    public static async Task<string> PasteAsync()
+    public async Task<ClipboardResults> PasteAsync()
     {
         var clipboard = Get();
-        return clipboard == null
-            ? string.Empty
-            : await clipboard.TryGetTextAsync() ?? string.Empty;
+        if (clipboard == null)
+            return new ClipboardResults();
+
+        var clipboardText = await clipboard.TryGetTextAsync();
+        bool isInternal = clipboardText == RawInput;
+
+        return new ClipboardResults
+        {
+            RawInput = clipboardText ?? string.Empty,
+            Style = isInternal ? Style : null,
+            IsInternal = isInternal,
+            SourceCell = SourceCell,
+            Operation = Operation
+        };
+    }
+
+    public void ClearInternal()
+    {
+        RawInput = string.Empty;
+        Style = null;
+        SourceCell = null;
+        Operation = ClipboardOperation.Copy;;
+    }
+
+    public async Task ClearAsync()
+    {
+        var clipboard = Get();
+        if (clipboard != null)
+            await clipboard.ClearAsync();
+
+        ClearInternal();
     }
 }

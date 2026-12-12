@@ -87,6 +87,66 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         NotifySubscribers(_commandHistory.Do(command));
     }
 
+    public void SetCellContents(
+        Dictionary<CellKey, (string Text, CellStyle Style)> contents)
+    {
+        var command =
+            new SetCellContentsSpreadsheetCommand(
+                _spreadsheetEngine,
+                contents);
+        NotifySubscribers(_commandHistory.Do(command));
+    }
+
+    public void PasteCellContents(CellKey targetCell, string rawInput, CellStyle? style)
+    {
+        var contents = new Dictionary<CellKey, (string Text, CellStyle Style)>
+        {
+            [targetCell] = (rawInput, style ?? GetCellStyle(targetCell) ?? new CellStyle())
+        };
+
+        SetCellContents(contents);
+    }
+
+    public void MoveCellContents(CellKey sourceCell, CellKey targetCell, string rawInput, CellStyle? style)
+    {
+        if (sourceCell.Equals(targetCell))
+            return;
+
+        var contents = new Dictionary<CellKey, (string Text, CellStyle Style)>
+        {
+            [targetCell] = (rawInput, style ?? new CellStyle()),
+            [sourceCell] = (string.Empty, new CellStyle())
+        };
+        foreach (var cell in GetWorkbook().Sheet.Cells)
+        {
+            var cellKey = cell.Key;
+            var cellValue = cell.Value;
+
+            if (cellKey.Equals(sourceCell) || cellKey.Equals(targetCell))
+                continue;
+
+            if (cellValue.Ast == null)
+                continue;
+
+            if (!cellValue.Raw.StartsWith("="))
+                continue;
+
+            AstNode originalAst = cellValue.Ast;
+
+            AstNode updatedAst = _spreadsheetEngine.ReplaceReferences(originalAst, sourceCell, targetCell);
+            string oldRawInput = _spreadsheetEngine.ToRawInput(originalAst);
+            string newRawInput = _spreadsheetEngine.ToRawInput(updatedAst);
+            if (oldRawInput == newRawInput)
+                continue;
+
+            contents[cellKey] = (
+                "=" + newRawInput,
+                GetCellStyle(cellKey) ?? new CellStyle());
+        }
+
+        SetCellContents(contents);
+    }
+
     public CellValue GetCellValue(CellKey cellKey)
     {
         return _spreadsheetEngine.GetCellValue(cellKey);
