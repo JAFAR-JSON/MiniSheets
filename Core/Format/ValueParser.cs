@@ -105,21 +105,15 @@ public class ValueParser
                 {
                     Format = CellFormat.Currency,
                     Decimals = 2,
-                };
-
-                cell.StyleId = _styleManager.SetStyle(style with
-                {
                     Currency = currencyType,
-                });
+                };
         }
         else
         {
-            cell.StyleId = _styleManager.SetStyle(style with
-            {
-                Currency = _localeSettings.DefaultCurrency
-            });
+            style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
+        _styleManager.SetStyle(style);
         // Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
 
         return AttemptParseDecimal(cell.Raw) is decimal d
