@@ -144,6 +144,15 @@ public class SpreadsheetEngine
     public Workbook GetWorkbook()
         => _workbook;
 
+    public AstNode MoveReferences(AstNode ast, int columnsRight, int rowsDown)
+        => _referenceRewriter.MoveReferences(ast, columnsRight, rowsDown);
+
+    public AstNode ReplaceReferences(AstNode ast, CellKey sourceCell, CellKey targetCell)
+        => _referenceRewriter.ReplaceReferences(ast, sourceCell.Column, sourceCell.Row, targetCell.Column, targetCell.Row);
+
+    public string ToRawInput(AstNode ast)
+        => _referenceRewriter.ToRawInput(ast);
+
     public CellValue GetCellValue(CellKey cellKey)
     {
         Sheet sheet = _workbook.Sheet;
