@@ -113,7 +113,7 @@ public class ValueParser
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
-        _styleManager.SetStyle(style);
+        cell.StyleId = _styleManager.SetStyle(style);
         // Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
 
         return AttemptParseDecimal(cell.Raw) is decimal d
