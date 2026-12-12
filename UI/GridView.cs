@@ -672,7 +672,7 @@ public class GridView : Border
         }
     }
 
-    public void UpdateSelectedCellContent(string text, CellStyle? style = null)
+    public void UpdateSelectedCellContent(string text)
     {
         if (_selectedCell == null)
             return;
@@ -683,10 +683,10 @@ public class GridView : Border
             ClearFormulaBarDraft();
 
 
-        UpdateCellContent(cellKey, text, selectedCell, style);
+        UpdateCellContent(cellKey, text, selectedCell);
     }
 
-    private void UpdateCellContent(CellKey cellKey, string text, Border cell, CellStyle? style = null)
+    private void UpdateCellContent(CellKey cellKey, string text, Border cell)
     {
         string oldText = _workbookStore.GetRawCellText(cellKey);
         if (oldText != text)
@@ -697,13 +697,6 @@ public class GridView : Border
             List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
             RefreshVisibleCells(recalculatedCells);
             CellContentChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        if (style != null)
-        {
-            CancelPendingCut();
-            // TODO: properly apply styles
-            _workbookStore.SetCellStyle(cellKey, style);
         }
 
         if (cell.Child is TextBlock || cell.Child is TextBox)
@@ -876,21 +869,6 @@ public class GridView : Border
         }
     }
 
-    private static string GetFormattedCellText(Border cell)
-    {
-        return (cell.Child as TextBlock)?.Text
-               ?? (cell.Child as TextBox)?.Text
-               ?? string.Empty;
-    }
-
-    private static CellKey GetCellKey(Border cell)
-    {
-        return new CellKey(
-            Grid.GetColumn(cell) - 1,
-            Grid.GetRow(cell) - 1
-        );
-    }
-
     private bool HandleNavigationKey(int currentRow, int currentColumn, KeyEventArgs keyEvent)
     {
         if (_isHandlingNavigation)
@@ -910,6 +888,75 @@ public class GridView : Border
         {
             _isHandlingNavigation = false;
         }
+    }
+
+    private void EnterOrArrowPressedOnCell(int currentRow, int currentColumn, Key key, bool shiftPressed)
+    {
+        var targetRow = currentRow;
+        var targetColumn = currentColumn;
+
+        switch (key)
+        {
+            case Key.Tab when !shiftPressed && currentColumn < MaxColumns:
+                targetColumn++;
+                break;
+
+            case Key.Tab when shiftPressed && currentColumn > 1:
+                targetColumn--;
+                break;
+
+            case Key.Left when currentColumn > 1:
+                targetColumn--;
+                break;
+
+            case Key.Right when currentColumn < MaxColumns:
+                targetColumn++;
+                break;
+
+            case Key.Up when currentRow > 0:
+                targetRow--;
+                break;
+
+            case Key.Down when currentRow < MaxRows:
+                targetRow++;
+                break;
+
+            case Key.Enter when !shiftPressed && currentRow < MaxRows:
+                targetRow++;
+                break;
+
+            case Key.Enter when shiftPressed && currentRow > 0:
+                targetRow--;
+                break;
+
+            default:
+                return;
+        }
+
+        FinishEditing();
+
+        var nextCell = GetCell(targetRow, targetColumn);
+
+        if (nextCell != null)
+        {
+            CellClicked(nextCell);
+            nextCell.Focus();
+        }
+    }
+
+    private static string GetFormattedCellText(Border cell)
+    {
+        return (cell.Child as TextBlock)?.Text
+               ?? (cell.Child as TextBox)?.Text
+               ?? string.Empty;
+    }
+
+    private static CellKey GetCellKey(Border cell)
+    {
+        return new CellKey(
+            Grid.GetColumn(cell) - 1,
+            Grid.GetRow(cell) - 1
+        );
     }
 
     public void CellClicked()
@@ -1154,70 +1201,6 @@ public class GridView : Border
             grid.Children.Remove(content);
 
         cell.Child = content;
-    }
-
-    private void EnterOrArrowPressedOnCell(
-        int currentRow,
-        int currentColumn,
-        Key key,
-        bool shiftPressed)
-    {
-        var targetRow = currentRow;
-        var targetColumn = currentColumn;
-
-        switch (key)
-        {
-            case Key.Tab:
-                if (!shiftPressed && currentColumn < _renderedColumns)
-                {
-                    targetColumn++;
-                }
-                else if (shiftPressed && currentColumn > 1)
-                {
-                    targetColumn--;
-                }
-                else if (!shiftPressed)
-                {
-                    targetColumn = 1;
-                    targetRow++;
-                }
-                else
-                {
-                    targetColumn = _renderedColumns;
-                    targetRow--;
-                }
-                break;
-            case Key.Left when currentColumn > 1:
-                targetColumn--;
-                break;
-            case Key.Right when currentColumn < _renderedColumns:
-                targetColumn++;
-                break;
-            case Key.Up when currentRow > 0:
-                targetRow--;
-                break;
-            case Key.Down when currentRow < _renderedRows - 1:
-                targetRow++;
-                break;
-            case Key.Enter when !shiftPressed && currentRow < _renderedRows - 1:
-                targetRow++;
-                break;
-            case Key.Enter when shiftPressed && currentRow > 0:
-                targetRow--;
-                break;
-            default:
-                return;
-        }
-
-        FinishEditing();
-
-        var nextCell = GetCell(targetRow, targetColumn);
-
-        if (nextCell != null)
-        {
-            CellClicked(nextCell);
-            nextCell.Focus();
-        }
     }
 
     private void SelectCellAt(int row, int column)
