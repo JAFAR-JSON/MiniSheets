@@ -1,4 +1,4 @@
-namespace MiniSheets.Core.Formula;
+namespace MiniSheets.Core.Model;
 
 public enum BinaryAstNodeOperator
 {

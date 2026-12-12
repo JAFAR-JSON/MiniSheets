@@ -45,7 +45,7 @@ public class CsvWriter
                 CellValue.Bool boolean => boolean.Value.ToString(),
                 CellValue.Decimal decimalValue => decimalValue.Value.ToString(),
                 CellValue.Date date => date.Value.ToString(),
-                CellValue.Error error => error.Value.ToString(),
+                CellValue.Error error => error.ToText(),
                 CellValue.Empty => "",
                 _ => ""
             };

@@ -1,4 +1,5 @@
 using MiniSheets.Shared;
+using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 
@@ -35,7 +36,7 @@ public class ReferenceRewriter
                 || ColumnEncodingConverter.Decode("ZZ") < newColumn
                 || newRow < 1
                 || 10000 < newRow)
-            ? new AstNode.Primary.Error("#REF!")
+            ? new AstNode.Primary.Error.Ref()
             : n with { Column = newColumn, Row = newRow, };
     }
 
