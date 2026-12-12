@@ -32,7 +32,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     // TODO: This is not good.
     // The UI should only ever rely on WorkbookStore rather than on the workbook,
     // or any other element.
-    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, AppSettings appSettings, LocaleSettings localeSettings)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;

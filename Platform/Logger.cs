@@ -13,7 +13,7 @@ public class Logger
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
     /// <summary>
-    ///     This isn't necessary, but I'm developing for Linux, so this works for me.
+    /// This isn't necessary, but I'm developing on Linux, so I want this.
     /// </summary>
     private string _logDirectoryPath 
     {
