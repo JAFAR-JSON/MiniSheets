@@ -20,6 +20,13 @@ public class ValueParser
     private readonly LocaleSettings _localeSettings;
     private readonly StyleManager   _styleManager  ;
 
+    private static ImmutableArray<string> _currencyStrings { get; } =
+        ImmutableArray.CreateRange<string>(
+            new string[] { }
+                .Concat(Enum.GetValues<CurrencyType>().Select(currencyType => currencyType.ToCurrencyCode()))
+                .Concat(Enum.GetValues<CurrencyType>().Select(currencyType => currencyType.ToCurrencyCode()))
+        );
+
     public ValueParser
         (Parser parser, LocaleSettings localeSettings, StyleManager styleManager)
     {
@@ -77,100 +84,72 @@ public class ValueParser
             _ => null
         };
 
-    public AstNode? HandleNumber(Cell cell)
-        => AttemptParseDecimal(cell.Raw) switch
+    private AstNode? HandleNumber(Cell cell)
+    {
+        return AttemptParseDecimal(cell.Raw) switch
         {
             decimal d => new AstNode.Literal(new CellValue.Number((double) d)),
             _ => null
         };
-
-    public AstNode? HandleCurrency(Cell cell)
-    {
-        string text = cell.Raw;
-        var currencyStrings =
-            ImmutableArray.Create( "€", "$", "£", "EUR", "USD", "GBP" );
-
-        CurrencyType? currencyType = null;
-        string? currencyString = null;
-
-        text = text.Trim();
-
-        currencyString = currencyStrings.FirstOrDefault(c => text.StartsWith(c));
-        if (currencyString is not null)
-        {
-            text = text.Substring(currencyString.Length, text.Length - 1);
-            currencyType = currencyString.ToCurrency();
-            if (currencyType is not null)
-            {
-                HandleCurrencyStyleChanges(cell, currencyType.Value);
-            }
-        }
-
-        currencyString = currencyStrings.FirstOrDefault(c => text.EndsWith(c));
-        if (currencyString is not null)
-        {
-            if (currencyType is not null)
-            {
-                return null;
-            }
-
-            text = text.Substring(0, text.Length - currencyString.Length - 1);
-            currencyType = currencyString.ToCurrency();
-            if (currencyType is not null)
-            {
-                HandleCurrencyStyleChanges(cell, currencyType.Value);
-            }
-        }
-
-        HandleCurrencyStyleChanges(cell, null);
-
-        text = text.Trim();
-
-        if (text.Length == 0)
-            return null;
-
-        if (AttemptParseDecimal(text) is not decimal d)
-        {
-            return null;
-        }
-
-        return new AstNode.Literal(new CellValue.Decimal(d));
     }
 
-    private void HandleCurrencyStyleChanges(Cell cell, CurrencyType? currencyType)
+    private AstNode? HandleCurrency(Cell cell)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
-        {
             throw new UnreachableException();
-        }
 
-        if (style.Format is CellFormat.General)
+        if (AttemptParseCurrency(cell.Raw) is (string withoutCurrency , CurrencyType currencyType))
         {
-            style = style with
-            {
-                Format = CellFormat.Currency,
-                Decimals = 2,
-            };
-        }
+            if (style.Format is CellFormat.General)
+                style = style with
+                {
+                    Format = CellFormat.Currency,
+                    Decimals = 2,
+                };
 
-        style = style with
-        {
-            Currency = currencyType switch
-            {
-                CurrencyType c => c,
-                _ => _localeSettings.DefaultCurrency
-            }
-        };
-
-        if (_styleManager.FindStyle(style) is not int foundStyleId)
-        {
-            cell.StyleId = _styleManager.AddStyle(style);
+                cell.StyleId = _styleManager.SetStyle(style with
+                {
+                    Currency = currencyType,
+                });
         }
         else
         {
-            cell.StyleId = foundStyleId;
+            cell.StyleId = _styleManager.SetStyle(style with
+            {
+                Currency = _localeSettings.DefaultCurrency
+            });
         }
-        Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
+
+        // Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
+
+        return AttemptParseDecimal(cell.Raw) is decimal d
+            ? new AstNode.Literal(new CellValue.Decimal(d))
+            : null;
+    }
+
+    private (string, CurrencyType)? AttemptParseCurrency(string initText)
+    {
+        string text = initText.Trim();
+        CurrencyType? currencyTypeOrNull = null;
+
+        if (_currencyStrings.FirstOrDefault(c => text.StartsWith(c)) is string startCurrencyString)
+        {
+            text = text.Substring(startCurrencyString.Length, text.Length - 1);
+            currencyTypeOrNull = startCurrencyString.ToCurrency();
+        }
+
+        if (_currencyStrings.FirstOrDefault(c => text.EndsWith(c)) is string endCurrencyString)
+        {
+            if (currencyTypeOrNull is not null)
+                return null;
+
+            text = text.Substring(0, text.Length - endCurrencyString.Length - 1);
+            currencyTypeOrNull = endCurrencyString.ToCurrency();
+        }
+
+        return currencyTypeOrNull is CurrencyType currencyType
+            ? (text, currencyType)
+            : null;
     }
 
     private decimal? AttemptParseDecimal(string text)

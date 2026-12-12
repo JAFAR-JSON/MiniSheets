@@ -31,6 +31,8 @@ public class StyleManager
 
     public bool SetStyle(int styleIndex, CellStyle style)
     {
+        ApplyStyleConstraints(ref style);
+
         if (styleIndex == 0) return false;
         if (_workbook.Styles.ContainsKey(styleIndex)) return false;
 
@@ -39,8 +41,15 @@ public class StyleManager
         return true;
     }
 
+    public int SetStyle(CellStyle style)
+        => FindStyle(style) is int foundStyleId
+            ? foundStyleId
+            : AddStyle(style);
+
     public int AddStyle(CellStyle style)
     {
+        ApplyStyleConstraints(ref style);
+
         for (int i = 1; true; ++i)
         {
             if (!_workbook.Styles.ContainsKey(i))
@@ -64,5 +73,28 @@ public class StyleManager
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Constraints on formats "Number" and "Currency" as defined in section 3.4.1
+    /// </summary>
+    private void ApplyStyleConstraints(ref CellStyle style)
+    {
+        switch (style.Format)
+        {
+            case CellFormat.Number:
+                if (style.Decimals < 0)
+                    style = style with { Decimals =  0 };
+                else if (style.Decimals > 10)
+                    style = style with { Decimals = 10 };
+                break;
+
+            case CellFormat.Currency:
+                if (style.Decimals < 0)
+                    style = style with { Decimals = 0 };
+                else if (style.Decimals > 4)
+                    style = style with { Decimals = 4 };
+                break;
+        }
     }
 }

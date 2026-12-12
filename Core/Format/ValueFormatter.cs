@@ -32,7 +32,7 @@ public class ValueFormatter
             CellValue.Text    v => v.Value.ToString(),
             CellValue.Bool    v => v.Value.ToString().ToUpper(),
             CellValue.Date    v => v.Value.ToString(_localeSettings.ShortDate),
-            CellValue.Error   v => v.ToString(),
+            CellValue.Error   v => v.ToText(),
             _ => throw new UnreachableException()
         };
 

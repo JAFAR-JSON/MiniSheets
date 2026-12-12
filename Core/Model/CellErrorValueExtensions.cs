@@ -2,7 +2,7 @@ namespace MiniSheets.Core.Model;
 
 public static class CellErrorValueExtensions
 {
-    public static string ToString(this AstNode.Primary.Error ast)
+    public static string ToText(this AstNode.Primary.Error ast)
         => ast switch
         {
             AstNode.Primary.Error.Generic => "#ERROR!",
@@ -15,7 +15,7 @@ public static class CellErrorValueExtensions
             _ => throw new ArgumentException("AstNode.ToString() failed.")
         };
 
-    public static string ToString(this CellValue.Error cellValue)
+    public static string ToText(this CellValue.Error cellValue)
         => cellValue switch
         {
             CellValue.Error.Generic => "#ERROR!",
