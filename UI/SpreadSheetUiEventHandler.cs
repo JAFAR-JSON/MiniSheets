@@ -58,6 +58,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
         _menuBar.FillClicked += ShowFillPalette;
         _menuBar.TextColourClicked += ShowTextPalette;
+        _menuBar.FormatClicked += FormatSelected;
+        _menuBar.CurrencyClicked += CurrencySelected;
         _menuBar.UndoButtonClicked += UndoButtonClicked;
         _menuBar.RedoButtonClicked += RedoButtonClicked;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
@@ -303,6 +305,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             Format = CellFormat.Currency,
             Currency = e.CurrencyString.ToCurrency()
         });
+        _toolBar.ShowFormat(CellFormat.Currency);
         MarkDirty(sender, e);
     }
 
@@ -315,6 +318,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (style.Format == format) return;
 
         _workbookStore.SetCellStyle(cellKey, style with { Format = format, Decimals = 2, Currency = null });
+        _toolBar.ShowFormat(format);
         MarkDirty(sender, EventArgs.Empty);
     }
 
