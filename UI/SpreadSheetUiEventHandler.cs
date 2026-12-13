@@ -230,11 +230,13 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (path == null)
             return;
 
+        var fileName = Path.GetFileName(path);
         try
         {
             var text = FileService.Load(path); 
             var workbook = _workbookSerializer.Deserialize(text);
             _gridView.LoadWorkbook(workbook);
+            _gridView.GoToCell("A", "1");
 
             _workbookFilePath = path;
             _workbookIsDirty = false;
@@ -242,9 +244,20 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
         }
+        catch (IOException ex)
+        {
+            await ShowMessage(MessageBoxEnum.ReadFailed, fileName, ex.Message);
+        }
+        catch (WorkbookFileException ex)
+        {
+            if (ex.IsNewerVersion)
+                await ShowMessage(MessageBoxEnum.NewerVersion, fileName);
+            else
+                await ShowMessage(MessageBoxEnum.InvalidFile, fileName);
+        }
         catch (Exception)
         {
-            _statusBar.SetStatusText("Could not open the file");
+            await ShowMessage(MessageBoxEnum.InvalidFile, fileName);
         }
     }
 
@@ -261,7 +274,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private async void SaveAsClicked(object? sender, EventArgs e)
     {
-        var path = await DialogService.PickSaveFile();
+        var path = await DialogService.PickSaveFile(_workbookFilename);
         if (path == null)
             return;
 
@@ -353,10 +366,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Saved");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            _statusBar.SetStatusText("Could not save the file");
+            _ = ShowMessage(MessageBoxEnum.SaveFailed, Path.GetFileName(path), ex.Message);
         }
+    }
+
+    private async Task ShowMessage(MessageBoxEnum message, string fileName, string osMessage = "")
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        await new MessageBox(message, fileName, osMessage).ShowDialog<string?>(window);
     }
 
     private void ExitClicked(object? sender, EventArgs e)
@@ -398,7 +419,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             var path = _workbookFilePath;
             if (path == null)
             {
-                path = await DialogService.PickSaveFile();
+                path = await DialogService.PickSaveFile(_workbookFilename);
                 if (path == null)
                     return false;
             }
