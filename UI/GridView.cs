@@ -60,11 +60,17 @@ public class GridView : Border
 
     private List<CellKey> _dirtyCells = new();
 
-    private readonly Clipboard _clipboard = new();
+    private readonly Clipboard _clipboard;
 
     public GridView(WorkbookStore workbookStore)
     {
         _workbookStore = workbookStore;
+        _clipboard = new Clipboard(workbookStore);
+        _clipboard.PendingCutChanged += (_, cellKey) =>
+        {
+            _pendingCutCellKey = _clipboard.PendingCutCellKey;
+            RefreshVisibleCells();
+        };
         Padding = new Thickness(10);
 
         _grid = new Grid
@@ -1047,12 +1053,7 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        CancelPendingCut();
-        CellKey source = GetCellKey(_selectedCell);
-        string rawInput = _workbookStore.GetRawCellText(source);
-        CellStyle? style = _workbookStore.GetCellStyle(source);
-
-        await _clipboard.CopyAsync(rawInput, style, source, ClipboardOperation.Copy);
+        await _clipboard.CopyCellAsync(GetCellKey(_selectedCell));
     }
 
     public async Task PasteIntoSelectedCellAsync()
@@ -1060,70 +1061,23 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        ClipboardResults clipboardContent = await _clipboard.PasteAsync();
-        if (string.IsNullOrEmpty(clipboardContent.RawInput))
-            return;
-
         CellKey targetCell = GetCellKey(_selectedCell);
-        // Handle external paste
-        if (!clipboardContent.IsInternal)
-        {
-            PasteExternalContent(clipboardContent.RawInput);
-            return;
-        }
+        string rawInput = _clipboard.RawInput;
 
-        // Handle cut operation
-        if (clipboardContent.Operation == ClipboardOperation.Cut &&
-            clipboardContent.SourceCell is CellKey sourceCell)
-        {
-            await PasteCutCellAsync(sourceCell, targetCell);
-            return;
-        }
-        // Internal paste
-        PasteInternalCell(clipboardContent.SourceCell, targetCell);
-    }
-
-    private async Task PasteCutCellAsync(CellKey sourceCell, CellKey targetCell)
-    {
-        if (sourceCell.Equals(targetCell))
-        {
-            ClearPendingCut();
-            return;
-        }
-
-        // Move all references by offset
-        _workbookStore.MoveCell(sourceCell, targetCell);
-
-        await _clipboard.ClearAsync();
-        ClearPendingCut();
-
-        RefreshVisibleCells(GetDirtyCellsDestructive());
-        CellContentChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void PasteExternalContent(string rawInput)
-    {
-        string pastedInput = rawInput
-            .Replace("\r\n", " ")
-            .Replace("\r", " ")
-            .Replace("\n", " ")
-            .Replace("\t", " ");
+        string? pastedInput = await _clipboard.PasteAsync(targetCell);
 
         if (string.IsNullOrEmpty(pastedInput))
             return;
 
-        CancelPendingCut();
-        UpdateSelectedCellContent(pastedInput);
-    }
-
-    private void PasteInternalCell(CellKey sourceCell, CellKey targetCell)
-    {
-        CancelPendingCut();
-
-        _workbookStore.PasteCell(sourceCell, targetCell);
-
-        RefreshVisibleCells(GetDirtyCellsDestructive());
-        CellContentChanged?.Invoke(this, EventArgs.Empty);
+        if (!string.IsNullOrEmpty(rawInput) && pastedInput == rawInput)
+        {
+            RefreshVisibleCells(GetDirtyCellsDestructive());
+            CellContentChanged?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            UpdateSelectedCellContent(pastedInput);
+        }
     }
 
     public async Task CutSelectedCellAsync()
@@ -1131,38 +1085,12 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        CancelPendingCut();
-        CellKey source = GetCellKey(_selectedCell);
-        var rawInput = _workbookStore.GetRawCellText(source);
-        if (string.IsNullOrEmpty(rawInput))
-            return;
-
-        CellStyle? style = _workbookStore.GetCellStyle(source);
-        if (await _clipboard.CopyAsync(rawInput, style, source, ClipboardOperation.Cut))
-        {
-            _pendingCutCellKey = source;
-            ApplyCutCellBorder(_selectedCell);
-        }
+        await _clipboard.CutCellAsync(GetCellKey(_selectedCell));
     }
 
     public bool CancelPendingCut()
     {
-        bool hadPendingCut = _pendingCutCellKey.HasValue;
-        ClearPendingCut();
-        return hadPendingCut;
-    }
-
-    private void ClearPendingCut()
-    {
-        if (_pendingCutCellKey is not CellKey pendingCutCellKey)
-            return;
-
-        _pendingCutCellKey = null;
-        _clipboard.ClearInternal();
-        if (_visibleCells.TryGetValue(pendingCutCellKey, out Border? cell))
-        {
-            UpdateCellBorder(cell);
-        }
+        return _clipboard.CancelPendingCut();
     }
 
     private void ApplyCutCellBorder(Border cell)

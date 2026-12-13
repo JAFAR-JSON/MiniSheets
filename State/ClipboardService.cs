@@ -1,3 +1,4 @@
+
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
@@ -16,6 +17,17 @@ public class Clipboard
     public CellStyle? Style { get; private set; }
     public CellKey SourceCell { get; private set; }
     public ClipboardOperation Operation { get; private set; }
+    public WorkbookStore _workbookStore;
+
+    public CellKey? PendingCutCellKey =>
+        Operation == ClipboardOperation.Cut ? SourceCell : null;
+
+    public event EventHandler<CellKey>? PendingCutChanged;
+
+    public Clipboard(WorkbookStore workbookStore)
+    {
+        _workbookStore = workbookStore;
+    }
 
     public static IClipboard? Get()
     {
@@ -32,7 +44,23 @@ public class Clipboard
         return null;
     }
 
-    public async Task<bool> CopyAsync(string text, CellStyle? style, CellKey sourceCell, ClipboardOperation operation)
+    public async Task CopyCellAsync(CellKey sourceCell)
+    {
+        CancelPendingCut();
+
+        string rawInput = _workbookStore.GetRawCellText(sourceCell);
+        CellStyle? style = _workbookStore.GetCellStyle(sourceCell);
+
+        if (await SetClipboardTextAsync(rawInput))
+        {
+            RawInput = rawInput;
+            Style = style;
+            SourceCell = sourceCell;
+            Operation = ClipboardOperation.Copy;
+        }
+    }
+
+    private async Task<bool> SetClipboardTextAsync(string text)
     {
         var clipboard = Get();
 
@@ -43,40 +71,110 @@ public class Clipboard
         data.Add(DataTransferItem.CreateText(text));
 
         await clipboard.SetDataAsync(data);
-
         await clipboard.FlushAsync();
-        RawInput = text;
-        Style = style;
-        SourceCell = sourceCell;
-        Operation = operation;
+
         return true;
     }
 
-    public async Task<ClipboardResults> PasteAsync()
+    public async Task<string?> PasteAsync(CellKey targetCell)
     {
         var clipboard = Get();
         if (clipboard == null)
-            return new ClipboardResults();
+            return null;
 
         var clipboardText = await clipboard.TryGetTextAsync();
-        bool isInternal = clipboardText == RawInput;
+        if (string.IsNullOrEmpty(clipboardText))
+            return null;
 
-        return new ClipboardResults
+        bool isInternal = clipboardText == RawInput;
+        if (!isInternal)
         {
-            RawInput = clipboardText ?? string.Empty,
-            Style = isInternal ? Style : null,
-            IsInternal = isInternal,
-            SourceCell = SourceCell,
-            Operation = Operation
-        };
+            return PasteExternalContent(clipboardText);
+        }
+
+        CellKey sourceCell = SourceCell;
+
+        if (Operation == ClipboardOperation.Cut)
+        {
+            if (sourceCell.Equals(targetCell))
+            {
+                CancelPendingCut();
+                return null;
+            }
+
+            _workbookStore.MoveCell(sourceCell, targetCell);
+            await ClearAsync();
+
+            return clipboardText;
+        }
+
+        PasteInternal(targetCell);
+
+        return clipboardText;
     }
 
-    public void ClearInternal()
+    public void PasteInternal(CellKey targetCell)
     {
+        CellKey sourceCell = SourceCell;
+        _workbookStore.PasteCell(sourceCell, targetCell);
+    }
+
+    private string PasteExternalContent(string rawInput)
+    {
+        string pastedInput = rawInput
+            .Replace("\r\n", " ")
+            .Replace("\r", " ")
+            .Replace("\n", " ")
+            .Replace("\t", " ");
+
+        CancelPendingCut();
+
+        return pastedInput;
+    }
+
+    public async Task CutCellAsync(CellKey sourceCell)
+    {
+        CancelPendingCut();
+
+        string rawInput = _workbookStore.GetRawCellText(sourceCell);
+
+        if (string.IsNullOrEmpty(rawInput))
+            return;
+
+        CellStyle? style = _workbookStore.GetCellStyle(sourceCell);
+
+        if (await SetClipboardTextAsync(rawInput))
+        {
+            RawInput = rawInput;
+            Style = style;
+            SourceCell = sourceCell;
+            Operation = ClipboardOperation.Cut;
+
+            PendingCutChanged?.Invoke(this, sourceCell);
+        }
+    }
+
+    public bool CancelPendingCut()
+    {
+        if (PendingCutCellKey is not CellKey cutCell)
+            return false;
+
+        ClearInternal();
+
+        return true;
+    }
+
+    private void ClearInternal()
+    {
+        CellKey? previousCutCell = PendingCutCellKey;
+
         RawInput = string.Empty;
         Style = null;
         SourceCell = new CellKey(0, 1);
-        Operation = ClipboardOperation.Copy;;
+        Operation = ClipboardOperation.Copy;
+
+        if (previousCutCell is CellKey cutCell)
+            PendingCutChanged?.Invoke(this, cutCell);
     }
 
     public async Task ClearAsync()
