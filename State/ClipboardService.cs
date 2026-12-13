@@ -1,4 +1,3 @@
-
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
@@ -16,7 +15,7 @@ public class Clipboard
     public string RawInput { get; private set; } = string.Empty;
     public CellKey SourceCell { get; private set; }
     public ClipboardOperation Operation { get; private set; }
-    public WorkbookStore _workbookStore;
+    private WorkbookStore _workbookStore;
 
     public CellKey? PendingCutCellKey =>
         Operation == ClipboardOperation.Cut ? SourceCell : null;
@@ -28,11 +27,10 @@ public class Clipboard
         _workbookStore = workbookStore;
     }
 
-    public static IClipboard? Get()
+    private static IClipboard? Get()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window }) {
             return window.Clipboard;
-
         }
         else if (Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime { MainView: { } mainView }) {
             if (TopLevel.GetTopLevel(mainView) is TopLevel topLevel) {
