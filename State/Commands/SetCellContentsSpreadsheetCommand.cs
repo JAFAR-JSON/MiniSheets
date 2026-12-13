@@ -6,13 +6,13 @@ namespace MiniSheets.State;
 public class SetCellContentsSpreadsheetCommand : SpreadsheetCommand
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;
-    private readonly Dictionary<CellKey, (string Text, CellStyle Style)> _currentContents;
-    private readonly Dictionary<CellKey, (string Text, CellStyle Style)> _previousContents = new();
+    private readonly Dictionary<CellKey, CellContent> _currentContents;
+    private readonly Dictionary<CellKey, CellContent> _previousContents = new();
     private bool _hasCapturedPreviousContents;
 
     public SetCellContentsSpreadsheetCommand(
         SpreadsheetEngine spreadsheetEngine,
-        Dictionary<CellKey, (string Text, CellStyle Style)> contents)
+        Dictionary<CellKey, CellContent> contents)
     {
         _spreadsheetEngine = spreadsheetEngine;
         _currentContents = contents;
@@ -26,8 +26,11 @@ public class SetCellContentsSpreadsheetCommand : SpreadsheetCommand
             {
                 _previousContents.Add(
                     content.Key,
-                    (_spreadsheetEngine.GetRawCellText(content.Key),
-                     _spreadsheetEngine.GetCellStyle(content.Key)));
+                    new CellContent
+                    {
+                        RawInput = _spreadsheetEngine.GetRawCellText(content.Key),
+                        Style = _spreadsheetEngine.GetCellStyle(content.Key)
+                    });
             }
 
             _hasCapturedPreviousContents = true;
@@ -40,12 +43,12 @@ public class SetCellContentsSpreadsheetCommand : SpreadsheetCommand
         => SetContents(_previousContents);
 
     private SpreadsheetEvent SetContents(
-        Dictionary<CellKey, (string Text, CellStyle Style)> contents)
+        Dictionary<CellKey, CellContent> contents)
     {
         var changedCells = new HashSet<CellKey>();
         foreach (var content in contents)
         {
-            if (_spreadsheetEngine.SetCellText(content.Key, content.Value.Text)
+            if (_spreadsheetEngine.SetCellText(content.Key, content.Value.RawInput)
                 is SpreadsheetEvent.CellsChanged textChanged)
             {
                 changedCells.UnionWith(textChanged.Cells);

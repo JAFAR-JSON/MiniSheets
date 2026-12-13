@@ -87,50 +87,71 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         NotifySubscribers(_commandHistory.Do(command));
     }
 
-    public void SetCellContents(
-        Dictionary<CellKey, (string Text, CellStyle Style)> contents)
+    // public void SetCellContents(
+    //     Dictionary<CellKey, CellContent> contents)
+    // {
+    //     var command =
+    //         new SetCellContentsSpreadsheetCommand(
+    //             _spreadsheetEngine,
+    //             contents);
+    //     NotifySubscribers(_commandHistory.Do(command));
+    // }
+
+    public void PasteCellContents(CellContent contents)
     {
         var command =
-            new SetCellContentsSpreadsheetCommand(
+            new PasteCellContentsSpreadsheetCommand(
                 _spreadsheetEngine,
                 contents);
         NotifySubscribers(_commandHistory.Do(command));
     }
 
-    public void PasteCellContents(CellKey targetCell, string rawInput, CellKey? sourceCell, CellStyle? style)
-    {
-        if (rawInput.StartsWith("=") && sourceCell is CellKey source)
-        {
-            Workbook workbook = GetWorkbook();
-            AstNode? sourceCellAst = workbook.GetCell(source).Ast;
-            if (sourceCellAst != null)
-            {
-                int columnsRight = targetCell.Column - source.Column;
-                int rowsDown = targetCell.Row - source.Row;
+    // public void PasteCellContents(CellKey targetCell, string rawInput, CellKey? sourceCell, CellStyle? style)
+    // {
+    //     if (rawInput.StartsWith("=") && sourceCell is CellKey source)
+    //     {
+    //         Workbook workbook = GetWorkbook();
+    //         AstNode? sourceCellAst = workbook.GetCell(source).Ast;
+    //         if (sourceCellAst != null)
+    //         {
+    //             int columnsRight = targetCell.Column - source.Column;
+    //             int rowsDown = targetCell.Row - source.Row;
 
-                AstNode updatedAst = _spreadsheetEngine.MoveReferences(sourceCellAst, columnsRight, rowsDown);
+    //             AstNode updatedAst = _spreadsheetEngine.MoveReferences(sourceCellAst, columnsRight, rowsDown);
 
-                rawInput = "=" + _spreadsheetEngine.ToRawInput(updatedAst);
-            }
-        }
-        
-        var contents = new Dictionary<CellKey, (string Text, CellStyle Style)>
-        {
-            [targetCell] = (rawInput, style ?? GetCellStyle(targetCell) ?? new CellStyle())
-        };
+    //             rawInput = "=" + _spreadsheetEngine.ToRawInput(updatedAst);
+    //         }
+    //     }
 
-        SetCellContents(contents);
-    }
+    //     var contents = new Dictionary<CellKey, CellContent>
+    //     {
+    //         [targetCell] = new CellContent
+    //         {
+    //             RawInput = rawInput,
+    //             Style = style ?? GetCellStyle(targetCell) ?? new CellStyle()
+    //         }
+    //     };
+
+    //     SetCellContents(contents);
+    // }
 
     public void MoveCellContents(CellKey sourceCell, CellKey targetCell, string rawInput, CellStyle? style)
     {
         if (sourceCell.Equals(targetCell))
             return;
 
-        var contents = new Dictionary<CellKey, (string Text, CellStyle Style)>
+        var contents = new Dictionary<CellKey, CellContent>
         {
-            [targetCell] = (rawInput, style ?? new CellStyle()),
-            [sourceCell] = (string.Empty, new CellStyle())
+            [targetCell] = new CellContent
+            {
+                RawInput = rawInput,
+                Style = style ?? new CellStyle()
+            },
+            [sourceCell] = new CellContent
+            {
+                RawInput = string.Empty,
+                Style = new CellStyle()
+            }
         };
         foreach (var cell in GetWorkbook().Sheet.Cells)
         {
@@ -154,12 +175,14 @@ public class WorkbookStore : ISpreadsheetEventPublisher
             if (oldRawInput == newRawInput)
                 continue;
 
-            contents[cellKey] = (
-                "=" + newRawInput,
-                GetCellStyle(cellKey) ?? new CellStyle());
+            contents[cellKey] = new CellContent
+            {
+                RawInput = "=" + newRawInput,
+                Style = GetCellStyle(cellKey) ?? new CellStyle()
+            };
         }
 
-        SetCellContents(contents);
+        //SetCellContents(contents);
     }
 
     public CellValue GetCellValue(CellKey cellKey)

@@ -134,6 +134,24 @@ public class SpreadsheetEngine
     public Workbook GetWorkbook()
         => _workbook;
 
+    public string MoveReferences(CellKey sourceCell, CellKey targetCell, string rawInput)
+    {
+        if (!rawInput.StartsWith("="))
+            return rawInput;
+
+        AstNode? sourceAst = _workbook.GetCell(sourceCell).Ast;
+
+        if (sourceAst == null)
+            return rawInput;
+
+        int columnsRight = targetCell.Column - sourceCell.Column;
+        int rowsDown = targetCell.Row - sourceCell.Row;
+
+        AstNode updatedAst = _referenceRewriter.MoveReferences(sourceAst, columnsRight, rowsDown);
+
+        return ToRawInput(updatedAst);
+    }
+
     public AstNode MoveReferences(AstNode ast, int columnsRight, int rowsDown)
         => _referenceRewriter.MoveReferences(ast, columnsRight, rowsDown);
 
