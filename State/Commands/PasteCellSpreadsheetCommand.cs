@@ -8,8 +8,6 @@ public class PasteCellSpreadsheetCommand : SpreadsheetCommand
     private readonly SpreadsheetEngine _spreadsheetEngine;
     private CellKey _sourceKey;
     private CellKey _targetKey;
-
-    // This could be used by the clipboard structure in Manta's PR (not a separate struct yet).
     private string _targetText;
     private CellStyle _targetStyle;
 

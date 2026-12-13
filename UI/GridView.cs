@@ -1067,40 +1067,67 @@ public class GridView : Border
             return;
 
         ClipboardResults clipboardContent = await _clipboard.PasteAsync();
-        if (clipboardContent.RawInput.Length == 0)
+        if (string.IsNullOrEmpty(clipboardContent.RawInput))
             return;
 
         CellKey targetCell = GetCellKey(_selectedCell);
+        // Handle external paste
         if (!clipboardContent.IsInternal)
         {
-            string pastedInput = clipboardContent.RawInput.Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ");
-            if (pastedInput.Length == 0)
-                return;
-            CancelPendingCut();
-            UpdateSelectedCellContent(pastedInput);
+            PasteExternalContent(clipboardContent.RawInput);
             return;
         }
 
+        // Handle cut operation
         if (clipboardContent.Operation == ClipboardOperation.Cut &&
             clipboardContent.SourceCell is CellKey sourceCell)
         {
-            if (sourceCell.Equals(targetCell))
-            {
-                ClearPendingCut();
-                return;
-            }
+            await PasteCutCellAsync(sourceCell, targetCell);
+            return;
+        }
+        // Internal paste
+        PasteInternalCell(clipboardContent.SourceCell, targetCell);
+    }
 
-            _workbookStore.MoveCell(sourceCell, targetCell);
-
-            await _clipboard.ClearAsync();
+    private async Task PasteCutCellAsync(CellKey sourceCell, CellKey targetCell)
+    {
+        if (sourceCell.Equals(targetCell))
+        {
             ClearPendingCut();
-            RefreshVisibleCells(GetDirtyCellsDestructive());
-            CellContentChanged?.Invoke(this, EventArgs.Empty);
             return;
         }
 
+        // Move all references by offset
+        _workbookStore.MoveCell(sourceCell, targetCell);
+
+        await _clipboard.ClearAsync();
+        ClearPendingCut();
+
+        RefreshVisibleCells(GetDirtyCellsDestructive());
+        CellContentChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void PasteExternalContent(string rawInput)
+    {
+        string pastedInput = rawInput
+            .Replace("\r\n", " ")
+            .Replace("\r", " ")
+            .Replace("\n", " ")
+            .Replace("\t", " ");
+
+        if (string.IsNullOrEmpty(pastedInput))
+            return;
+
         CancelPendingCut();
-        _workbookStore.PasteCell(clipboardContent.SourceCell, targetCell);
+        UpdateSelectedCellContent(pastedInput);
+    }
+
+    private void PasteInternalCell(CellKey sourceCell, CellKey targetCell)
+    {
+        CancelPendingCut();
+
+        _workbookStore.PasteCell(sourceCell, targetCell);
+
         RefreshVisibleCells(GetDirtyCellsDestructive());
         CellContentChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -1113,7 +1140,7 @@ public class GridView : Border
         CancelPendingCut();
         CellKey source = GetCellKey(_selectedCell);
         var rawInput = _workbookStore.GetRawCellText(source);
-        if (rawInput.Length == 0)
+        if (string.IsNullOrEmpty(rawInput))
             return;
 
         CellStyle? style = _workbookStore.GetCellStyle(source);
