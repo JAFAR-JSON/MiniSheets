@@ -141,7 +141,7 @@ public class SpreadsheetEngine
                                            // this is the simplest way of doing this.
     }
 
-    public SpreadsheetEvent.CellsChanged PasteCellContents(CellKey sourceKey, CellKey targetKey)
+    public SpreadsheetEvent.CellsChanged PasteCell(CellKey sourceKey, CellKey targetKey)
     {
         Cell sourceCell = _workbook.GetCell(sourceKey);
         if (sourceCell.Ast is AstNode sourceAst)
@@ -162,9 +162,12 @@ public class SpreadsheetEngine
         }
     }
 
-    public SpreadsheetEvent.Sequence MoveCellContents(CellKey sourceKey, CellKey targetKey)
+    public SpreadsheetEvent.Sequence MoveCell(CellKey sourceKey, CellKey targetKey)
     {
         List<SpreadsheetEvent> events = new();
+
+        events.Add(SetCellStyleAndText
+            (targetKey, GetCellStyle(sourceKey), GetRawCellText(sourceKey)));
 
         foreach (var kvp in _workbook.Sheet.Cells)
         {
@@ -189,10 +192,6 @@ public class SpreadsheetEngine
 
             events.Add(SetCellText(cellKey, replaced));
         }
-
-        ;
-        events.Add(SetCellStyleAndText
-            (targetKey, GetCellStyle(sourceKey), GetRawCellText(sourceKey)));
 
         events.Add(SetCellStyleAndText
             (sourceKey, _styleManager.GetStyle(0), "")); // Not sure how the source cell is supposed to change.

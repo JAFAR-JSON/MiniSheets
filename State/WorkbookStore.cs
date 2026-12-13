@@ -66,7 +66,7 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         _commandHistory.DeleteHistory();
     }
 
-    public void SetCsvWorkbook(Workbook workbook)
+    public void SetWorkbookUndoable(Workbook workbook)
     {
         var command =
             new SetWorkbookSpreadsheetCommand(_spreadsheetEngine, workbook);
@@ -84,6 +84,20 @@ public class WorkbookStore : ISpreadsheetEventPublisher
     {
         var command =
             new SetCellStyleSpreadsheetCommand(_spreadsheetEngine, cellKey, style);
+        NotifySubscribers(_commandHistory.Do(command));
+    }
+
+    public void PasteCell(CellKey sourceKey, CellKey targetKey)
+    {
+        var command =
+            new PasteCellSpreadsheetCommand(_spreadsheeetEngine, sourceKey, targetKey);
+        NotifySubscribers(_commandHistory.Do(command));
+    }
+
+    public void MoveCell(CellKey sourceKey, CellKey targetKey)
+    {
+        var command =
+            new MoveCellSpreadsheetCommand(_spreadsheeetEngine, sourceKey, targetKey);
         NotifySubscribers(_commandHistory.Do(command));
     }
 
