@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using MiniSheets.Core.Model;
@@ -55,6 +56,14 @@ public sealed class MenuBar : Border
         ["Exit"] = FileActionsEnum.Exit
     };
 
+    private readonly Dictionary<string, string> _shortcuts = new()
+    {
+        ["New"] = "Ctrl+N",
+        ["Open"] = "Ctrl+O",
+        ["Save"] = "Ctrl+S",
+        ["Save As"] = "Ctrl+Shift+S"
+    };
+
     public MenuBar()
     {
         Padding = new Thickness(6, 2);
@@ -83,6 +92,11 @@ public sealed class MenuBar : Border
             {
                 Header = item
             };
+
+            if (_shortcuts.ContainsKey(item))
+            {
+                menuItem.InputGesture = KeyGesture.Parse(_shortcuts[item]);
+            }
 
             if (item == "Borders")
             {
