@@ -360,6 +360,7 @@ public class GridView : Border
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0),
             VerticalContentAlignment = VerticalAlignment.Center,
+            Foreground = GetCellForeground(cellKey),
             Styles = { CreateTextBoxFocusStyle() }
         };
 
@@ -413,6 +414,7 @@ public class GridView : Border
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0),
             VerticalContentAlignment = VerticalAlignment.Center,
+            Foreground = GetCellForeground(cellKey),
             Styles = { CreateTextBoxFocusStyle() }
         };
 
@@ -730,6 +732,7 @@ public class GridView : Border
         if (visibleCell.Child is TextBox textBox)
         {
             textBox.Text = _workbookStore.GetRawCellText(cellKey);
+            textBox.Background = GetCellFill(cellKey);
             SetCellForeground(cellKey, textBox);
             return;
         }
@@ -745,7 +748,6 @@ public class GridView : Border
             {
                 textBlock.Text = _workbookStore.GetFormattedCellText(cellKey);
             }
-
             SetCellForeground(cellKey, textBlock);
             if (_selectedCell == visibleCell)
                 NotifySelectedCellChanged(
@@ -1443,11 +1445,14 @@ public class GridView : Border
         {
             Setters =
             {
+                new Setter(Border.BackgroundProperty,
+                    GetCellFill(GetCellKey(_selectedCell!))),
+
                 new Setter(Border.BorderBrushProperty,
                     new SolidColorBrush(Color.Parse("#252627"))),
 
                 new Setter(Border.BorderThicknessProperty,
-                    new Thickness(2)),
+                    new Thickness(2))
             }
         };
     }
