@@ -66,7 +66,7 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         _commandHistory.DeleteHistory();
     }
 
-    public void SetCsvWorkbook(Workbook workbook)
+    public void SetWorkbookUndoable(Workbook workbook)
     {
         var command =
             new SetWorkbookSpreadsheetCommand(_spreadsheetEngine, workbook);
@@ -87,102 +87,18 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         NotifySubscribers(_commandHistory.Do(command));
     }
 
-    // public void SetCellContents(
-    //     Dictionary<CellKey, CellContent> contents)
-    // {
-    //     var command =
-    //         new SetCellContentsSpreadsheetCommand(
-    //             _spreadsheetEngine,
-    //             contents);
-    //     NotifySubscribers(_commandHistory.Do(command));
-    // }
-
-    public void PasteCellContents(CellContent contents)
+    public void PasteCell(CellKey sourceKey, CellKey targetKey)
     {
         var command =
-            new PasteCellContentsSpreadsheetCommand(
-                _spreadsheetEngine,
-                contents);
+            new PasteCellSpreadsheetCommand(_spreadsheetEngine, sourceKey, targetKey);
         NotifySubscribers(_commandHistory.Do(command));
     }
 
-    // public void PasteCellContents(CellKey targetCell, string rawInput, CellKey? sourceCell, CellStyle? style)
-    // {
-    //     if (rawInput.StartsWith("=") && sourceCell is CellKey source)
-    //     {
-    //         Workbook workbook = GetWorkbook();
-    //         AstNode? sourceCellAst = workbook.GetCell(source).Ast;
-    //         if (sourceCellAst != null)
-    //         {
-    //             int columnsRight = targetCell.Column - source.Column;
-    //             int rowsDown = targetCell.Row - source.Row;
-
-    //             AstNode updatedAst = _spreadsheetEngine.MoveReferences(sourceCellAst, columnsRight, rowsDown);
-
-    //             rawInput = "=" + _spreadsheetEngine.ToRawInput(updatedAst);
-    //         }
-    //     }
-
-    //     var contents = new Dictionary<CellKey, CellContent>
-    //     {
-    //         [targetCell] = new CellContent
-    //         {
-    //             RawInput = rawInput,
-    //             Style = style ?? GetCellStyle(targetCell) ?? new CellStyle()
-    //         }
-    //     };
-
-    //     SetCellContents(contents);
-    // }
-
-    public void MoveCellContents(CellKey sourceCell, CellKey targetCell, string rawInput, CellStyle? style)
+    public void MoveCell(CellKey sourceKey, CellKey targetKey)
     {
-        if (sourceCell.Equals(targetCell))
-            return;
-
-        var contents = new Dictionary<CellKey, CellContent>
-        {
-            [targetCell] = new CellContent
-            {
-                RawInput = rawInput,
-                Style = style ?? new CellStyle()
-            },
-            [sourceCell] = new CellContent
-            {
-                RawInput = string.Empty,
-                Style = new CellStyle()
-            }
-        };
-        foreach (var cell in GetWorkbook().Sheet.Cells)
-        {
-            var cellKey = cell.Key;
-            var cellValue = cell.Value;
-
-            if (cellKey.Equals(sourceCell) || cellKey.Equals(targetCell))
-                continue;
-
-            if (cellValue.Ast == null)
-                continue;
-
-            if (!cellValue.Raw.StartsWith("="))
-                continue;
-
-            AstNode originalAst = cellValue.Ast;
-
-            AstNode updatedAst = _spreadsheetEngine.ReplaceReferences(originalAst, sourceCell, targetCell);
-            string oldRawInput = _spreadsheetEngine.ToRawInput(originalAst);
-            string newRawInput = _spreadsheetEngine.ToRawInput(updatedAst);
-            if (oldRawInput == newRawInput)
-                continue;
-
-            contents[cellKey] = new CellContent
-            {
-                RawInput = "=" + newRawInput,
-                Style = GetCellStyle(cellKey) ?? new CellStyle()
-            };
-        }
-
-        //SetCellContents(contents);
+        var command =
+            new MoveCellSpreadsheetCommand(_spreadsheetEngine, sourceKey, targetKey);
+        NotifySubscribers(_commandHistory.Do(command));
     }
 
     public CellValue GetCellValue(CellKey cellKey)

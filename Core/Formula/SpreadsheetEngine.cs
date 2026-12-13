@@ -33,7 +33,7 @@ public class SpreadsheetEngine
         SetWorkbook(_workbook);
     }
 
-    public SpreadsheetEvent SetWorkbook(Workbook workbook)
+    public SpreadsheetEvent.CellsChanged SetWorkbook(Workbook workbook)
     {
         _workbook = workbook;
         _workbookController.SetWorkbook(_workbook);
@@ -62,7 +62,7 @@ public class SpreadsheetEngine
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
     /// Currently, it returns EVERY cell.
     /// </summary>
-    public SpreadsheetEvent SetCellText(CellKey cellKey, string text)
+    public SpreadsheetEvent.CellsChanged SetCellText(CellKey cellKey, string text)
     {
         Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
@@ -121,45 +121,83 @@ public class SpreadsheetEngine
         return cellKeys;
     }
 
-    public SpreadsheetEvent SetCellStyle(CellKey cellKey, CellStyle style)
+    public SpreadsheetEvent.CellsChanged SetCellStyle(CellKey cellKey, CellStyle style)
     {
         Cell cell = _workbook.GetCell(cellKey);
 
         cell.StyleId = _styleManager.SetStyle(style);
-        return SetCellText(cellKey, cell.Raw); // Not entirely sure if this is necessary.
-                                               // If it is, although inefficient,
-                                               // this is the simplest way of doing this.
+        return SetCellText(cellKey, cell.Raw); 
+    }
+
+    public SpreadsheetEvent.CellsChanged SetCellStyleAndText(CellKey cellKey, CellStyle style, string text)
+    {
+        Cell cell = _workbook.GetCell(cellKey);
+
+        cell.StyleId = _styleManager.SetStyle(style);
+        return SetCellText(cellKey, text); 
+    }
+
+    public SpreadsheetEvent.CellsChanged PasteCell(CellKey sourceKey, CellKey targetKey)
+    {
+        Cell sourceCell = _workbook.GetCell(sourceKey);
+        if (sourceCell.Ast is AstNode sourceAst)
+        {
+            int columnsRight = targetKey.Column - sourceKey.Column;
+            int rowsDown     = targetKey.Row - sourceKey.Row;
+
+            if (_referenceRewriter.MoveReferences(sourceCell, columnsRight, rowsDown) is not string replaced)
+                replaced = new AstNode.Primary.Error.Ref().ToText();
+
+            return SetCellStyleAndText
+                (targetKey, _styleManager.GetStyle(sourceCell.StyleId), replaced);
+        }
+        else
+        {
+            return SetCellStyleAndText
+                (targetKey, _styleManager.GetStyle(0), "");
+        }
+    }
+
+    public SpreadsheetEvent.Sequence MoveCell(CellKey sourceKey, CellKey targetKey)
+    {
+        List<SpreadsheetEvent> events = new();
+
+        events.Add(SetCellStyleAndText
+            (targetKey, GetCellStyle(sourceKey), GetRawCellText(sourceKey)));
+
+        foreach (var kvp in _workbook.Sheet.Cells)
+        {
+            var cell    = kvp.Value;
+            var cellKey = kvp.Key;
+
+            if (cellKey.Equals(sourceKey) || cellKey.Equals(targetKey))
+                continue;
+
+            if (cell.Ast is not AstNode ast)
+                continue;
+
+            // I don't think this is strictly necessary, but it's good for performance (maybe)
+            if (!cell.Raw.StartsWith("="))
+                continue;
+
+            if (_referenceRewriter.ReplaceReferences(cell, sourceKey, targetKey) is not string replaced)
+                replaced = new AstNode.Primary.Error.Ref().ToText();
+
+            if (replaced.Equals(cell.Raw))
+                continue;
+
+            events.Add(SetCellText(cellKey, replaced));
+        }
+
+        events.Add(SetCellStyleAndText
+            (sourceKey, _styleManager.GetStyle(0), "")); // Not sure how the source cell is supposed to change.
+
+        return new SpreadsheetEvent.Sequence(events);
     }
 
     public Workbook GetWorkbook()
         => _workbook;
 
-    public string MoveReferences(CellKey sourceCell, CellKey targetCell, string rawInput)
-    {
-        if (!rawInput.StartsWith("="))
-            return rawInput;
-
-        AstNode? sourceAst = _workbook.GetCell(sourceCell).Ast;
-
-        if (sourceAst == null)
-            return rawInput;
-
-        int columnsRight = targetCell.Column - sourceCell.Column;
-        int rowsDown = targetCell.Row - sourceCell.Row;
-
-        AstNode updatedAst = _referenceRewriter.MoveReferences(sourceAst, columnsRight, rowsDown);
-
-        return ToRawInput(updatedAst);
-    }
-
-    public AstNode MoveReferences(AstNode ast, int columnsRight, int rowsDown)
-        => _referenceRewriter.MoveReferences(ast, columnsRight, rowsDown);
-
-    public AstNode ReplaceReferences(AstNode ast, CellKey sourceCell, CellKey targetCell)
-        => _referenceRewriter.ReplaceReferences(ast, sourceCell.Column, sourceCell.Row, targetCell.Column, targetCell.Row);
-
-    public string ToRawInput(AstNode ast)
-        => _referenceRewriter.ToRawInput(ast);
 
     public CellValue GetCellValue(CellKey cellKey)
     {

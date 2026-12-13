@@ -166,7 +166,13 @@ public class Parser
         // int start = _current;
         AstNode.Primary.Cell startCell =
             new AstNode.Primary.Cell
-                (cell.Column, cell.IsColumnFixed, cell.Row, cell.IsRowFixed);
+            (
+                cell.Column,
+                cell.IsColumnFixed,
+                cell.Row,
+                cell.IsRowFixed,
+                ConvertTokenInfoToAstNodeInfo(cell.Info)
+            );
 
         if (PeekToken() is not Token.Colon)
         {
@@ -179,7 +185,13 @@ public class Parser
         {
             AstNode.Primary.Cell endCell =
                 new AstNode.Primary.Cell
-                    (t.Column, t.IsColumnFixed, t.Row, t.IsRowFixed);
+                (
+                    t.Column,
+                    t.IsColumnFixed,
+                    t.Row,
+                    t.IsRowFixed,
+                    ConvertTokenInfoToAstNodeInfo(t.Info)
+                );
             return new AstNode.Primary.Range(startCell, endCell);
         }
         else
@@ -187,6 +199,13 @@ public class Parser
             throw new ParsingException("Expected second range indice.");
         }
     }
+
+    private AstNodeInfo ConvertTokenInfoToAstNodeInfo(TokenInfo tokenInfo)
+        => new AstNodeInfo
+        {
+            Start  = tokenInfo.Start + 1, // for the '=' at the beginning of the formula
+            Length = tokenInfo.Length
+        };
 
     private AstNode ParseAstNodeCall(string name)
     {

@@ -1,180 +1,191 @@
 using MiniSheets.Core.Model;
 using MiniSheets.Shared;
+using System.Diagnostics;
 
 namespace MiniSheets.Core.Formula;
 
 public class ReferenceRewriter
 {
-    public AstNode MoveReferences(AstNode ast, int columnsRight, int rowsDown)
-        => ast switch
-        {
-            AstNode.Primary.Cell n => MoveReferencesCell(n, columnsRight, rowsDown),
-            AstNode.Primary.Range n => n,
+    private readonly Queue<AstNode.Primary.Cell> _cellsToChangeQueue = new();
 
-            AstNode.Call n => n with
-                { Arguments = n.Arguments.Select
-                    (arg => MoveReferences(arg, columnsRight, rowsDown)).ToArray() },
-
-            AstNode.Unary n => n with
-                { Body = MoveReferences(n.Body, columnsRight, rowsDown) },
-
-            AstNode.Binary n => n with
-                {
-                    Left  = MoveReferences(n.Left , columnsRight, rowsDown),
-                    Right = MoveReferences(n.Right, columnsRight, rowsDown),
-                },
-
-            {} n => n,
-        };
-
-    public AstNode MoveReferencesCell(AstNode.Primary.Cell n, int columnsRight, int rowsDown)
+    public string? MoveReferences(Cell cell, int columnsRight, int rowsDown)
     {
-        int newColumn = n.Column + columnsRight;
-        int newRow = n.Row + rowsDown;
+        if (cell.Ast is not AstNode cellAst)
+            throw new UnreachableException("Ast cannot be null");
 
-        return (newColumn < ColumnEncodingConverter.Decode("A")
-                || ColumnEncodingConverter.Decode("ZZ") < newColumn
-                || newRow < 0
-                || 9999 < newRow)
-            ? new AstNode.Primary.Error.Ref()
-            : n with { Column = newColumn, Row = newRow, };
+        _cellsToChangeQueue.Clear();
+
+        try
+        {
+            MoveReferencesInAst(cellAst, columnsRight, rowsDown);
+        }
+        catch (ArgumentException) { return null; }
+
+        string result = cell.Raw;
+        foreach (AstNode.Primary.Cell changed
+                in _cellsToChangeQueue.OrderByDescending(x => x.Info.Start))
+        {
+            var info = changed.Info;
+
+            string replacementText = FormatCellReference(changed);
+
+            Console.WriteLine(
+                $"Start: {info.Start}, Length: {info.Length}, " +
+                $"Original: '{cell.Raw.Substring(info.Start, info.Length)}', " +
+                $"Replacement: '{replacementText}'");
+
+            result = result.Remove(info.Start, info.Length)
+                .Insert(info.Start, replacementText);
+        }
+
+        return result;
     }
 
-    public AstNode MoveReferencesRange(AstNode.Primary.Range n, int columnsRight, int rowsDown)
-        => MoveReferencesCell(n.Start, columnsRight, rowsDown) switch
-        {
-            AstNode.Primary.Cell startCell =>
-                MoveReferencesCell(n.Start, columnsRight, rowsDown) switch
-                {
-                    AstNode.Primary.Cell endCell =>
-                        n with { Start = startCell, End = endCell },
-
-                    { } endCell => endCell
-                },
-
-            { } startCell => startCell
-        };
-        
-    public AstNode ReplaceReferences(AstNode ast, int oldColumn, int oldRow, int newColumn, int newRow)
+    public void MoveReferencesInAst(AstNode ast, int columnsRight, int rowsDown)
     {
-        return ast switch
+        switch (ast)
         {
-            AstNode.Primary.Cell cell =>
-                ReplaceCellReference(cell, oldColumn, oldRow, newColumn, newRow),
+            case AstNode.Primary.Cell cell:
+                MoveReferencesCellInAst(cell, columnsRight, rowsDown);
+                break;
 
-            AstNode.Primary.Range range => range with
-            {
-                Start = ReplaceCellReference(range.Start, oldColumn, oldRow, newColumn, newRow),
-                End = ReplaceCellReference(range.End, oldColumn, oldRow, newColumn, newRow)
-            },
+            case AstNode.Primary.Range range:
+                MoveReferencesRangeInAst(range, columnsRight, rowsDown);
+                break;
 
-            AstNode.Call call => call with
-            {
-                Arguments = call.Arguments
-                    .Select(arg => ReplaceReferences(arg, oldColumn, oldRow, newColumn, newRow))
-                    .ToArray()
-            },
+            case AstNode.Call call:
+                foreach (var arg in call.Arguments)
+                {
+                    MoveReferencesInAst(arg, columnsRight, rowsDown);
+                }
+                break;
 
-            AstNode.Unary unary => unary with
-            {
-                Body = ReplaceReferences(unary.Body, oldColumn, oldRow, newColumn, newRow)
-            },
+            case AstNode.Unary unary:
+                MoveReferencesInAst(unary.Body, columnsRight, rowsDown);
+                break;
 
-            AstNode.Binary binary => binary with
-            {
-                Left = ReplaceReferences(binary.Left, oldColumn, oldRow, newColumn, newRow),
-                Right = ReplaceReferences(binary.Right, oldColumn, oldRow, newColumn, newRow)
-            },
-
-            _ => ast
-        };
+            case AstNode.Binary n:
+                MoveReferencesInAst(n.Left , columnsRight, rowsDown);
+                MoveReferencesInAst(n.Right, columnsRight, rowsDown);
+                break;
+        }
     }
 
-    private static AstNode.Primary.Cell ReplaceCellReference(AstNode.Primary.Cell cell, int oldColumn, int oldRow, int newColumn, int newRow)
+    // public AstNode MoveReferencesCellInAst(AstNode.Primary.Cell n, int columnsRight, int rowsDown)
+    // {
+    //     int newColumn = n.Column + columnsRight;
+    //     int newRow = n.Row + rowsDown;
+    //
+    //     return (newColumn < ColumnEncodingConverter.Decode("A")
+    //             || ColumnEncodingConverter.Decode("ZZ") < newColumn
+    //             || newRow < 1
+    //             || 10000 < newRow)
+    //         ? new AstNode.Primary.Error.Ref()
+    //         : n with { Column = newColumn, Row = newRow, };
+    // }
+    public void MoveReferencesCellInAst(AstNode.Primary.Cell cell, int columnsRight, int rowsDown)
     {
-        if (cell.Column != oldColumn || cell.Row != oldRow)
-            return cell;
+        int newColumn = cell.isColumnFixed
+            ? cell.Column
+            : cell.Column + columnsRight;
 
-        return cell with
+        int newRow = cell.isRowFixed
+            ? cell.Row
+            : cell.Row + rowsDown;
+
+        var newCell = cell with
         {
             Column = newColumn,
-            Row = newRow
+            Row = newRow,
         };
+
+        if (newColumn < ColumnEncodingConverter.Decode("A")
+                || ColumnEncodingConverter.Decode("ZZ") < newColumn
+                || newRow < 0
+                || 10000 <= newRow)
+            throw new ArgumentException("Cannot move references.");
+
+        _cellsToChangeQueue.Enqueue(newCell);
     }
 
-    public string ToRawInput(AstNode ast)
+    public void MoveReferencesRangeInAst(AstNode.Primary.Range range, int columnsRight, int rowsDown)
     {
-        return ast switch
-        {
-            AstNode.Literal literal => LiteralToRawInput(literal.Value),
-            AstNode.Primary.Cell cell => CellToRawInput(cell),
-            AstNode.Primary.Range range =>
-                $"{ToRawInput(range.Start)}:{ToRawInput(range.End)}",
-            AstNode.Primary.Text text =>
-                $"\"{text.Value}\"",
-            AstNode.Primary.Date date =>
-                date.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            AstNode.Primary.Number number => number.Value,
-            AstNode.Primary.Error error => error.ToText(),
-            AstNode.Call call =>
-                $"{call.Name}({string.Join(", ", call.Arguments.Select(ToRawInput))})",
-            AstNode.Unary unary => UnaryToRawInput(unary),
-            AstNode.Binary binary =>
-                $"{ToRawInput(binary.Left)}{BinaryOperatorToRawInput(binary.Op)}{ToRawInput(binary.Right)}",
-            _ => throw new InvalidOperationException($"Unsupported AST node type: {ast.GetType().Name}")
-        };
+        MoveReferencesCellInAst(range.Start, columnsRight, rowsDown);
+        MoveReferencesCellInAst(range.End  , columnsRight, rowsDown);
     }
 
-    private static string CellToRawInput(AstNode.Primary.Cell cell)
+    public string? ReplaceReferences(Cell cell, CellKey oldKey, CellKey newKey)
     {
-        string column = ColumnEncodingConverter.Encode(cell.Column)
-            ?? throw new InvalidOperationException($"Invalid column index: {cell.Column}");
-        return $"{(cell.isColumnFixed ? "$" : "")}{column}{(cell.isRowFixed ? "$" : "")}{cell.Row + 1}";
+        if (cell.Ast is not AstNode cellAst)
+            throw new UnreachableException("Ast cannot be null");
+
+        _cellsToChangeQueue.Clear();
+
+        ReplaceReferencesInAst(cellAst, oldKey, newKey);
+
+        string result = cell.Raw;
+        foreach (AstNode.Primary.Cell changed
+                in _cellsToChangeQueue.OrderByDescending(x => x.Info.Start))
+        {
+            var info = changed.Info;
+
+            string replacementText = FormatCellReference(changed);
+
+            result = result.Remove(info.Start, info.Length)
+                .Insert(info.Start, replacementText);
+        }
+
+        return result;
     }
 
-    private static string LiteralToRawInput(CellValue value)
-        => value switch
+    private void ReplaceReferencesInAst(AstNode ast, CellKey oldKey, CellKey newKey)
+    {
+        switch (ast)
         {
-            CellValue.Empty => "\"\"",
-            CellValue.Number number => number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            CellValue.Decimal number => number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            CellValue.Text text => $"\"{text.Value}\"",
-            CellValue.Bool boolean => boolean.Value ? "TRUE" : "FALSE",
-            CellValue.Date date => date.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            CellValue.Error error => error.ToText(),
-            _ => throw new InvalidOperationException($"Unsupported cell value type: {value.GetType().Name}")
+            case AstNode.Primary.Cell cell:
+                ReplaceCellReferenceInAst(cell, oldKey, newKey);
+                break;
+
+            case AstNode.Primary.Range range:
+                ReplaceCellReferenceInAst(range.Start, oldKey, newKey);
+                ReplaceCellReferenceInAst(range.End, oldKey, newKey);
+                break;
+
+            case AstNode.Call call:
+                foreach (var arg in call.Arguments)
+                {
+                    ReplaceReferencesInAst(arg, oldKey, newKey);
+                }
+                break;
+
+            case AstNode.Unary unary:
+                ReplaceReferencesInAst(unary.Body, oldKey, newKey);
+                break;
+
+            case AstNode.Binary binary:
+                ReplaceReferencesInAst(binary.Left , oldKey, newKey);
+                ReplaceReferencesInAst(binary.Right, oldKey, newKey);
+                break;
+        }
+    }
+
+    private void ReplaceCellReferenceInAst(AstNode.Primary.Cell cell, CellKey oldKey, CellKey newKey)
+    {
+        if (cell.Column != oldKey.Column || cell.Row != oldKey.Row)
+            return;
+
+        AstNode.Primary.Cell newCell = cell with
+        {
+            Column = newKey.Column,
+            Row = newKey.Row
         };
 
-    private static string UnaryOperatorToRawInput(UnaryAstNodeOperator op)
-        => op switch
-        {
-            UnaryAstNodeOperator.Negate => "-",
-            UnaryAstNodeOperator.Plus => "+",
-            UnaryAstNodeOperator.Percentify =>
-                throw new InvalidOperationException("Percent operators require their body."),
-            _ => throw new InvalidOperationException($"Unsupported unary operator: {op}")
-        };
+        _cellsToChangeQueue.Enqueue(newCell);
+    }
 
-    private string UnaryToRawInput(AstNode.Unary unary)
-        => unary.Op is UnaryAstNodeOperator.Percentify
-            ? $"{ToRawInput(unary.Body)}%"
-            : $"{UnaryOperatorToRawInput(unary.Op)}{ToRawInput(unary.Body)}";
-
-    private static string BinaryOperatorToRawInput(BinaryAstNodeOperator op)
-        => op switch
-        {
-            BinaryAstNodeOperator.Add => "+",
-            BinaryAstNodeOperator.Subtract => "-",
-            BinaryAstNodeOperator.Multiply => "*",
-            BinaryAstNodeOperator.Divide => "/",
-            BinaryAstNodeOperator.Join => "&",
-            BinaryAstNodeOperator.Equal => "=",
-            BinaryAstNodeOperator.NotEqual => "<>",
-            BinaryAstNodeOperator.LessThan => "<",
-            BinaryAstNodeOperator.GreaterThan => ">",
-            BinaryAstNodeOperator.LessThanEqual => "<=",
-            BinaryAstNodeOperator.GreaterThanEqual => ">=",
-            BinaryAstNodeOperator.Raise => "^",
-            _ => throw new InvalidOperationException($"Unsupported binary operator: {op}")
-        };
+    private string FormatCellReference(AstNode.Primary.Cell astCell)
+        => (astCell.isColumnFixed ? "$" : "")
+        + ColumnEncodingConverter.Encode(astCell.Column)
+        + (astCell.isRowFixed ? "$" : "")
+        + (astCell.Row + 1).ToString();
 }

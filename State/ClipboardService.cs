@@ -14,7 +14,7 @@ public class Clipboard
 {
     public string RawInput { get; private set; } = string.Empty;
     public CellStyle? Style { get; private set; }
-    public CellKey? SourceCell { get; private set; }
+    public CellKey SourceCell { get; private set; }
     public ClipboardOperation Operation { get; private set; }
 
     public static IClipboard? Get()
@@ -32,7 +32,7 @@ public class Clipboard
         return null;
     }
 
-    public async Task<bool> CopyAsync(string text, CellStyle? style, CellKey? sourceCell, ClipboardOperation operation)
+    public async Task<bool> CopyAsync(string text, CellStyle? style, CellKey sourceCell, ClipboardOperation operation)
     {
         var clipboard = Get();
 
@@ -75,7 +75,7 @@ public class Clipboard
     {
         RawInput = string.Empty;
         Style = null;
-        SourceCell = null;
+        SourceCell = new CellKey(0, 0);
         Operation = ClipboardOperation.Copy;;
     }
 

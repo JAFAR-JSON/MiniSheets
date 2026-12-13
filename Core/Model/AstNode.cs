@@ -22,7 +22,7 @@ public abstract record AstNode
             public sealed record Circ   () : Error;
         }
         public sealed record Cell
-            (int Column, bool isColumnFixed, int Row, bool isRowFixed) : Primary;
+            (int Column, bool isColumnFixed, int Row, bool isRowFixed, AstNodeInfo Info) : Primary;
         public sealed record Range
             (AstNode.Primary.Cell Start, AstNode.Primary.Cell End) : Primary;
     }

@@ -1090,7 +1090,7 @@ public class GridView : Border
                 return;
             }
 
-            _workbookStore.MoveCellContents(sourceCell, targetCell, clipboardContent.RawInput,clipboardContent.Style);
+            _workbookStore.MoveCell(sourceCell, targetCell);
 
             await _clipboard.ClearAsync();
             ClearPendingCut();
@@ -1100,7 +1100,7 @@ public class GridView : Border
         }
 
         CancelPendingCut();
-        _workbookStore.PasteCellContents(targetCell, clipboardContent.RawInput, clipboardContent.SourceCell, clipboardContent.Style);
+        _workbookStore.PasteCell(clipboardContent.SourceCell, targetCell);
         RefreshVisibleCells(GetDirtyCellsDestructive());
         CellContentChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -1358,7 +1358,7 @@ public class GridView : Border
         var serializer = new CsvSerializer();
         var workbook = serializer.Deserialize(csvValues);
         CancelPendingCut();
-        _workbookStore.SetCsvWorkbook(workbook);
+        _workbookStore.SetWorkbookUndoable(workbook);
         _firstRowIsHeader = isFirstRowHeader;
 
         foreach (var visibleCell in _visibleCells)

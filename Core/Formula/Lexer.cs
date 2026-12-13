@@ -442,10 +442,14 @@ public class Lexer
 
         return (column.Value < ColumnEncodingConverter.Decode("A")
                 || ColumnEncodingConverter.Decode("ZZ") < column.Value
-                || row.Value < 1
-                || 10000 < row.Value)
+                || row.Value < 0
+                || 10000 <= row.Value)
             ? new Token.Error("#REF")
-            : new Token.Cell(column.Value, isColumnFixed, row.Value - 1, isRowFixed);
+            : new Token.Cell(column.Value, isColumnFixed, row.Value - 1, isRowFixed, new TokenInfo
+            {
+                Start  = start,
+                Length = _current - start,
+            });
     }
 
     private Token.Cell? TokenizeCellBare()
@@ -470,7 +474,11 @@ public class Lexer
             return null;
         }
 
-        return (Token.Cell) new (column.Value, false, row.Value - 1, false);
+        return new Token.Cell(column.Value, false, row.Value, false, new TokenInfo
+        {
+            Start  = start,
+            Length = _current - start,
+        });
     }
 
     private int? ConsumeColumn()
