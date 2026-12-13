@@ -82,6 +82,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.CurrencySelected += CurrencySelected;
         _toolBar.FillColourSelected += FillColourSelected;
         _toolBar.TextColourSelected += TextColourSelected;
+        _toolBar.FormatSelected += FormatSelected;
     }
 
     private void FinishFormulaBarEdit(object? sender, EventArgs e)
@@ -152,6 +153,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void UpdateFormulaBar(object? sender, (string cellName, string text) e)
     {
         _formulaBar.SetSelectedCell(e.cellName, e.text);
+
+        if (_gridView.GetSelectedCellKey() is CellKey cellKey)
+            _toolBar.ShowFormat(_workbookStore.GetCellStyle(cellKey).Format);
     }
 
     private void ApplyBorderToSelectedCell(object? sender, EventArgs e)
@@ -300,6 +304,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             Currency = e.CurrencyString.ToCurrency()
         });
         MarkDirty(sender, e);
+    }
+
+    private void FormatSelected(object? sender, CellFormat format)
+    {
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        var style = _workbookStore.GetCellStyle(cellKey);
+
+        // Selecting a cell also calls this
+        if (style.Format == format) return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { Format = format, Decimals = 2, Currency = null });
+        MarkDirty(sender, EventArgs.Empty);
     }
 
     private void ShowFillPalette(object? sender, EventArgs e)
