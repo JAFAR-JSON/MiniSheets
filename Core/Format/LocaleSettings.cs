@@ -24,6 +24,11 @@ public class LocaleSettings
         _appSettings = appSettings;
     }
 
+    public void SetDefaultLocale()
+    {
+        CurrentLocale = AppSettings.GetSystemDefaultLocale();
+    }
+
     public string DecimalSeperator
     {
         get => CurrentLocale switch

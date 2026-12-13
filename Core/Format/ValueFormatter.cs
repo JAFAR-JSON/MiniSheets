@@ -153,7 +153,7 @@ public class ValueFormatter
 
         string formattedNumber = d.ToString($"N{decimals}", numberFormat);
 
-        return _localeSettings.GetCurrentLocale() switch
+        return _localeSettings.CurrentLocale switch
         {
             LocaleType.EN_US => currencyType.ToCurrencySign() + formattedNumber,
             LocaleType.LT_LT => formattedNumber + " " + currencyType.ToCurrencySign(),

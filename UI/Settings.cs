@@ -68,10 +68,10 @@ public class Settings : Window
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        string locale = _localeSettings.GetSystemDefaultLocale();
+        string locale = AppSettings.GetSystemDefaultLocaleString();
         int selectedLocaleIndex = _localeSettings.IsUsingSystemDefault
             ? 0
-            : _localeSettings.GetCurrentLocale() switch
+            : _localeSettings.CurrentLocale switch
             {
                 LocaleType.EN_US => 1,
                 LocaleType.LT_LT => 2,
@@ -106,16 +106,16 @@ public class Settings : Window
         {
             case 0:
                 _localeSettings.SetDefaultLocale();
-                ChangeLocaleBarText?.Invoke(this, _localeSettings.GetSystemDefaultLocale());
+                ChangeLocaleBarText?.Invoke(this, AppSettings.GetSystemDefaultLocaleString());
                 RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             case 1:
-                _localeSettings.SetLocale(LocaleType.EN_US);
+                _localeSettings.CurrentLocale = LocaleType.EN_US;
                 ChangeLocaleBarText?.Invoke(this, FormatLocaleType(LocaleType.EN_US));
                 RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             case 2:
-                _localeSettings.SetLocale(LocaleType.LT_LT);
+                _localeSettings.CurrentLocale = LocaleType.LT_LT;
                 ChangeLocaleBarText?.Invoke(this, FormatLocaleType(LocaleType.LT_LT));
                 RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
@@ -131,7 +131,7 @@ public class Settings : Window
 
         LocaleType? localeType = _localeComboBox.SelectedIndex switch
         {
-            0 => _localeSettings.GetSystemDefaultLocale() == "lt-LT"
+            0 => AppSettings.GetSystemDefaultLocaleString() == "lt-LT"
                 ? LocaleType.LT_LT
                 : LocaleType.EN_US,
             1 => LocaleType.EN_US,
@@ -178,7 +178,7 @@ public class Settings : Window
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Child = new TextBlock
             {
-                Text = GetLocaleExampleText(_localeSettings.GetCurrentLocale()),
+                Text = GetLocaleExampleText(_localeSettings.CurrentLocale),
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Stretch
