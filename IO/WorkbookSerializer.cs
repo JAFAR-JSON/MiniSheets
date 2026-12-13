@@ -82,7 +82,7 @@ public class WorkbookSerializer
                 Id: sheetId.ToString(),
                 Name: sheet.Name,
                 ColWidths: new Dictionary<int, int>(sheet.ColumnWidths),
-                RowHeights: new Dictionary<int, int>(sheet.RowHeights),
+                RowHeights: sheet.RowHeights.ToDictionary(pair => pair.Key - 1, pair => pair.Value),
                 Cells: cells
             )
         };
@@ -141,7 +141,7 @@ public class WorkbookSerializer
 
         foreach (KeyValuePair<int, int> pair in msheetSheet.RowHeights ?? new())
         {
-            sheet.RowHeights[pair.Key] = pair.Value;
+            sheet.RowHeights[pair.Key + 1] = pair.Value;
         }
 
         foreach (KeyValuePair<string, MsheetCell> pair in msheetSheet.Cells ?? new())
@@ -205,9 +205,9 @@ public class WorkbookSerializer
         return style;
     }
 
-    // CellKey(0, 1) -> "A1", the column starts from 0 and the row from 1, same as in the Lexer.
+    // CellKey(0, 1) -> "A1", columns start from 0 and rows start from 1.
     private static string ToAddress(CellKey cellKey)
-        => ColumnEncodingConverter.Encode(cellKey.Column) + (cellKey.Row + 1).ToString(CultureInfo.InvariantCulture);
+        => ColumnEncodingConverter.Encode(cellKey.Column) + cellKey.Row.ToString(CultureInfo.InvariantCulture);
 
     // "A1" -> CellKey(0, 1), null if the address is not valid.
     // Internal, since MsheetValidator uses it to check the cell keys.
@@ -223,7 +223,7 @@ public class WorkbookSerializer
             return null;
         }
 
-        return new CellKey(column.Value, row - 1);
+        return new CellKey(column.Value, row);
     }
 
     private static string ToDateText(DateTime date)

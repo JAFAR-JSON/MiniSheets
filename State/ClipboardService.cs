@@ -75,7 +75,7 @@ public class Clipboard
     {
         RawInput = string.Empty;
         Style = null;
-        SourceCell = new CellKey(0, 0);
+        SourceCell = new CellKey(0, 1);
         Operation = ClipboardOperation.Copy;;
     }
 

@@ -131,7 +131,7 @@ public class GridView : Border
     // Add a cell to the grid if it is not already visible
     private void AddVisibleCell(int row, int column)
     {
-        var key = new CellKey(column - 1, row);
+        var key = new CellKey(column - 1, row + 1);
 
         if (_visibleCells.ContainsKey(key))
             return;
@@ -218,7 +218,7 @@ public class GridView : Border
             FinishEditing();
 
         foreach (var key in _visibleCells.Keys
-                     .Where(key => key.Row >= rowCount)
+                     .Where(key => key.Row > rowCount)
                      .ToList())
         {
             RemoveVisibleCell(key);
@@ -265,7 +265,7 @@ public class GridView : Border
             Child = new TextBlock
             {
                 Text = _workbookStore.GetFormattedCellText(
-                    new CellKey(columnIndex - 1, rowIndex)),
+                    new CellKey(columnIndex - 1, rowIndex + 1)),
                 FontSize = 14,
                 FontWeight = rowIndex == 0 && _firstRowIsHeader
                     ? FontWeight.Bold
@@ -280,7 +280,7 @@ public class GridView : Border
         };
 
         if (_pendingCutCellKey is CellKey pendingCutCellKey &&
-            pendingCutCellKey.Equals(new CellKey(columnIndex - 1, rowIndex)))
+            pendingCutCellKey.Equals(new CellKey(columnIndex - 1, rowIndex + 1)))
         {
             ApplyCutCellBorder(cell);
         }
@@ -526,7 +526,7 @@ public class GridView : Border
                 (row < firstRow || row >= lastRow || column < firstColumn || column > lastColumn) &&
                 cell != _selectedCell && cell != _editingCell)
             {
-                RemoveVisibleCell(new CellKey(column - 1, row));
+                RemoveVisibleCell(new CellKey(column - 1, row + 1));
             }
             // Remove offscreen row headers
             else if (row >= 0 && column == 0 &&
@@ -955,7 +955,7 @@ public class GridView : Border
     {
         return new CellKey(
             Grid.GetColumn(cell) - 1,
-            Grid.GetRow(cell) - 1
+            Grid.GetRow(cell)
         );
     }
 
@@ -1363,7 +1363,7 @@ public class GridView : Border
 
         foreach (var visibleCell in _visibleCells)
         {
-            if (visibleCell.Key.Row == 0 && visibleCell.Value.Child is TextBlock textBlock)
+            if (visibleCell.Key.Row == 1 && visibleCell.Value.Child is TextBlock textBlock)
             {
                 textBlock.FontWeight = isFirstRowHeader
                     ? FontWeight.Bold

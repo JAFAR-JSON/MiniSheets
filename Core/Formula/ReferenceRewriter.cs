@@ -101,8 +101,8 @@ public class ReferenceRewriter
 
         if (newColumn < ColumnEncodingConverter.Decode("A")
                 || ColumnEncodingConverter.Decode("ZZ") < newColumn
-                || newRow < 0
-                || 10000 <= newRow)
+                || newRow < 1
+                || 10000 < newRow)
             throw new ArgumentException("Cannot move references.");
 
         _cellsToChangeQueue.Enqueue(newCell);
@@ -187,5 +187,5 @@ public class ReferenceRewriter
         => (astCell.isColumnFixed ? "$" : "")
         + ColumnEncodingConverter.Encode(astCell.Column)
         + (astCell.isRowFixed ? "$" : "")
-        + (astCell.Row + 1).ToString();
+        + astCell.Row.ToString();
 }

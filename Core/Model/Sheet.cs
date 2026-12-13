@@ -52,7 +52,7 @@ public class Sheet
         {
             return Cells.Keys
                 .Select(key => key.Row)
-                .DefaultIfEmpty(0)
+                .DefaultIfEmpty(1)
                 .Max();
         }
     }
@@ -82,8 +82,8 @@ public class Sheet
         var lastColumn = populatedCells.Max(key => key.Column);
 
         if (firstColumn == lastColumn && firstRow == lastRow)
-            return $"{ColumnEncodingConverter.Encode(firstColumn)}{firstRow + 1}";
+            return $"{ColumnEncodingConverter.Encode(firstColumn)}{firstRow}";
 
-        return $"A1:{ColumnEncodingConverter.Encode(lastColumn)}{lastRow + 1}";
+        return $"A1:{ColumnEncodingConverter.Encode(lastColumn)}{lastRow}";
     }
 }

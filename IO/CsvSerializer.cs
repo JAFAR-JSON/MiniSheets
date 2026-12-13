@@ -14,7 +14,7 @@ public class CsvSerializer
         {
             for (int col = 0; col < csvContent[row].Count; col++)
             {
-                var cellKey = new CellKey(col, row);
+                var cellKey = new CellKey(col, row + 1);
                 var value = csvContent[row][col];
                 if (value.Length > maxCellLength)
                 {

@@ -442,10 +442,10 @@ public class Lexer
 
         return (column.Value < ColumnEncodingConverter.Decode("A")
                 || ColumnEncodingConverter.Decode("ZZ") < column.Value
-                || row.Value < 0
-                || 10000 <= row.Value)
+                || row.Value < 1
+                || 10000 < row.Value)
             ? new Token.Error("#REF")
-            : new Token.Cell(column.Value, isColumnFixed, row.Value - 1, isRowFixed, new TokenInfo
+            : new Token.Cell(column.Value, isColumnFixed, row.Value, isRowFixed, new TokenInfo
             {
                 Start  = start,
                 Length = _current - start,

@@ -23,7 +23,7 @@ public class CsvWriter
 
         foreach (var cell in populatedCells)
         {
-            var rowIndex = cell.Key.Row;
+            var rowIndex = cell.Key.Row - 1;
             var columnIndex = cell.Key.Column;
 
             while (data.Count <= rowIndex)

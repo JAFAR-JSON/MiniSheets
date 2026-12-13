@@ -79,7 +79,7 @@ public class MsheetValidator
                 throw new WorkbookFileException($"{where}: invalid width of column {pair.Key}");
         }
 
-        // Row indexes start from 0 here, like the column ones (8.2.2).
+        // Row-height keys in the file format start from 0 (8.2.2).
         foreach (KeyValuePair<int, int> pair in sheet.RowHeights ?? new())
         {
             if (pair.Key < 0 || pair.Key >= maxRow || pair.Value < minRowHeight || pair.Value > maxRowHeight)
@@ -89,7 +89,7 @@ public class MsheetValidator
         foreach (KeyValuePair<string, MsheetCell> pair in sheet.Cells ?? new())
         {
             CellKey? cellKey = WorkbookSerializer.ToCellKey(pair.Key);
-            if (cellKey == null || cellKey.Value.Column > maxColumn || cellKey.Value.Row < 0 || cellKey.Value.Row >= maxRow)
+            if (cellKey == null || cellKey.Value.Column > maxColumn || cellKey.Value.Row < 1 || cellKey.Value.Row > maxRow)
                 throw new WorkbookFileException($"{where}: cell key outside A1:ZZ10000");
 
             // The cell itself can be null too, e.g. "A1": null.
