@@ -29,11 +29,6 @@ public class ReferenceRewriter
 
             string replacementText = FormatCellReference(changed);
 
-            Console.WriteLine(
-                $"Start: {info.Start}, Length: {info.Length}, " +
-                $"Original: '{cell.Raw.Substring(info.Start, info.Length)}', " +
-                $"Replacement: '{replacementText}'");
-
             result = result.Remove(info.Start, info.Length)
                 .Insert(info.Start, replacementText);
         }
@@ -71,18 +66,6 @@ public class ReferenceRewriter
         }
     }
 
-    // public AstNode MoveReferencesCellInAst(AstNode.Primary.Cell n, int columnsRight, int rowsDown)
-    // {
-    //     int newColumn = n.Column + columnsRight;
-    //     int newRow = n.Row + rowsDown;
-    //
-    //     return (newColumn < ColumnEncodingConverter.Decode("A")
-    //             || ColumnEncodingConverter.Decode("ZZ") < newColumn
-    //             || newRow < 1
-    //             || 10000 < newRow)
-    //         ? new AstNode.Primary.Error.Ref()
-    //         : n with { Column = newColumn, Row = newRow, };
-    // }
     public void MoveReferencesCellInAst(AstNode.Primary.Cell cell, int columnsRight, int rowsDown)
     {
         int newColumn = cell.isColumnFixed
