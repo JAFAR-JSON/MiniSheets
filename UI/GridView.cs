@@ -66,10 +66,16 @@ public class GridView : Border
     {
         _workbookStore = workbookStore;
         _clipboard = new Clipboard(workbookStore);
+        // Clipboard events
         _clipboard.PendingCutChanged += (_, cellKey) =>
         {
             _pendingCutCellKey = _clipboard.PendingCutCellKey;
             RefreshVisibleCells();
+        };
+        _clipboard.CellPasted += (_, _) =>
+        {
+            RefreshVisibleCells(GetDirtyCellsDestructive());
+            CellContentChanged?.Invoke(this, EventArgs.Empty);
         };
         Padding = new Thickness(10);
 
@@ -1061,23 +1067,7 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        CellKey targetCell = GetCellKey(_selectedCell);
-        string rawInput = _clipboard.RawInput;
-
-        string? pastedInput = await _clipboard.PasteAsync(targetCell);
-
-        if (string.IsNullOrEmpty(pastedInput))
-            return;
-
-        if (!string.IsNullOrEmpty(rawInput) && pastedInput == rawInput)
-        {
-            RefreshVisibleCells(GetDirtyCellsDestructive());
-            CellContentChanged?.Invoke(this, EventArgs.Empty);
-        }
-        else
-        {
-            UpdateSelectedCellContent(pastedInput);
-        }
+        await _clipboard.PasteAsync(GetCellKey(_selectedCell));
     }
 
     public async Task CutSelectedCellAsync()

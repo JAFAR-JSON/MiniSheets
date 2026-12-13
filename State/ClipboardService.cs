@@ -21,6 +21,7 @@ public class Clipboard
         Operation == ClipboardOperation.Cut ? SourceCell : null;
 
     public event EventHandler<CellKey>? PendingCutChanged;
+    public event EventHandler? CellPasted;
 
     public Clipboard(WorkbookStore workbookStore)
     {
@@ -71,41 +72,40 @@ public class Clipboard
         return true;
     }
 
-    public async Task<string?> PasteAsync(CellKey targetCell)
+    public async Task PasteAsync(CellKey targetCell)
     {
         var clipboard = Get();
         if (clipboard == null)
-            return null;
+            return;
 
         var clipboardText = await clipboard.TryGetTextAsync();
         if (string.IsNullOrEmpty(clipboardText))
-            return null;
+            return;
 
         bool isInternal = clipboardText == RawInput;
+
         if (!isInternal)
         {
-            return PasteExternalContent(clipboardText);
+            string pastedInput = PasteExternalContent(clipboardText);
+            UpdateCellText(targetCell, pastedInput);
         }
-
-        CellKey sourceCell = SourceCell;
-
-        if (Operation == ClipboardOperation.Cut)
+        else if (Operation == ClipboardOperation.Cut)
         {
-            if (sourceCell.Equals(targetCell))
+            if (SourceCell.Equals(targetCell))
             {
                 CancelPendingCut();
-                return null;
+                return;
             }
 
-            _workbookStore.MoveCell(sourceCell, targetCell);
+            _workbookStore.MoveCell(SourceCell, targetCell);
             await ClearAsync();
-
-            return clipboardText;
+        }
+        else
+        {
+            PasteInternal(targetCell);
         }
 
-        PasteInternal(targetCell);
-
-        return clipboardText;
+        CellPasted?.Invoke(this, EventArgs.Empty);
     }
 
     public void PasteInternal(CellKey targetCell)
@@ -135,8 +135,6 @@ public class Clipboard
 
         if (string.IsNullOrEmpty(rawInput))
             return;
-
-        CellStyle? style = _workbookStore.GetCellStyle(sourceCell);
 
         if (await SetClipboardTextAsync(rawInput))
         {
@@ -177,5 +175,10 @@ public class Clipboard
             await clipboard.ClearAsync();
 
         ClearInternal();
+    }
+
+    private void UpdateCellText(CellKey targetCell, string text)
+    {
+        _workbookStore.SetCellText(targetCell, text);
     }
 }
