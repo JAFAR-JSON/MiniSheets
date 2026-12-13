@@ -14,7 +14,6 @@ namespace MiniSheets.State;
 public class Clipboard
 {
     public string RawInput { get; private set; } = string.Empty;
-    public CellStyle? Style { get; private set; }
     public CellKey SourceCell { get; private set; }
     public ClipboardOperation Operation { get; private set; }
     public WorkbookStore _workbookStore;
@@ -49,12 +48,10 @@ public class Clipboard
         CancelPendingCut();
 
         string rawInput = _workbookStore.GetRawCellText(sourceCell);
-        CellStyle? style = _workbookStore.GetCellStyle(sourceCell);
 
         if (await SetClipboardTextAsync(rawInput))
         {
             RawInput = rawInput;
-            Style = style;
             SourceCell = sourceCell;
             Operation = ClipboardOperation.Copy;
         }
@@ -146,7 +143,6 @@ public class Clipboard
         if (await SetClipboardTextAsync(rawInput))
         {
             RawInput = rawInput;
-            Style = style;
             SourceCell = sourceCell;
             Operation = ClipboardOperation.Cut;
 
@@ -156,7 +152,7 @@ public class Clipboard
 
     public bool CancelPendingCut()
     {
-        if (PendingCutCellKey is not CellKey cutCell)
+        if (PendingCutCellKey == null)
             return false;
 
         ClearInternal();
@@ -169,7 +165,6 @@ public class Clipboard
         CellKey? previousCutCell = PendingCutCellKey;
 
         RawInput = string.Empty;
-        Style = null;
         SourceCell = new CellKey(0, 1);
         Operation = ClipboardOperation.Copy;
 
