@@ -90,14 +90,14 @@ public class WorkbookStore : ISpreadsheetEventPublisher
     public void PasteCell(CellKey sourceKey, CellKey targetKey)
     {
         var command =
-            new PasteCellSpreadsheetCommand(_spreadsheeetEngine, sourceKey, targetKey);
+            new PasteCellSpreadsheetCommand(_spreadsheetEngine, sourceKey, targetKey);
         NotifySubscribers(_commandHistory.Do(command));
     }
 
     public void MoveCell(CellKey sourceKey, CellKey targetKey)
     {
         var command =
-            new MoveCellSpreadsheetCommand(_spreadsheeetEngine, sourceKey, targetKey);
+            new MoveCellSpreadsheetCommand(_spreadsheetEngine, sourceKey, targetKey);
         NotifySubscribers(_commandHistory.Do(command));
     }
 
