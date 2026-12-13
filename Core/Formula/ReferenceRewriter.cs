@@ -86,7 +86,7 @@ public class ReferenceRewriter
 
         int newRow = cell.isRowFixed
             ? cell.Row
-            : cell.Row + columnsRight;
+            : cell.Row + rowsDown;
 
         var newCell = cell with
         {
@@ -147,6 +147,10 @@ public class ReferenceRewriter
             //     Start = ReplaceCellReferenceInAst(range.Start, oldKey, newKey),
             //     End = ReplaceCellReferenceInAst(range.End, oldKey, newKey)
             // },
+            case AstNode.Primary.Range range:
+                ReplaceCellReferenceInAst(range.Start, oldKey, newKey);
+                ReplaceCellReferenceInAst(range.End, oldKey, newKey);
+                break;
 
             case AstNode.Call call:
                 foreach (var arg in call.Arguments)
