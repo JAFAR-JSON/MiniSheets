@@ -719,8 +719,7 @@ public class GridView : Border
     private void RefreshVisibleCell(CellKey cellKey, Border visibleCell)
     {
         visibleCell.Background = GetCellFill(cellKey);
-        if (visibleCell != _selectedCell)
-            ResetCellBorder(visibleCell);
+        UpdateCellBorder(visibleCell);
 
         TextBlock? textBlock = visibleCell.Child switch
         {
@@ -1255,19 +1254,6 @@ public class GridView : Border
             .FirstOrDefault(cell =>
                 Grid.GetRow(cell) == row + 1 &&
                 Grid.GetColumn(cell) == column);
-    }
-
-    public void ApplyBorderToSelectedCell()
-    {
-        if (_selectedCell == null)
-            return;
-
-        var cellKey = GetCellKey(_selectedCell);
-        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style)
-            return;
-
-        _workbookStore.SetCellStyle(cellKey, style with { HasBorders = !style.HasBorders });
-        _selectedCell.Focus();
     }
 
     private void UpdateCellBorder(Border cell)

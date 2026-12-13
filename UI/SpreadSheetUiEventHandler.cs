@@ -158,12 +158,6 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _formulaBar.SetSelectedCell(e.cellName, e.text);
     }
 
-    private void ApplyBorderToSelectedCell(object? sender, EventArgs e)
-    {
-        _gridView.ApplyBorderToSelectedCell();
-        MarkDirty(sender, e);
-    }
-
     private void MoveDownToNextCell(object? sender, string text)
     {
         _gridView.UpdateSelectedCellContent(text);
@@ -333,6 +327,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         _workbookStore.SetCellStyle(cellKey, style with { TextColor = colour ?? "#000000" });
         MarkDirty(sender, EventArgs.Empty);
+    }
+
+    private void ApplyBorderToSelectedCell(object? sender, EventArgs e)
+    {
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style) return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { HasBorders = !style.HasBorders });
+        MarkDirty(sender, e);
     }
 
     private void SaveToFile(string path)
