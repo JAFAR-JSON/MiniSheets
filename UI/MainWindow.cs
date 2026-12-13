@@ -15,8 +15,8 @@ internal sealed class MainWindow : Window
     public MainWindow()
     {
         Title = "MiniSheets - Untitled";
-        Width = 960;
-        Height = 600;
+        Width = 1280;
+        Height = 800;
 
         var menuBar = new MenuBar();
         var formulaBar = new FormulaBar();
