@@ -29,9 +29,6 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         ;
     private bool   _workbookIsDirty = false;
 
-    // TODO: This is not good.
-    // The UI should only ever rely on WorkbookStore rather than on the workbook,
-    // or any other element.
     public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
     {
         _gridView = gridView;
@@ -72,6 +69,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.SettingsClicked += OpenSettingsScreen;
         _menuBar.ExitClicked += ExitClicked;
 
+        _toolBar.NewClicked += NewClicked;
+        _toolBar.OpenClicked += OpenClicked;
+        _toolBar.SaveClicked += SaveClicked;
         _toolBar.CopyButtonClicked += CopySelectedCellContent;
         _toolBar.PasteButtonClicked += PasteIntoSelectedCell;
         _toolBar.CutButtonClicked += CutSelectedCellContent;
@@ -99,11 +99,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
+        if (_gridView.CancelPendingCut())
+            return;
         _workbookStore.Undo();
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
+        if (_gridView.CancelPendingCut())
+            return;
         _workbookStore.Redo();
     }
 
@@ -152,12 +156,6 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void UpdateFormulaBar(object? sender, (string cellName, string text) e)
     {
         _formulaBar.SetSelectedCell(e.cellName, e.text);
-    }
-
-    private void ApplyBorderToSelectedCell(object? sender, EventArgs e)
-    {
-        _gridView.ApplyBorderToSelectedCell();
-        MarkDirty(sender, e);
     }
 
     private void MoveDownToNextCell(object? sender, string text)
@@ -294,6 +292,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         var style = _workbookStore.GetCellStyle(cellKey);
 
         // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
+        _gridView.CancelPendingCut();
         _workbookStore.SetCellStyle(cellKey, style with
         {
             Format = CellFormat.Currency,
@@ -328,6 +327,15 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         _workbookStore.SetCellStyle(cellKey, style with { TextColor = colour ?? "#000000" });
         MarkDirty(sender, EventArgs.Empty);
+    }
+
+    private void ApplyBorderToSelectedCell(object? sender, EventArgs e)
+    {
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style) return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { HasBorders = !style.HasBorders });
+        MarkDirty(sender, e);
     }
 
     private void SaveToFile(string path)

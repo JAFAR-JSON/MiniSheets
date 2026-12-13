@@ -1,5 +1,5 @@
-using MiniSheets.Shared;
 using MiniSheets.Core.Model;
+using MiniSheets.Shared;
 using System.Diagnostics;
 
 namespace MiniSheets.Core.Formula;
@@ -66,18 +66,6 @@ public class ReferenceRewriter
         }
     }
 
-    // public AstNode MoveReferencesCellInAst(AstNode.Primary.Cell n, int columnsRight, int rowsDown)
-    // {
-    //     int newColumn = n.Column + columnsRight;
-    //     int newRow = n.Row + rowsDown;
-    //
-    //     return (newColumn < ColumnEncodingConverter.Decode("A")
-    //             || ColumnEncodingConverter.Decode("ZZ") < newColumn
-    //             || newRow < 1
-    //             || 10000 < newRow)
-    //         ? new AstNode.Primary.Error.Ref()
-    //         : n with { Column = newColumn, Row = newRow, };
-    // }
     public void MoveReferencesCellInAst(AstNode.Primary.Cell cell, int columnsRight, int rowsDown)
     {
         int newColumn = cell.isColumnFixed
@@ -133,7 +121,6 @@ public class ReferenceRewriter
         return result;
     }
 
-    // TODO: Think about how ranges and fixed cells are calculated.
     private void ReplaceReferencesInAst(AstNode ast, CellKey oldKey, CellKey newKey)
     {
         switch (ast)
@@ -142,11 +129,6 @@ public class ReferenceRewriter
                 ReplaceCellReferenceInAst(cell, oldKey, newKey);
                 break;
 
-            // AstNode.Primary.Range range => range with
-            // {
-            //     Start = ReplaceCellReferenceInAst(range.Start, oldKey, newKey),
-            //     End = ReplaceCellReferenceInAst(range.End, oldKey, newKey)
-            // },
             case AstNode.Primary.Range range:
                 ReplaceCellReferenceInAst(range.Start, oldKey, newKey);
                 ReplaceCellReferenceInAst(range.End, oldKey, newKey);

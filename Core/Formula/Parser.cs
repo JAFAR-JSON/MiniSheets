@@ -190,7 +190,7 @@ public class Parser
                     t.IsColumnFixed,
                     t.Row,
                     t.IsRowFixed,
-                    ConvertTokenInfoToAstNodeInfo(cell.Info)
+                    ConvertTokenInfoToAstNodeInfo(t.Info)
                 );
             return new AstNode.Primary.Range(startCell, endCell);
         }
@@ -203,7 +203,7 @@ public class Parser
     private AstNodeInfo ConvertTokenInfoToAstNodeInfo(TokenInfo tokenInfo)
         => new AstNodeInfo
         {
-            Start  = tokenInfo.Start,
+            Start  = tokenInfo.Start + 1, // for the '=' at the beginning of the formula
             Length = tokenInfo.Length
         };
 
