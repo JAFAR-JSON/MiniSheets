@@ -14,9 +14,9 @@ public class AppSettings
         }
     } = GetSystemDefaultLocale();
 
-    public bool AutoSave = false;
-    public int AutoSaveMinutes = 5;
-    public AppWindow Window = new();
+    public bool AutoSave { get; set; } = false;
+    public int AutoSaveMinutes { get; set; } = 5;
+    public AppWindow Window { get; set; } = new();
 
     private bool _isUsingSystemDefault = true;
     public bool IsUsingSystemDefault { get => _isUsingSystemDefault; }
