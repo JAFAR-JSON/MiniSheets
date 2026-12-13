@@ -2,15 +2,13 @@ namespace MiniSheets.Core.Formula;
 
 public abstract record Token
 {
-    private Token() {}
-
     // Literals
     public sealed record Identifier(string Value) : Token;
     public sealed record Str(string Value) : Token;
     public sealed record Date(DateOnly Value) : Token;
     public sealed record Number(string Value) : Token;
     public sealed record Cell
-        (int Column, bool IsColumnFixed, int Row, bool IsRowFixed) : Token;
+        (int Column, bool IsColumnFixed, int Row, bool IsRowFixed, TokenInfo Info) : Token;
 
     // Keywords
     public sealed record Error (string Value) : Token;

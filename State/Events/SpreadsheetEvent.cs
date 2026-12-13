@@ -10,5 +10,6 @@ namespace MiniSheets.State;
 /// </summary>
 public abstract record SpreadsheetEvent
 {
-    public sealed record CellsChanged(List<CellKey> Cells) : SpreadsheetEvent;
+    public sealed record CellsChanged(IEnumerable<CellKey> Cells) : SpreadsheetEvent;
+    public sealed record Sequence    (IEnumerable<SpreadsheetEvent> Events) : SpreadsheetEvent;
 }
