@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
@@ -394,6 +395,29 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         _closeConfirmed = true;
         ExitClicked(sender, e);
+    }
+
+    internal void WindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            return;
+
+        if (e.Key != Key.N && e.Key != Key.O && e.Key != Key.S)
+            return;
+
+        // Finish editing the cell first
+        _gridView.FinishEditing();
+        _gridView.FinishFormulaBarEdit();
+        e.Handled = true;
+
+        if (e.Key == Key.N)
+            NewClicked(sender, e);
+        else if (e.Key == Key.O)
+            OpenClicked(sender, e);
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            SaveAsClicked(sender, e);
+        else
+            SaveClicked(sender, e);
     }
 
     // If the user cancelled it will return false

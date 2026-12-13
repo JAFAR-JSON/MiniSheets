@@ -33,6 +33,7 @@ internal sealed class MainWindow : Window
           (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
         workbookStore.AddSubscriber(uiHandler);
         Closing += uiHandler.WindowClosing;
+        KeyDown += uiHandler.WindowKeyDown;
 
         DockPanel.SetDock(menuBar, Dock.Top);
         DockPanel.SetDock(toolBar, Dock.Top);
