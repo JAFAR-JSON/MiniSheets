@@ -15,6 +15,8 @@ public sealed class MenuBar : Border
     public event EventHandler? TextColourClicked;
     public event EventHandler<CellFormat>? FormatClicked;
     public event EventHandler<CurrencySelectedEventArgs>? CurrencyClicked;
+    public event EventHandler? IncreaseDecimalsClicked;
+    public event EventHandler? DecreaseDecimalsClicked;
 
     public event EventHandler? UndoButtonClicked;
     public event EventHandler? RedoButtonClicked;
@@ -93,6 +95,14 @@ public sealed class MenuBar : Border
             else if (item == "Text colour")
             {
                 menuItem.Click += (_, _) => TextColourClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Increase decimals")
+            {
+                menuItem.Click += (_, _) => IncreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Decrease decimals")
+            {
+                menuItem.Click += (_, _) => DecreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
             }
             else if (item == "Number format")
             {

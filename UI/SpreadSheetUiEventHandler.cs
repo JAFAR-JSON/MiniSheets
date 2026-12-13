@@ -60,6 +60,8 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.TextColourClicked += ShowTextPalette;
         _menuBar.FormatClicked += FormatSelected;
         _menuBar.CurrencyClicked += CurrencySelected;
+        _menuBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
+        _menuBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _menuBar.UndoButtonClicked += UndoButtonClicked;
         _menuBar.RedoButtonClicked += RedoButtonClicked;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
