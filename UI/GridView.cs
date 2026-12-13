@@ -54,8 +54,6 @@ public class GridView : Border
     private bool _firstRowIsHeader;
     private CellKey? _pendingCutCellKey;
 
-    private readonly List<Border> _highlightedCells = new();
-
     public event EventHandler<(string cellName, string text)>? SelectedCellChanged;
     public event EventHandler<string>? StatusTextChanged;
     public event EventHandler? CellContentChanged;
@@ -259,9 +257,7 @@ public class GridView : Border
     {
         var cell = new Border
         {
-            Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.Parse("#83878da8")),
-            BorderThickness = new Thickness(0.6),
+            Background = GetCellFill(new CellKey(columnIndex - 1, rowIndex + 1)),
             Child = new TextBlock
             {
                 Text = _workbookStore.GetFormattedCellText(
@@ -270,7 +266,7 @@ public class GridView : Border
                 FontWeight = rowIndex == 0 && _firstRowIsHeader
                     ? FontWeight.Bold
                     : FontWeight.Normal,
-                Foreground = new SolidColorBrush(Color.Parse("#374151")),
+                Foreground = GetCellForeground(new CellKey(columnIndex - 1, rowIndex + 1)),
                 Padding = new Thickness(4, 0, 0, 0),
                 TextAlignment = TextAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -343,6 +339,7 @@ public class GridView : Border
 
         Grid.SetRow(cell, rowIndex + 1);
         Grid.SetColumn(cell, columnIndex);
+        ResetCellBorder(cell);
 
         return cell;
     }
@@ -694,8 +691,7 @@ public class GridView : Border
             CancelPendingCut();
             _workbookStore.SetCellText(cellKey, text);
 
-            List<CellKey> recalculatedCells = GetDirtyCellsDestructive();
-            RefreshVisibleCells(recalculatedCells);
+            RefreshVisibleCells(GetDirtyCellsDestructive());
             CellContentChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -720,6 +716,17 @@ public class GridView : Border
 
     private void RefreshVisibleCell(CellKey cellKey, Border visibleCell)
     {
+        visibleCell.Background = GetCellFill(cellKey);
+        if (visibleCell != _selectedCell)
+            ResetCellBorder(visibleCell);
+
+        TextBlock? textBlock = visibleCell.Child switch
+        {
+            TextBlock directTextBlock => directTextBlock,
+            Grid grid => grid.Children.OfType<TextBlock>().FirstOrDefault(),
+            _ => null
+        };
+
         if (visibleCell.Child is TextBox textBox)
         {
             textBox.Text = _workbookStore.GetRawCellText(cellKey);
@@ -727,7 +734,7 @@ public class GridView : Border
             return;
         }
 
-        if (visibleCell.Child is TextBlock textBlock)
+        if (textBlock != null)
         {
             if (IsFormulaBarDraftCell(cellKey) &&
                 _formulaBarDraftText is string draftText)
@@ -747,13 +754,24 @@ public class GridView : Border
         }
     }
 
-    private void SetCellForeground(CellKey cellKey, Control control)
+    private IBrush GetCellFill(CellKey cellKey)
+    {
+        string fill = _workbookStore.GetCellStyle(cellKey)?.Fill ?? "#FFFFFF";
+        return new SolidColorBrush(Color.Parse(fill));
+    }
+
+    private IBrush GetCellForeground(CellKey cellKey)
     {
         string foregroundColor =
             _workbookStore.GetCellValue(cellKey) is CellValue.Error
                 ? "#B00020"
-                : "#374151";
-        var foreground = new SolidColorBrush(Color.Parse(foregroundColor));
+                : _workbookStore.GetCellStyle(cellKey)?.TextColor ?? "#000000";
+        return new SolidColorBrush(Color.Parse(foregroundColor));
+    }
+
+    private void SetCellForeground(CellKey cellKey, Control control)
+    {
+        var foreground = GetCellForeground(cellKey);
 
         switch (control)
         {
@@ -977,38 +995,13 @@ public class GridView : Border
             FinishEditing();
         }
 
-        // Deselect previous cell
-        if (_selectedCell != null && _selectedCell != cellBorder)
-        {
-            if (_pendingCutCellKey is CellKey previousPendingCutCellKey &&
-                previousPendingCutCellKey.Equals(GetCellKey(_selectedCell)))
-            {
-                ApplyCutCellBorder(_selectedCell);
-            }
-            else if (!_highlightedCells.Contains(_selectedCell))
-            {
-                ResetCellBorder(_selectedCell);
-                _highlightedCells.Remove(_selectedCell);
-            }
-            else
-            {
-                PermenantlyHighlightCell(_selectedCell);
-            }
-        }
-
-        // Select current cell
+        Border? previousCell = _selectedCell;
         _selectedCell = cellBorder;
 
-        if (_pendingCutCellKey is CellKey selectedPendingCutCellKey &&
-            selectedPendingCutCellKey.Equals(GetCellKey(cellBorder)))
-        {
-            ApplyCutCellBorder(cellBorder);
-        }
-        else
-        {
-            cellBorder.BorderBrush = new SolidColorBrush(Color.Parse("#252627"));
-            cellBorder.BorderThickness = new Thickness(2);
-        }
+        if (previousCell != null && previousCell != cellBorder)
+            UpdateCellBorder(previousCell);
+
+        UpdateCellBorder(cellBorder);
         NotifySelectedCellChanged(cellBorder);
         StatusTextChanged?.Invoke(this, "Ready");
     }
@@ -1167,27 +1160,13 @@ public class GridView : Border
         _clipboard.ClearInternal();
         if (_visibleCells.TryGetValue(pendingCutCellKey, out Border? cell))
         {
-            RemoveCutCellBorder(cell);
-
-            if (cell == _selectedCell)
-            {
-                cell.BorderBrush = new SolidColorBrush(Color.Parse("#252627"));
-                cell.BorderThickness = new Thickness(2);
-            }
-            else if (_highlightedCells.Contains(cell))
-            {
-                PermenantlyHighlightCell(cell);
-            }
-            else
-            {
-                ResetCellBorder(cell);
-            }
+            UpdateCellBorder(cell);
         }
     }
 
-    private static void ApplyCutCellBorder(Border cell)
+    private void ApplyCutCellBorder(Border cell)
     {
-        ResetCellBorder(cell);
+        cell.BorderThickness = new Thickness(0);
         if (cell.Child is Grid existingGrid &&
             existingGrid.Children.OfType<Rectangle>().Any())
         {
@@ -1281,40 +1260,51 @@ public class GridView : Border
         if (_selectedCell == null)
             return;
 
-        if (!_highlightedCells.Contains(_selectedCell))
+        var cellKey = GetCellKey(_selectedCell);
+        if (_workbookStore.GetCellStyle(cellKey) is not CellStyle style)
+            return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { HasBorders = !style.HasBorders });
+        _selectedCell.Focus();
+    }
+
+    private void UpdateCellBorder(Border cell)
+    {
+        bool isPendingCut =
+            _pendingCutCellKey is CellKey pendingKey &&
+            pendingKey.Equals(GetCellKey(cell));
+
+        if (isPendingCut)
         {
-            // I'm not sure how to make this fit in with the refactor of MiniSheets.Core.Model;
-            // _sheet.GetCell
-            //     (new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell) - 1))
-            //     .IsStyled = true;
+            ApplyCutCellBorder(cell);
+            return;
+        }
 
-            // Right now make hasBorders true, will have to figure out what to do with the multiple style types
-            // _sheet.GetCell(new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell) - 1)).StyleId.HasBorders = true;
+        RemoveCutCellBorder(cell);
 
-            _highlightedCells.Add(_selectedCell);
-            _selectedCell.Focus();
+        if (cell == _selectedCell)
+        {
+            cell.BorderBrush = new SolidColorBrush(Color.Parse("#252627"));
+            cell.BorderThickness = new Thickness(2);
         }
         else
         {
-            // _sheet.GetCell(new CellKey(Grid.GetColumn(_selectedCell) - 1, Grid.GetRow(_selectedCell) - 1)).StyleId.HasBorders = false;
-
-            _highlightedCells.Remove(_selectedCell);
-            _selectedCell.BorderBrush = new SolidColorBrush(Color.Parse("#252627"));
-            _selectedCell.BorderThickness = new Thickness(2);
-            _selectedCell.Focus();
+            ResetCellBorder(cell);
         }
     }
 
-    private static void PermenantlyHighlightCell(Border cell)
+    private void ResetCellBorder(Border cell)
     {
-        cell.BorderBrush = new SolidColorBrush(Color.Parse("#565b5f"));
-        cell.BorderThickness = new Thickness(2);
-    }
-
-    private static void ResetCellBorder(Border cell)
-    {
-        cell.BorderBrush = new SolidColorBrush(Color.Parse("#83878da8"));
-        cell.BorderThickness = new Thickness(0.6);
+        if (_workbookStore.GetCellStyle(GetCellKey(cell))?.HasBorders == true)
+        {
+            cell.BorderBrush = Brushes.Black;
+            cell.BorderThickness = new Thickness(1.2);
+        }
+        else
+        {
+            cell.BorderBrush = new SolidColorBrush(Color.Parse("#83878da8"));
+            cell.BorderThickness = new Thickness(0.6);
+        }
     }
 
     public void FinishEditing()

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using MiniSheets.Core.Model;
@@ -16,6 +17,11 @@ public sealed class ToolBar : Border
     public event EventHandler? IncreaseDecimalsClicked;
     public event EventHandler? DecreaseDecimalsClicked;
     public event EventHandler<CurrencySelectedEventArgs>? CurrencySelected;
+    public event EventHandler<string?>? FillColourSelected;
+    public event EventHandler<string?>? TextColourSelected;
+
+    private Button? _fillButton;
+    private Button? _textButton;
 
     public event EventHandler? NewClicked;
     public event EventHandler? OpenClicked;
@@ -138,8 +144,79 @@ public sealed class ToolBar : Border
         {
             button.Click += (_, _) => DecreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
         }
+        else if (title == "Fill")
+        {
+            button.Flyout = CreateColourPalette(colour => FillColourSelected?.Invoke(this, colour));
+            _fillButton = button;
+        }
+        else if (title == "Text")
+        {
+            button.Flyout = CreateColourPalette(colour => TextColourSelected?.Invoke(this, colour));
+            _textButton = button;
+        }
 
         return button;
+    }
+
+    public void ShowFillPalette()
+    {
+        _fillButton?.Flyout?.ShowAt(_fillButton);
+    }
+
+    public void ShowTextPalette()
+    {
+        _textButton?.Flyout?.ShowAt(_textButton);
+    }
+
+    // Null means no colour
+    private Flyout CreateColourPalette(Action<string?> colourSelected)
+    {
+        var flyout = new Flyout();
+        var swatches = new UniformGrid { Columns = 8 };
+
+        foreach (var colour in CellStyle.PaletteColours)
+        {
+            var swatch = new Border
+            {
+                Width = 22,
+                Height = 22,
+                Margin = new Thickness(2),
+                Background = new SolidColorBrush(Color.Parse(colour)),
+                BorderBrush = new SolidColorBrush(Color.Parse("#b8bec8")),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(2),
+            };
+
+            swatch.PointerPressed += (_, e) =>
+            {
+                if (!e.GetCurrentPoint(swatch).Properties.IsLeftButtonPressed) return;
+                colourSelected(colour);
+                flyout.Hide();
+            };
+
+            swatches.Children.Add(swatch);
+        }
+
+        var noColourButton = new Button
+        {
+            Content = "No colour",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(2, 6, 2, 0),
+        };
+
+        noColourButton.Click += (_, _) =>
+        {
+            colourSelected(null);
+            flyout.Hide();
+        };
+
+        flyout.Content = new StackPanel
+        {
+            Children = { swatches, noColourButton }
+        };
+
+        return flyout;
     }
 
     private ComboBox CreateCurrencyComboBox()

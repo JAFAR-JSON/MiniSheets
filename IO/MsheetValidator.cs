@@ -20,11 +20,7 @@ public class MsheetValidator
     private const int maxRowHeight   = 400;
 
     // The 16 colours of the palette (3.4.5), a style can't use any other colour.
-    private static readonly HashSet<string> paletteColours = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "#000000", "#7F7F7F", "#D9D9D9", "#FFFFFF", "#C00000", "#FF0000", "#FFC000", "#FFFF00",
-        "#92D050", "#00B050", "#00B0F0", "#0070C0", "#002060", "#7030A0", "#F4B183", "#BDD7EE"
-    };
+    private static readonly HashSet<string> paletteColours = new(CellStyle.PaletteColours, StringComparer.OrdinalIgnoreCase);
 
     private static readonly char[] forbiddenNameChars = { '!', ':', '/', '\\', '?', '*', '[', ']' };
 
