@@ -48,14 +48,20 @@ public class SettingsService
 
     public AppSettings Load()
     {
-        string text = FileService.Load(_logFullPath);
-
         try
         {
+            string text = FileService.Load(_logFullPath);
+
             if (JsonSerializer.Deserialize<AppSettings>(text) is not AppSettings settings)
                 settings = new AppSettings();
 
             return settings;
+        }
+        catch (IOException)
+        {
+            var appSettings = new AppSettings();
+            Save(appSettings);
+            return appSettings;
         }
         catch (JsonException)
         {
