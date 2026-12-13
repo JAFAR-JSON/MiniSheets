@@ -1060,7 +1060,7 @@ public class GridView : Border
 
         var serializer = new CsvSerializer();
         var workbook = serializer.Deserialize(csvValues);
-        _workbookStore.SetCsvWorkbook(workbook);
+        _workbookStore.SetWorkbookUndoable(workbook);
         _firstRowIsHeader = isFirstRowHeader;
 
         foreach (var visibleCell in _visibleCells)

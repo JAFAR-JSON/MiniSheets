@@ -112,10 +112,17 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     {
         switch (spreadsheetEvent)
         {
-            case SpreadsheetEvent.CellsChanged e:
+            case SpreadsheetEvent.CellsChanged cellsChanged:
                 {
-                    _gridView.AddDirtyCells(e.Cells);
+                    _gridView.AddDirtyCells(cellsChanged.Cells.ToList());
                     _gridView.RefreshVisibleCells();
+                }
+                break;
+
+            case SpreadsheetEvent.Sequence sequence:
+                foreach (var e in sequence.Events)
+                {
+                    Update(e);
                 }
                 break;
             
