@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using MiniSheets.Platform;
 
 namespace MiniSheets.IO;
 
@@ -50,11 +51,11 @@ public class CsvReader
         }
         catch (DecoderFallbackException exception)
         {
-            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+            new Logger().Log(LoggerErrorLevel.ERROR, $"Could not read \"{filePath}\" as UTF-8 text. {exception.Message}");
         }
         catch (IOException exception)
         {
-            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+            new Logger().Log(LoggerErrorLevel.ERROR, $"Could not read \"{filePath}\" as UTF-8 text. {exception.Message}");
         }
 
         return fullText;
