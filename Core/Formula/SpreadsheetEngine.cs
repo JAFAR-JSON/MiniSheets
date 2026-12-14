@@ -79,7 +79,7 @@ public class SpreadsheetEngine
 
         cell.Raw = text;
         cell.Ast = _parser.Parse(cell.Raw, ref cell.StyleId);
-        Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
+        // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
 
@@ -117,7 +117,7 @@ public class SpreadsheetEngine
 
         foreach (CellKey recalculatedCellKey in cellKeys)
         {
-            // Console.WriteLine($"DEBUG: CalculateCells.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
+            Console.WriteLine($"DEBUG: CalculateCells.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
@@ -125,9 +125,9 @@ public class SpreadsheetEngine
                 recalculatedCell.Ast =
                     _parser.Parse(recalculatedCell.Raw, ref recalculatedCell.StyleId);
             }
-            // Console.WriteLine($"DEBUG: CalculateCells.Ast({recalculatedCell.Ast})");
+            Console.WriteLine($"DEBUG: CalculateCells.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            // Console.WriteLine($"DEBUG: CalculateCell.Value({recalculatedCell.Value})");
+            Console.WriteLine($"DEBUG: CalculateCell.Value({recalculatedCell.Value})");
         }
 
         return cellKeys;

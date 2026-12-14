@@ -24,7 +24,8 @@ public class ValueFormatter
     }
 
     public string Format(Cell cell)
-        => cell.Value switch
+    {
+        string formatted = cell.Value switch
         {
             CellValue.Empty   v => "",
             CellValue.Number  v => FormatDouble(cell, v.Value),
@@ -35,6 +36,12 @@ public class ValueFormatter
             CellValue.Error   v => v.ToText(),
             _ => throw new UnreachableException()
         };
+
+        if (!string.IsNullOrEmpty(formatted))
+            Console.WriteLine($"DEBUG: Format({formatted})");
+
+        return formatted;
+    }
 
     /// <summary>
     /// Produces string based on the rules as defined in section 3.4.3;
@@ -75,6 +82,7 @@ public class ValueFormatter
 
     private string DisplayGeneralNumberRule(CellStyle style, double d)
     {
+        Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.double(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
@@ -99,6 +107,7 @@ public class ValueFormatter
 
     private string DisplayGeneralNumberRule(CellStyle style, decimal d)
     {
+        Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.decimal(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
@@ -129,6 +138,7 @@ public class ValueFormatter
 
     private string DisplayNumberRule(CellStyle style, double d)
     {
+        Console.WriteLine($"DEBUG: DisplayNumberRule(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
@@ -144,6 +154,7 @@ public class ValueFormatter
 
     private string DisplayCurrencyRule(CellStyle style, decimal d)
     {
+        Console.WriteLine($"DEBUG: DisplayCurrencyRule(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);

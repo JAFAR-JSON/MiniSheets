@@ -47,13 +47,11 @@ public class ValueParser
         };
 
     public CellValue? AttemptParseNumber(string raw)
-    {
-        return AttemptParseDecimal(raw) switch
+        => AttemptParseDecimal(raw) switch
         {
             decimal d => new CellValue.Number((double) d),
             _ => null
         };
-    }
 
     /// <summary>
     /// Attempts to parse currency.
@@ -81,18 +79,26 @@ public class ValueParser
                     Decimals = 2,
                     Currency = currencyType,
                 };
+            else if (style.Format is CellFormat.Currency)
+                style = style with
+                {
+                    Currency = currencyType,
+                };
         }
         else
         {
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
-        styleId = _styleManager.SetStyle(style);
-        // Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
 
-        return AttemptParseDecimal(raw) is decimal d
-            ? new CellValue.Decimal(d)
-            : null;
+        // SetStyle has to happen inside of this 'if', since AttemptParseDecimal can fail.
+        if (AttemptParseDecimal(raw) is decimal d)
+        {
+            styleId = _styleManager.SetStyle(style);
+            return new CellValue.Decimal(d);
+        }
+
+        return null;
     }
 
     private (string, CurrencyType)? AttemptParseCurrencyInner(string initText)
