@@ -24,15 +24,13 @@ public class Evaluator
     };
 
     private readonly WorkbookController _workbookController;
-    private readonly StyleManager _styleManager;
 
     private Workbook _workbook => _workbookController.GetWorkbook();
 
     public Evaluator
-        (WorkbookController workbookController, StyleManager styleManager)
+        (WorkbookController workbookController)
     {
         _workbookController = workbookController;
-        _styleManager = styleManager;
     }
 
     /// <summary>
@@ -120,13 +118,13 @@ public class Evaluator
         return new CellValue.Error.Value();
     }
 
-    private CellValue EvaluateNumber(string canonizedString)
+    private CellValue EvaluateNumber(string canonizedText)
     {
         // We're assuming that the number here is canonized (WHICH IT SHOULD BE).
         try
         {
             return new CellValue.Number
-                (Convert.ToDouble(canonizedString));
+                (Convert.ToDouble(canonizedText));
         }
         catch (FormatException)
         {
@@ -146,19 +144,19 @@ public class Evaluator
         return unaryOperator switch
         {
             UnaryAstNodeOperator.Negate
-                => AttemptConvertByNegate(body),
+                => EvaluateUnaryNegate(body),
 
             UnaryAstNodeOperator.Plus
-                => AttemptConvertByArithmetic(body),
+                => EvaluateUnaryArithmetic(body),
 
             UnaryAstNodeOperator.Percentify
-                => AttemptConvertByPercent(body),
+                => EvaluateUnaryPercent(body),
 
             _ => throw new UnreachableException(astUnary.ToString())
         };
     }
 
-    private CellValue AttemptConvertByNegate(CellValue body)
+    private CellValue EvaluateUnaryNegate(CellValue body)
         => body switch
         {
             CellValue.Empty v
@@ -184,7 +182,7 @@ public class Evaluator
             _ => throw new UnreachableException(body.ToString())
         };
 
-    private CellValue AttemptConvertByArithmetic(CellValue body)
+    private CellValue EvaluateUnaryArithmetic(CellValue body)
         => body switch
         {
             CellValue.Empty v
@@ -211,8 +209,8 @@ public class Evaluator
             _ => throw new UnreachableException(body.ToString())
         };
     
-    private CellValue AttemptConvertByPercent(CellValue body)
-        => AttemptConvertByArithmetic(body) switch
+    private CellValue EvaluateUnaryPercent(CellValue body)
+        => EvaluateUnaryArithmetic(body) switch
         {
             CellValue.Number v
                 => v with { Value = v.Value / 100 },
@@ -1063,7 +1061,7 @@ public class Evaluator
     }
 
     private CellValue EvaluateArgument(AstNode argument)
-        => AttemptConvertByArithmetic(Evaluate(argument));
+        => EvaluateUnaryArithmetic(Evaluate(argument));
 
     /// <summary>
     /// Yields the CellValue of every Cell in range.<br/>

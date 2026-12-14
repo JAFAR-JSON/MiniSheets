@@ -37,10 +37,10 @@ public class SpreadsheetEngine
         _workbookController = new WorkbookController(_workbook);
         _recalculator = new Recalculator(_workbookController);
         _styleManager = new StyleManager(_workbookController);
-        _evaluator = new Evaluator(_workbookController, _styleManager);
         _valueParser = new ValueParser(_localeSettings, _styleManager);
-        _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
         _parser = new Parser(_formulaParser, _valueParser, _styleManager);
+        _evaluator = new Evaluator(_workbookController);
+        _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
         _workbookController.AddSubscriber(_recalculator);
 

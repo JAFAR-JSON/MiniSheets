@@ -55,6 +55,15 @@ public class ValueParser
         };
     }
 
+    /// <summary>
+    /// Attempts to parse currency
+    /// NOTE: Makes changes to cell's style in some cases.
+    /// If finds currency text inside
+    /// and the cell's format is general, will convert it to a currency cell.
+    /// If it finds no currency text, it will set the cell's currency to the locale's
+    /// default currency.
+    /// To see more, go to section 3.4.1 and check the "Handler's tried" column.
+    /// </summary>
     public AstNode? AttemptParseCurrency(Cell cell)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
