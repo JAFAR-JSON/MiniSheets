@@ -99,16 +99,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
-        if (_gridView.CancelPendingCut())
+        if (_gridView.CancelPendingCut() || !_workbookStore.CanUndo)
             return;
         _workbookStore.Undo();
+        MarkDirty(sender, e);
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
-        if (_gridView.CancelPendingCut())
+        if (_gridView.CancelPendingCut() || !_workbookStore.CanRedo)
             return;
         _workbookStore.Redo();
+        MarkDirty(sender, e);
     }
 
     private void RefreshVisibleCells(object? sender, string text)
@@ -288,6 +290,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         var style = _workbookStore.GetCellStyle(cellKey);
         _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals + 1 });
+        MarkDirty(sender, e);
     }
 
     private async void DecreaseDecimalsClicked(object? sender, EventArgs e)
@@ -297,6 +300,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         var style = _workbookStore.GetCellStyle(cellKey);
         _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals - 1 });
+        MarkDirty(sender, e);
     }
 
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
