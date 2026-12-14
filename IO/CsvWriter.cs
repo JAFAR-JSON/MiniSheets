@@ -68,11 +68,11 @@ public class CsvWriter
                 writer.WriteLine(line);
             }
             sheet.Name = fileName;
+            new Logger().Log(LoggerErrorLevel.INFO, $"Exported {filePath}");
         }
-        catch (IOException ex)
+        catch (IOException exception)
         {
-            // Change this to message box pop up later
-            Console.WriteLine($"Could not export to \"{fileName}\": {ex.Message}");
+            new Logger().Log(LoggerErrorLevel.ERROR, $"Could not export to \"{filePath}\": {exception.Message}");
         }
     }
 
