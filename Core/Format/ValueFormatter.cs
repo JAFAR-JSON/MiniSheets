@@ -75,7 +75,7 @@ public class ValueFormatter
 
     private string DisplayGeneralNumberRule(CellStyle style, double d)
     {
-        Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.double(d: {d})");
+        // Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.double(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
@@ -100,7 +100,7 @@ public class ValueFormatter
 
     private string DisplayGeneralNumberRule(CellStyle style, decimal d)
     {
-        Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.decimal(d: {d})");
+        // Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.decimal(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
@@ -131,7 +131,7 @@ public class ValueFormatter
 
     private string DisplayNumberRule(CellStyle style, double d)
     {
-        Console.WriteLine($"DEBUG: DisplayNumberRule(d: {d})");
+        // Console.WriteLine($"DEBUG: DisplayNumberRule(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
@@ -147,7 +147,7 @@ public class ValueFormatter
 
     private string DisplayCurrencyRule(CellStyle style, decimal d)
     {
-        Console.WriteLine($"DEBUG: DisplayCurrencyRule(d: {d})");
+        // Console.WriteLine($"DEBUG: DisplayCurrencyRule(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);

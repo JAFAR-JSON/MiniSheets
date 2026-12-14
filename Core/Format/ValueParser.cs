@@ -133,7 +133,7 @@ public class ValueParser
     private decimal? AttemptParseDecimal(string text)
     {
         string? canonizedText = NumberCanonizer.Canonize(text);
-        Console.WriteLine($"DEBUG: AttemptParseDecimal(canonizedText: {canonizedText})");
+        // Console.WriteLine($"DEBUG: AttemptParseDecimal(canonizedText: {canonizedText})");
         if (canonizedText is null)
         {
             return null;
