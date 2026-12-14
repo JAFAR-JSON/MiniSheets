@@ -256,9 +256,16 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
+            new Logger().Log(LoggerErrorLevel.INFO, $"Opened {path}");
         }
-        catch (Exception)
+        catch (WorkbookFileException exception)
         {
+            new Logger().Log(LoggerErrorLevel.WARN, $"Rejected {path}: {exception.Message}");
+            _statusBar.SetStatusText("Could not open the file");
+        }
+        catch (Exception exception)
+        {
+            new Logger().Log(LoggerErrorLevel.ERROR, $"Open failed: {path}: {exception.Message}", exception);
             _statusBar.SetStatusText("Could not open the file");
         }
     }
@@ -381,9 +388,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Saved");
+            new Logger().Log(LoggerErrorLevel.INFO, $"Saved {path}");
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            new Logger().Log(LoggerErrorLevel.ERROR, $"Save failed: {path}: {exception.Message}", exception);
             _statusBar.SetStatusText("Could not save the file");
         }
     }
