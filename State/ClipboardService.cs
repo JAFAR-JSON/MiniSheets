@@ -79,7 +79,7 @@ public class Clipboard
             return;
 
         var clipboardText = await clipboard.TryGetTextAsync();
-        if (string.IsNullOrEmpty(clipboardText))
+        if (clipboardText is null)
             return;
 
         bool isInternal = clipboardText == RawInput;
@@ -133,7 +133,7 @@ public class Clipboard
 
         string rawInput = _workbookStore.GetRawCellText(sourceCell);
 
-        if (string.IsNullOrEmpty(rawInput))
+        if (rawInput is null)
             return;
 
         if (await SetClipboardTextAsync(rawInput))
