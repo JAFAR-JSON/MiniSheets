@@ -15,8 +15,10 @@ internal sealed class MainWindow : Window
     public MainWindow()
     {
         Title = "MiniSheets - Untitled";
-        Width = 960;
-        Height = 600;
+        Width = 1280;
+        Height = 800;
+        MinWidth = 800;
+        MinHeight = 600;
 
         var menuBar = new MenuBar();
         var formulaBar = new FormulaBar();
@@ -34,6 +36,7 @@ internal sealed class MainWindow : Window
           (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, settingsService, localeSettings);
         workbookStore.AddSubscriber(uiHandler);
         Closing += uiHandler.WindowClosing;
+        KeyDown += uiHandler.WindowKeyDown;
 
         DockPanel.SetDock(menuBar, Dock.Top);
         DockPanel.SetDock(toolBar, Dock.Top);

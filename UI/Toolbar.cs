@@ -19,9 +19,15 @@ public sealed class ToolBar : Border
     public event EventHandler<CurrencySelectedEventArgs>? CurrencySelected;
     public event EventHandler<string?>? FillColourSelected;
     public event EventHandler<string?>? TextColourSelected;
+    public event EventHandler<CellFormat>? FormatSelected;
 
     private Button? _fillButton;
     private Button? _textButton;
+    private ComboBox? _formatComboBox;
+
+    public event EventHandler? NewClicked;
+    public event EventHandler? OpenClicked;
+    public event EventHandler? SaveClicked;
 
     public ToolBar()
     {
@@ -77,6 +83,7 @@ public sealed class ToolBar : Border
                     Margin = new Thickness(0),
                     Padding = new Thickness(2, 4)
                 },
+                CreateFormatComboBox(),
                 CreateCurrencyComboBox(),
                 CreateToolButton(".00+"),
                 CreateToolButton(".00-")
@@ -108,6 +115,22 @@ public sealed class ToolBar : Border
         {
             button.Click += (_, _) => PasteButtonClicked?.Invoke(this, EventArgs.Empty);
         }
+        else if (title == "Cut")
+        {
+            button.Click += (_, _) => CutButtonClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "New")
+        {
+            button.Click += (_, _) => NewClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "Open")
+        {
+            button.Click += (_, _) => OpenClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "Save")
+        {
+            button.Click += (_, _) => SaveClicked?.Invoke(this, EventArgs.Empty);
+        }
         else if (title == "Undo")
         {
             button.Click += (_, _) => UndoButtonClicked?.Invoke(this, EventArgs.Empty);
@@ -115,10 +138,6 @@ public sealed class ToolBar : Border
         else if (title == "Redo")
         {
             button.Click += (_, _) => RedoButtonClicked?.Invoke(this, EventArgs.Empty);
-        }
-        else if (title == "Cut")
-        {
-            button.Click += (_, _) => CutButtonClicked?.Invoke(this, EventArgs.Empty);
         }
         else if (title == ".00+")
         {
@@ -201,6 +220,45 @@ public sealed class ToolBar : Border
         };
 
         return flyout;
+    }
+
+    public void ShowFormat(CellFormat format)
+    {
+        if (_formatComboBox != null)
+            _formatComboBox.SelectedItem = format;
+    }
+
+    private ComboBox CreateFormatComboBox()
+    {
+        var comboBox = new ComboBox
+        {
+            Width = 120,
+            Height = 30,
+            ItemsSource = Enum.GetValues<CellFormat>(),
+            SelectedItem = CellFormat.General,
+
+            Background = Brushes.Transparent,
+            BorderBrush = new SolidColorBrush(Color.Parse("#6a6c7070")),
+            BorderThickness = new Thickness(1),
+
+            Foreground = new SolidColorBrush(Color.Parse("#1f2937")),
+            CornerRadius = new CornerRadius(3),
+
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+
+            Padding = new Thickness(4, 2),
+        };
+
+        comboBox.SelectionChanged += (_, e)
+            =>
+            {
+                if (comboBox.SelectedItem is CellFormat format)
+                    FormatSelected?.Invoke(this, format);
+            };
+
+        _formatComboBox = comboBox;
+        return comboBox;
     }
 
     private ComboBox CreateCurrencyComboBox()

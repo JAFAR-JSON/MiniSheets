@@ -52,7 +52,7 @@ public class Sheet
         {
             return Cells.Keys
                 .Select(key => key.Row)
-                .DefaultIfEmpty(0)
+                .DefaultIfEmpty(1)
                 .Max();
         }
     }

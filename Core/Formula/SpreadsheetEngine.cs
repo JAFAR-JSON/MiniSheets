@@ -126,9 +126,7 @@ public class SpreadsheetEngine
         Cell cell = _workbook.GetCell(cellKey);
 
         cell.StyleId = _styleManager.SetStyle(style);
-        return SetCellText(cellKey, cell.Raw); // Not entirely sure if this is necessary.
-                                               // If it is, although inefficient,
-                                               // this is the simplest way of doing this.
+        return SetCellText(cellKey, cell.Raw); 
     }
 
     public SpreadsheetEvent.CellsChanged SetCellStyleAndText(CellKey cellKey, CellStyle style, string text)
@@ -136,9 +134,7 @@ public class SpreadsheetEngine
         Cell cell = _workbook.GetCell(cellKey);
 
         cell.StyleId = _styleManager.SetStyle(style);
-        return SetCellText(cellKey, text); // Not entirely sure if this is necessary.
-                                           // If it is, although inefficient,
-                                           // this is the simplest way of doing this.
+        return SetCellText(cellKey, text); 
     }
 
     public SpreadsheetEvent.CellsChanged PasteCell(CellKey sourceKey, CellKey targetKey)
@@ -147,7 +143,7 @@ public class SpreadsheetEngine
         if (sourceCell.Ast is AstNode sourceAst)
         {
             int columnsRight = targetKey.Column - sourceKey.Column;
-            int rowsDown     = targetKey.Column - sourceKey.Column;
+            int rowsDown     = targetKey.Row - sourceKey.Row;
 
             if (_referenceRewriter.MoveReferences(sourceCell, columnsRight, rowsDown) is not string replaced)
                 replaced = new AstNode.Primary.Error.Ref().ToText();
@@ -201,6 +197,7 @@ public class SpreadsheetEngine
 
     public Workbook GetWorkbook()
         => _workbook;
+
 
     public CellValue GetCellValue(CellKey cellKey)
     {

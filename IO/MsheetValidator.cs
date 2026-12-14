@@ -75,7 +75,7 @@ public class MsheetValidator
                 throw new WorkbookFileException($"{where}: invalid width of column {pair.Key}");
         }
 
-        // Row indexes start from 0 here, like the column ones (8.2.2).
+        // Row-height keys in the file format start from 0 (8.2.2).
         foreach (KeyValuePair<int, int> pair in sheet.RowHeights ?? new())
         {
             if (pair.Key < 0 || pair.Key >= maxRow || pair.Value < minRowHeight || pair.Value > maxRowHeight)
