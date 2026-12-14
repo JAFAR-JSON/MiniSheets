@@ -1,5 +1,9 @@
 namespace MiniSheets.State;
 
+/// <summary>
+/// Responsible for executing the functions associated with individual SpreadsheetCommands,
+/// and storing them.
+/// </summary>
 public class SpreadsheetCommandHistory
 {
     private readonly List<SpreadsheetCommand> _commands = new();
