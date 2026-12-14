@@ -17,7 +17,6 @@ namespace MiniSheets.Core.Format;
 /// </summary>
 public class ValueParser
 {
-    private readonly Parser         _parser        ;
     private readonly LocaleSettings _localeSettings;
     private readonly StyleManager   _styleManager  ;
 
@@ -33,55 +32,13 @@ public class ValueParser
         );
 
     public ValueParser
-        (Parser parser, LocaleSettings localeSettings, StyleManager styleManager)
+        (LocaleSettings localeSettings, StyleManager styleManager)
     {
-        _parser = parser;
         _localeSettings = localeSettings;
         _styleManager = styleManager;
     }
 
-    public AstNode Parse(Cell cell)
-    {
-        string text = cell.Raw;
-        CellFormat format = _styleManager.GetStyle(cell.StyleId).Format;
-
-        if (string.IsNullOrEmpty(text))
-        {
-            return new AstNode.Literal(new CellValue.Empty());
-        }
-
-        if (text.Length >= 1 && text[0] == '\'')
-        {
-            return new AstNode.Literal(new CellValue.Text(text.Substring(1)));
-        }
-        else if (text.Length >= 1 && text[0] == '=')
-        {
-            return format is CellFormat.Text
-                ? new AstNode.Literal(new CellValue.Text(text))
-                : _parser.ParseText(text.Substring(1));
-        }
-
-        return format switch
-        {
-            CellFormat.General => HandleBoolean(cell)
-                ?? HandleNumber(cell)
-                ?? HandleCurrency(cell)
-                ?? HandleDate(cell)
-                ?? new AstNode.Literal(new CellValue.Text(text)),
-
-            CellFormat.Text => new AstNode.Literal(new CellValue.Text(text)),
-
-            CellFormat.Number   => HandleNumber  (cell) ?? ReturnError(),
-            CellFormat.Currency => HandleCurrency(cell) ?? ReturnError(),
-            CellFormat.Date     => HandleDate    (cell) ?? ReturnError(),
-            _ => ReturnError()
-        };
-    }
-
-    private AstNode ReturnError()
-        => new AstNode.Literal(new CellValue.Error.Value());
-
-    public AstNode? HandleBoolean(Cell cell)
+    public AstNode? AttemptParseBoolean(Cell cell)
         => cell.Raw.ToUpper() switch
         {
             "TRUE"  => new AstNode.Literal(new CellValue.Bool(true )),
@@ -89,7 +46,7 @@ public class ValueParser
             _ => null
         };
 
-    private AstNode? HandleNumber(Cell cell)
+    public AstNode? AttemptParseNumber(Cell cell)
     {
         return AttemptParseDecimal(cell.Raw) switch
         {
@@ -98,12 +55,12 @@ public class ValueParser
         };
     }
 
-    private AstNode? HandleCurrency(Cell cell)
+    public AstNode? AttemptParseCurrency(Cell cell)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
             throw new UnreachableException();
 
-        if (AttemptParseCurrency(cell.Raw) is (string withoutCurrency , CurrencyType currencyType))
+        if (AttemptParseCurrencyInner(cell.Raw) is (string withoutCurrency , CurrencyType currencyType))
         {
             if (style.Format is CellFormat.General)
                 style = style with
@@ -126,7 +83,7 @@ public class ValueParser
             : null;
     }
 
-    private (string, CurrencyType)? AttemptParseCurrency(string initText)
+    private (string, CurrencyType)? AttemptParseCurrencyInner(string initText)
     {
         string text = initText.Trim();
         CurrencyType? currencyTypeOrNull = null;
@@ -174,16 +131,16 @@ public class ValueParser
         }
     }
 
-    public AstNode? HandleDate(Cell cell)
+    public AstNode? AttemptParseDate(Cell cell)
     {
         string text = cell.Raw.Trim();
 
-        return HandleDateWithFormat(text, _localeSettings.ShortDate)
-            ?? HandleDateWithFormat(text, "yyyy-MM-dd")
+        return AttemptParseDateWithFormat(text, _localeSettings.ShortDate)
+            ?? AttemptParseDateWithFormat(text, "yyyy-MM-dd")
             ?? null;
     }
 
-    private AstNode? HandleDateWithFormat(string text, string format)
+    private AstNode? AttemptParseDateWithFormat(string text, string format)
     {
         try
         {

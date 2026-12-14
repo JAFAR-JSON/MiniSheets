@@ -8,7 +8,7 @@ public class ParserTests
     [Fact]
     public void Parser_ComplexArithmeticFormula_Correct()
     {
-        Parser parser = new Parser();
+        FormulaParser parser = new FormulaParser();
         Token[] tokens =
         {
             new Token.Number("2"),

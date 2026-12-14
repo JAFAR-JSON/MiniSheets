@@ -13,8 +13,6 @@ public class Lexer
     private string _text = ""; // Stores the string that is being parsed.
     private int _current = 0; // Current position inside the `_text`.
 
-    public Lexer() {}
-
     public Token[]? TokenizeText(string text)
     {
         _text = text;

@@ -15,26 +15,32 @@ namespace MiniSheets.Core.Formula;
 public class SpreadsheetEngine
 {
     private Workbook _workbook;
-    private readonly Parser _parser = new();
-    private readonly ReferenceRewriter _referenceRewriter = new();
     private readonly LocaleSettings _localeSettings;
+    private readonly ReferenceRewriter _referenceRewriter;
+    private readonly Lexer _lexer;
+    private readonly FormulaParser _formulaParser;
     private readonly WorkbookController _workbookController;
     private readonly Recalculator _recalculator;
     private readonly StyleManager _styleManager;
     private readonly Evaluator _evaluator;
     private readonly ValueParser _valueParser;
     private readonly ValueFormatter _valueFormatter;
+    private readonly Parser _parser;
 
     public SpreadsheetEngine(Workbook workbook, LocaleSettings localeSettings)
     {
         _workbook = workbook;
         _localeSettings = localeSettings;
+        _referenceRewriter = new ReferenceRewriter();
+        _lexer = new Lexer();
+        _formulaParser = new FormulaParser(_lexer);
         _workbookController = new WorkbookController(_workbook);
         _recalculator = new Recalculator(_workbookController);
         _styleManager = new StyleManager(_workbookController);
         _evaluator = new Evaluator(_workbookController, _styleManager);
-        _valueParser = new ValueParser(_parser, _localeSettings, _styleManager);
+        _valueParser = new ValueParser(_localeSettings, _styleManager);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
+        _parser = new Parser(_formulaParser, _valueParser, _styleManager);
 
         _workbookController.AddSubscriber(_recalculator);
 
@@ -51,7 +57,7 @@ public class SpreadsheetEngine
         foreach (var cellKpv in sheet.Cells)
         {
             Cell cell = cellKpv.Value;
-            cell.Ast = _valueParser.Parse(cell);
+            cell.Ast = _parser.Parse(cell);
         }
 
         RecalculationInfo recalculationInfo = _recalculator.CalculateSheet();
@@ -72,7 +78,7 @@ public class SpreadsheetEngine
         Cell cell = sheet.GetCell(cellKey);
 
         cell.Raw = text;
-        cell.Ast = _valueParser.Parse(cell);
+        cell.Ast = _parser.Parse(cell);
         Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
@@ -116,7 +122,7 @@ public class SpreadsheetEngine
             if (recalculatedCell.Ast is null)
             {
                 recalculatedCell.Raw = "";
-                recalculatedCell.Ast = _valueParser.Parse(recalculatedCell);
+                recalculatedCell.Ast = _parser.Parse(recalculatedCell);
             }
             // Console.WriteLine($"DEBUG: CalculateCells.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);

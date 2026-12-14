@@ -1,429 +1,67 @@
 using System.Diagnostics;
 using MiniSheets.Core.Model;
+using MiniSheets.Core.Format;
 
 namespace MiniSheets.Core.Formula;
 
 /// <summary>
-/// Implements formula parsing.
-/// Reference used for this:
-/// <see> https://craftinginterpreters.com/parsing-expressions.html </see>
+/// This class is responsible for parsing formulas and value cells.
+/// It does so by delegating the task to FormulaParser and ValueParser.
+/// NOTE: This differs from the specification,
+/// this components was added to manage both the existing.
+/// The Parser that is responsible for parsing formulas is called the FormulaParser now.
 /// </summary>
 public class Parser
 {
-    private Token[] _tokens = {};
-    private int _current = 0;
-    private Lexer _lexer = new Lexer();
+    private readonly FormulaParser _formulaParser;
+    private readonly ValueParser   _valueParser  ;
+    private readonly StyleManager  _styleManager ;
 
-    public Parser() { }
-
-    public AstNode ParseText(string text)
+    public Parser(FormulaParser formulaParser, ValueParser valueParser, StyleManager styleManager)
     {
-        Token[]? tokens = _lexer.TokenizeText(text);
-        if (tokens is null)
-        {
-            return ParseTokens(new Token[]{});
-        }
-        else
-        {
-            return ParseTokens(tokens);
-        }
-    }
-    
-    public AstNode ParseTokens(Token[] tokens)
-    {
-        _tokens = tokens;
-        _current = 0;
-
-        try
-        {
-            return ParseAstNode();
-        }
-        catch (ParsingException)
-        {
-            return new AstNode.Primary.Error.Generic();
-        }
+        _formulaParser = formulaParser;
+        _valueParser   = valueParser  ;
+        _styleManager  = styleManager ;
     }
 
-    private bool IsAtEnd()
+    public AstNode Parse(Cell cell)
     {
-        return _tokens.Length <= _current;
-    }
+        string text = cell.Raw;
+        CellFormat format = _styleManager.GetStyle(cell.StyleId).Format;
 
-    private Token? PeekToken()
-    {
-        if (IsAtEnd())
+        if (string.IsNullOrEmpty(text))
         {
-            return null;
+            return new AstNode.Literal(new CellValue.Empty());
         }
 
-        return _tokens[_current];
-    }
-
-    private void SkipToken()
-    {
-        _current++;
-    }
-
-    private Token ConsumeToken()
-    {
-        Token? token = PeekToken();
-        if (token is null)
+        if (text.Length >= 1 && text[0] == '\'')
         {
-            throw new ParsingException("No more tokens left");
+            return new AstNode.Literal(new CellValue.Text(text.Substring(1)));
+        }
+        else if (text.Length >= 1 && text[0] == '=')
+        {
+            return format is CellFormat.Text
+                ? new AstNode.Literal(new CellValue.Text(text))
+                : _formulaParser.ParseFormula(text);
         }
 
-        SkipToken();
-
-        return token;
-    }
-
-    private bool AcceptToken(Token acceptedToken)
-    {
-        Token? token = PeekToken();
-        if (token is null || token != acceptedToken) // TODO: I don't think this works as I expect it to.
+        return format switch
         {
-            return false;
-        }
+            CellFormat.General => _valueParser.AttemptParseBoolean(cell)
+                ?? _valueParser.AttemptParseNumber(cell)
+                ?? _valueParser.AttemptParseCurrency(cell)
+                ?? _valueParser.AttemptParseDate(cell)
+                ?? new AstNode.Literal(new CellValue.Text(text)),
 
-        SkipToken();
+            CellFormat.Text => new AstNode.Literal(new CellValue.Text(text)),
 
-        return true;
-    }
-
-    private bool MatchToken(params Type[] tokenTypes)
-    {
-        Token? token = PeekToken();
-        if (token is null)
-        {
-            return false;
-        }
-
-        bool tokenMatches = tokenTypes.Any(type => type == token.GetType());
-        if (tokenMatches)
-        {
-            SkipToken();
-        }
-
-        return tokenMatches;
-    }
-
-    private Token PreviousToken()
-    {
-        if (_current <= 0)
-        {
-            throw new ParsingException("There are no previous tokens.");
-        }
-
-        return _tokens[_current - 1];
-    }
-
-    private AstNode ParseAstNodePrimary()
-    {
-        Token token;
-
-        token = ConsumeToken();
-        switch (token)
-        {
-            case Token.Identifier t:
-                return ParseAstNodeCall(t.Value);
-
-            case Token.Str t:
-                return new AstNode.Primary.Text(t.Value);
-
-            case Token.Date t:
-                return new AstNode.Primary.Date(t.Value);
-
-            case Token.Number t:
-                return new AstNode.Primary.Number(t.Value);
-
-            case Token.Cell t:
-                return ParseCellOrRange(t);
-
-            case Token.True _:
-                return new AstNode.Literal(new CellValue.Bool(true));
-
-            case Token.False _:
-                return new AstNode.Literal(new CellValue.Bool(false));
-
-            case Token.Error v:
-                return v.Value.ToAstNodeError() ?? throw new UnreachableException();
-
-            case Token.LeftParenthesis _:
-            {
-                AstNode innerAstNode = ParseAstNode();
-
-                Token rightParenthesis = ConsumeToken();
-                if (rightParenthesis is not Token.RightParenthesis _)
-                {
-                    throw new ParsingException("No accompanying right parenthesis found.");
-                }
-                return innerAstNode;
-            }
-
-            default:
-                throw new ParsingException("Failed to parse primary exception.");
-        }
-    }
-
-    private AstNode.Primary ParseCellOrRange(Token.Cell cell)
-    {
-        // int start = _current;
-        AstNode.Primary.Cell startCell =
-            new AstNode.Primary.Cell
-            (
-                cell.Column,
-                cell.IsColumnFixed,
-                cell.Row,
-                cell.IsRowFixed,
-                ConvertTokenInfoToAstNodeInfo(cell.Info)
-            );
-
-        if (PeekToken() is not Token.Colon)
-        {
-            return startCell;
-        }
-        SkipToken();
-
-        Token token = ConsumeToken();
-        if (token is Token.Cell t)
-        {
-            AstNode.Primary.Cell endCell =
-                new AstNode.Primary.Cell
-                (
-                    t.Column,
-                    t.IsColumnFixed,
-                    t.Row,
-                    t.IsRowFixed,
-                    ConvertTokenInfoToAstNodeInfo(t.Info)
-                );
-            return new AstNode.Primary.Range(startCell, endCell);
-        }
-        else
-        {
-            throw new ParsingException("Expected second range indice.");
-        }
-    }
-
-    private AstNodeInfo ConvertTokenInfoToAstNodeInfo(TokenInfo tokenInfo)
-        => new AstNodeInfo
-        {
-            Start  = tokenInfo.Start + 1, // for the '=' at the beginning of the formula
-            Length = tokenInfo.Length
+            CellFormat.Number   => _valueParser.AttemptParseNumber  (cell) ?? ReturnError(),
+            CellFormat.Currency => _valueParser.AttemptParseCurrency(cell) ?? ReturnError(),
+            CellFormat.Date     => _valueParser.AttemptParseDate    (cell) ?? ReturnError(),
+            _ => ReturnError()
         };
-
-    private AstNode ParseAstNodeCall(string name)
-    {
-        List<AstNode> arguments = new();
-
-        Token token = ConsumeToken();
-        if (token is not Token.LeftParenthesis)
-        {
-            throw new ParsingException("No left parenthesis found.");
-        }
-
-        // TODAY() has no arguments
-        if (PeekToken() is Token.RightParenthesis)
-        {
-            SkipToken();
-            return new AstNode.Call(name, arguments.ToArray());
-        }
-
-        while (true)
-        {
-            arguments.Add(ParseAstNode());
-            token = ConsumeToken();
-            if (token is Token.RightParenthesis)
-            {
-                break;
-            }
-            else if (token is Token.Comma)
-            {
-                continue;
-            }
-            else
-            {
-                throw new ParsingException("No accompanying right parenthesis found.");
-            }
-        }
-
-        return new AstNode.Call(name, arguments.ToArray());
     }
 
-    private AstNode ParseAstNodePostfix()
-    {
-        AstNode expr = ParseAstNodePrimary();
-
-        while (true)
-        {
-            Token? token;
-            UnaryAstNodeOperator? unaryOperator;
-
-            token = PeekToken();
-            if (token is null)
-            {
-                break;
-            }
-
-            unaryOperator = token switch
-            {
-                Token.Percent => UnaryAstNodeOperator.Percentify,
-                _ => null
-            };
-
-            if (unaryOperator is null)
-            {
-                break;
-            }
-
-            SkipToken();
-
-            expr = new AstNode.Unary(unaryOperator.Value, expr);
-        }
-
-        return expr;
-    }
-
-    private AstNode ParseAstNodeUnary()
-    {
-        Token? token = PeekToken();
-        if (token is null)
-        {
-            throw new ParsingException("No more tokens left");
-        }
-
-        UnaryAstNodeOperator? unaryOperator = token switch
-        {
-            Token.Minus => UnaryAstNodeOperator.Negate,
-            Token.Plus  => UnaryAstNodeOperator.Plus  ,
-            _ => null
-        };
-
-        if (unaryOperator is null)
-        {
-            return ParseAstNodePostfix();
-        }
-        else
-        {
-            SkipToken();
-            return new AstNode.Unary(unaryOperator.Value, ParseAstNodeUnary());
-        }
-    }
-
-    private AstNode ParseAstNodeRaise()
-    {
-        AstNode expr = ParseAstNodeUnary();
-
-        while (MatchToken(typeof(Token.Caret)))
-        {
-            BinaryAstNodeOperator binaryOperator = PreviousToken() switch
-            {
-                Token.Caret => BinaryAstNodeOperator.Raise,
-                _ => throw new UnreachableException()
-            };
-            AstNode right = ParseAstNodeUnary();
-            expr = new AstNode.Binary(binaryOperator, expr, right);
-        }
-
-        return expr;
-    }
-
-    private AstNode ParseAstNodeFactor()
-    {
-        AstNode expr = ParseAstNodeRaise();
-
-        while (MatchToken(typeof(Token.Star), typeof(Token.Slash)))
-        {
-            BinaryAstNodeOperator binaryOperator = PreviousToken() switch
-            {
-                Token.Star  => BinaryAstNodeOperator.Multiply,
-                Token.Slash => BinaryAstNodeOperator.Divide  ,
-                _ => throw new UnreachableException()
-            };
-            AstNode right = ParseAstNodeRaise();
-            expr = new AstNode.Binary(binaryOperator, expr, right);
-        }
-
-        return expr;
-    }
-
-    private AstNode ParseAstNodeTerm()
-    {
-        AstNode expr = ParseAstNodeFactor();
-
-        while (MatchToken(typeof(Token.Plus), typeof(Token.Minus)))
-        {
-            BinaryAstNodeOperator binaryOperator = PreviousToken() switch
-            {
-                Token.Plus  => BinaryAstNodeOperator.Add     ,
-                Token.Minus => BinaryAstNodeOperator.Subtract,
-                _ => throw new UnreachableException()
-            };
-            AstNode right = ParseAstNodeFactor();
-            expr = new AstNode.Binary(binaryOperator, expr, right);
-        }
-
-        return expr;
-    }
-
-    private AstNode ParseAstNodeJoin()
-    {
-        AstNode expr = ParseAstNodeTerm();
-
-        while (MatchToken(typeof(Token.Ampersand)))
-        {
-            BinaryAstNodeOperator binaryOperator = PreviousToken() switch
-            {
-                Token.Ampersand => BinaryAstNodeOperator.Join,
-                _ => throw new UnreachableException()
-            };
-            AstNode right = ParseAstNodeTerm();
-            expr = new AstNode.Binary(binaryOperator, expr, right);
-        }
-
-        return expr;
-    }
-
-    private AstNode ParseAstNodeComparison()
-    {
-        AstNode expr = ParseAstNodeJoin();
-
-        while (
-            MatchToken (
-                typeof(Token.Equal),
-                typeof(Token.NotEqual),
-                typeof(Token.LessThan),
-                typeof(Token.GreaterThan),
-                typeof(Token.LessThanEqual),
-                typeof(Token.GreaterThanEqual)
-                )
-            )
-        {
-            BinaryAstNodeOperator binaryOperator = PreviousToken() switch
-            {
-                Token.Equal            => BinaryAstNodeOperator.Equal           ,
-                Token.NotEqual         => BinaryAstNodeOperator.NotEqual        ,
-                Token.LessThan         => BinaryAstNodeOperator.LessThan        ,
-                Token.GreaterThan      => BinaryAstNodeOperator.GreaterThan     ,
-                Token.LessThanEqual    => BinaryAstNodeOperator.LessThanEqual   ,
-                Token.GreaterThanEqual => BinaryAstNodeOperator.GreaterThanEqual,
-                _ => throw new UnreachableException()
-            };
-            AstNode right = ParseAstNodeJoin();
-            expr = new AstNode.Binary(binaryOperator, expr, right);
-        }
-
-        return expr;
-    }
-
-    private AstNode ParseAstNode()
-    {
-        return ParseAstNodeComparison();
-        // throw new ParsingException("Not implemented yet");
-    }
-
-    /// <summary>
-    /// Same as <c>AcceptChar</c>, but used when expecting a character
-    /// </summary>
-    private bool ExpectToken(Token expectedToken)
-        => AcceptToken(expectedToken);
+    private AstNode ReturnError()
+        => new AstNode.Literal(new CellValue.Error.Value());
 }
