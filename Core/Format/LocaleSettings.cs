@@ -4,7 +4,10 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Format;
 
-// seperators, date, currency
+/// <summary>
+/// Returns strings representing the various settings defined in section 3.12.
+/// Returned strings depend on the current locale, set withing the class.
+/// </summary>
 public class LocaleSettings
 {
     public LocaleType CurrentLocale { get; set; }

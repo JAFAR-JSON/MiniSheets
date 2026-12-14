@@ -6,11 +6,11 @@ using System.Globalization;
 namespace MiniSheets.Core.Format;
 
 /// <summary>
-/// Relevant sections: 3.4.1, 3.4.1;
+/// Takes a Cell, and produces a string that is then to be displayed.<br/>
+///
+/// Relevant section: 3.4.3;
 /// Section 3.4.3 is not very clear, since, as far as I understand,
-/// decimals are used in cells with currency formats,
-/// whereas numbers are used elsewhere (according to section 3.4.1).
-/// As a result, we will be ignoring parts of the section that contradict the previous section.
+/// currency format cells are ONLY supposed to use decimals (NFR-08).
 /// </summary>
 public class ValueFormatter
 {
@@ -36,6 +36,9 @@ public class ValueFormatter
             _ => throw new UnreachableException()
         };
 
+    /// <summary>
+    /// Produces string based on the rules as defined in section 3.4.3;
+    /// </summary>
     private string FormatDouble(Cell cell, double d)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
@@ -51,6 +54,11 @@ public class ValueFormatter
         };
     }
 
+    /// <summary>
+    /// Produces string based on the rules as defined in section 3.4.3;
+    /// Does not display numbers, since currencies can only be represented by decimals.
+    /// (Also, numbers should not be able to reach currency cells, if other parts of the code work correctly).
+    /// </summary>
     public string FormatDecimal(Cell cell, decimal d)
     {
         if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)

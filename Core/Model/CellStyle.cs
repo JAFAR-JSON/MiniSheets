@@ -1,5 +1,8 @@
 namespace MiniSheets.Core.Model;
 
+/// <summary>
+/// Represents the CellStyle, as defined in section 8.2.4;<br/>
+/// </summary>
 public sealed record CellStyle
 {
     public static readonly string[] PaletteColours =

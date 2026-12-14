@@ -4,6 +4,14 @@ using MiniSheets.State;
 
 namespace MiniSheets.Core.Formula;
 
+/// <summary>
+/// Primary class/module of the Core package (according to section 6.2).
+/// Connects all the classes of this part of the code.<br/>
+/// It's responsible for directly controlling the workbook
+/// (it owns workbook through owning workbook controller)
+/// and the locale
+/// (this part of the specification is not as well followed, since the locale is injected).
+/// </summary>
 public class SpreadsheetEngine
 {
     private Workbook _workbook;
@@ -40,14 +48,12 @@ public class SpreadsheetEngine
 
         Sheet sheet = _workbook.Sheet;
 
-        // Parse workbook.
         foreach (var cellKpv in sheet.Cells)
         {
             Cell cell = cellKpv.Value;
             cell.Ast = _valueParser.Parse(cell);
         }
 
-        // Evaluate every dependency in order.
         RecalculationInfo recalculationInfo = _recalculator.CalculateSheet();
 
         List<CellKey> cellKeys = CalculateCells(recalculationInfo);
@@ -56,11 +62,9 @@ public class SpreadsheetEngine
     }
     
     /// <summary>
-    /// Sets the text of the specified cell to the given text.
-    /// Cells recalculated using this function can be gotten with GetDirtyCellsDestructive.
-    ///
     /// TODO: List<CellKey> shoould return a list of all changed CellKey.
-    /// Currently, it returns EVERY cell.
+    /// Currently, it returns EVERY cell. Though if that is fixed, keep in mind that the
+    /// Function Registry function TODAY() will stop working properly.
     /// </summary>
     public SpreadsheetEvent.CellsChanged SetCellText(CellKey cellKey, string text)
     {
@@ -71,7 +75,6 @@ public class SpreadsheetEngine
         cell.Ast = _valueParser.Parse(cell);
         Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
-        // Evaluate every dependency in order.
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
 
         List<CellKey> cellKeys = CalculateCells(recalculationInfo);
@@ -80,9 +83,11 @@ public class SpreadsheetEngine
     }
 
     /// <summary>
-    /// Responsible for the actual calculation part. <br/>
+    /// Responsible for the actual calculation part,
+    /// which involves taking RecalculationInfo and evaluating using the Evaluator. <br/>
     ///
-    /// NOTE: All cells must have assigned Asts, otherwise they will have the "CellValue.Empty()" value.
+    /// NOTE: All cells must have assigned Asts,
+    /// otherwise they will have the "CellValue.Empty()" value.
     /// </summary>
     private List<CellKey> CalculateCells(RecalculationInfo recalculationInfo)
     {
@@ -137,6 +142,12 @@ public class SpreadsheetEngine
         return SetCellText(cellKey, text); 
     }
 
+    /// <summary>
+    /// Sets the target cell to the value of the source cell.
+    /// All cells that refer to source begin referring to target.
+    /// Cells that the shifted cell refers to are shifted the same amount,
+    /// as the source cell itself was shifted.
+    /// </summary>
     public SpreadsheetEvent.CellsChanged PasteCell(CellKey sourceKey, CellKey targetKey)
     {
         Cell sourceCell = _workbook.GetCell(sourceKey);
@@ -158,6 +169,11 @@ public class SpreadsheetEngine
         }
     }
 
+    /// <summary>
+    /// Sets the target cell to the value of the source cell,
+    /// then sets the source cell to it's default value.
+    /// All cells that refer to source begin referring to target.
+    /// </summary>
     public SpreadsheetEvent.Sequence MoveCell(CellKey sourceKey, CellKey targetKey)
     {
         List<SpreadsheetEvent> events = new();
@@ -195,9 +211,12 @@ public class SpreadsheetEngine
         return new SpreadsheetEvent.Sequence(events);
     }
 
+    /// <summary>
+    /// NOTE: The workbook that is returned by this function should not be directly manipulated.
+    /// It should only be used in for reading the Workbook's information and serializing it.
+    /// </summary>
     public Workbook GetWorkbook()
         => _workbook;
-
 
     public CellValue GetCellValue(CellKey cellKey)
     {
@@ -215,11 +234,10 @@ public class SpreadsheetEngine
 
     public CellStyle GetCellStyle(CellKey cellKey)
     {
-        if (_workbook.GetCell(cellKey) is not Cell cell)
-        {
-            throw new ArgumentException("Given cellKey is not a valid cell identifier.");
-        }
+        int styleId = 0;
+        if (_workbook.GetCell(cellKey) is Cell cell)
+            styleId = cell.StyleId;
 
-        return _styleManager.GetStyle(cell.StyleId);
+        return _styleManager.GetStyle(styleId);
     }
 }

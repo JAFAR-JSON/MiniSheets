@@ -2,6 +2,22 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 
+/// <summary>
+/// Is responsible for returning the current workbook stored within it.
+/// Is the publisher in the subscriber/publisher pattern.
+/// There are two reasons this class is needed.
+/// <list type="bullet">
+///     <item>
+///         Not having it, would require adding seperate SetWorkbook()
+///         functions to a bunch of components.
+///     </item>
+///     <item>
+///         Makes it really easy to mark certain components
+///         (i.e. those that separately hold workbook related information outside of the workbook,
+///         such as the Recalculator) as dirty, and force them to carry out some kind operation.
+///     </item>
+/// </list>
+/// </summary>
 public class WorkbookController : IWorkbookChangedPublisher
 {
     private Workbook _workbook;

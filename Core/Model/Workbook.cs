@@ -1,5 +1,12 @@
 namespace MiniSheets.Core.Model;
 
+/// <summary>
+/// Represents the workbook, as defined in section 3.2.1<br/>
+///
+/// Since multiple sheets don't have to be implemented (yet),
+/// Sheets is replaced by a single Sheet.<br/>
+/// Styles is also not an array, but a dictionary (it is easier to work with that way).
+/// </summary>
 public class Workbook
 {
     public Guid Id { get; } = Guid.NewGuid();

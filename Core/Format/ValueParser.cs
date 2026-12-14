@@ -7,19 +7,24 @@ using System.Diagnostics;
 
 namespace MiniSheets.Core.Format;
 
-// NOT_SPECIFICATION: This is a pretty big deviation from the specification,
-// as instead of having TypeHandler classes, we instead have the ValueParser alone.
-// This is because the there's just not enough logic inside any of the Handlers to
-// warrant having them as seperate classes.
-
-// TODO: Clean this whole class up and make sure it's correct,
-// because I'm 99% sure that the here logic is cooked.
+/// <summary>
+/// Takes a Cell and produces either an AstNode.Literal, or an AstNode tree. <br/>
+///
+/// This class deviated from the specification,
+/// as instead of having TypeHandler classes, we instead have the ValueParser alone.
+/// This is because the there's just not enough logic inside any of the Handlers individually to
+/// warrant having them as seperate classes.
+/// </summary>
 public class ValueParser
 {
     private readonly Parser         _parser        ;
     private readonly LocaleSettings _localeSettings;
     private readonly StyleManager   _styleManager  ;
 
+    /// <summary>
+    /// Basically an immutable array of "USD", "$", "EUR", and so on.
+    /// Generated automatically from the CurrencyType enum.
+    /// </summary>
     private static ImmutableArray<string> _currencyStrings { get; } =
         ImmutableArray.CreateRange<string>(
             new string[] { }

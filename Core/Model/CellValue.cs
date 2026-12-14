@@ -1,5 +1,8 @@
 namespace MiniSheets.Core.Model;
 
+/// <summary>
+/// Represents the CellValue, as defined in section 8.2.5;<br/>
+/// </summary>
 public abstract record CellValue
 {
     public sealed   record Empty   () : CellValue;

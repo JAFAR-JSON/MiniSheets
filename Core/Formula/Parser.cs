@@ -3,7 +3,11 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 
-// https://craftinginterpreters.com/parsing-expressions.html
+/// <summary>
+/// Implements formula parsing.
+/// Reference used for this:
+/// <see> https://craftinginterpreters.com/parsing-expressions.html </see>
+/// </summary>
 public class Parser
 {
     private Token[] _tokens = {};
