@@ -59,12 +59,14 @@ public class SettingsService
         }
         catch (IOException)
         {
+            new Logger().Log(LoggerErrorLevel.WARN, "Missing or invalid settings.json replaced by defaults");
             var appSettings = new AppSettings();
             Save(appSettings);
             return appSettings;
         }
         catch (JsonException)
         {
+            new Logger().Log(LoggerErrorLevel.WARN, "Invalid settings.json replaced by defaults");
             return new AppSettings();
         }
     }
