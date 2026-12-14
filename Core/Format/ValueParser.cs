@@ -84,17 +84,21 @@ public class ValueParser
                 {
                     Currency = currencyType,
                 };
+
+            // Console.WriteLine($"DEBUG: AttemptParseCurrency(currencyType: {currencyType})");
+            raw = withoutCurrency;
         }
         else
         {
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
-
+        // Console.WriteLine($"DEBUG: AttemptParseCurrency(style: {style})");
         // SetStyle has to happen inside of this 'if', since AttemptParseDecimal can fail.
         if (AttemptParseDecimal(raw) is decimal d)
         {
             styleId = _styleManager.SetStyle(style);
+            // Console.WriteLine($"DEBUG: AttemptParseCurrenc.Success(styleId: {styleId})");
             return new CellValue.Decimal(d);
         }
 
@@ -129,17 +133,24 @@ public class ValueParser
     private decimal? AttemptParseDecimal(string text)
     {
         string? canonizedText = NumberCanonizer.Canonize(text);
+        Console.WriteLine($"DEBUG: AttemptParseDecimal(canonizedText: {canonizedText})");
         if (canonizedText is null)
         {
             return null;
         }
 
         // I don't like this thing :/
-        var nfi = new NumberFormatInfo();
-        nfi.NumberDecimalSeparator = _localeSettings.DecimalSeperator  ;
-        nfi.NumberGroupSeparator   = _localeSettings.ThousandsSeperator;
+        var styles = NumberStyles.AllowThousands
+            | NumberStyles.AllowDecimalPoint
+            | NumberStyles.AllowExponent
+            | NumberStyles.AllowLeadingSign;
 
-        if (decimal.TryParse(canonizedText, nfi, out decimal convertedDecimal))
+        // ...Or this one, for that matter.
+        var nfi = new NumberFormatInfo();
+        nfi.NumberDecimalSeparator  = _localeSettings.DecimalSeperator  ;
+        nfi.NumberGroupSeparator    = _localeSettings.ThousandsSeperator;
+
+        if (decimal.TryParse(canonizedText, styles, nfi, out decimal convertedDecimal))
         {
             return convertedDecimal;
         }

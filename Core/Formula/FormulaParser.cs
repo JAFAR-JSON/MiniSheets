@@ -51,7 +51,11 @@ public class FormulaParser
 
         try
         {
-            return ParseAstNode();
+            AstNode astNode = ParseAstNode();
+
+            return IsAtEnd()
+                ? astNode
+                : new AstNode.Primary.Error.Generic();
         }
         catch (ParsingException)
         {
