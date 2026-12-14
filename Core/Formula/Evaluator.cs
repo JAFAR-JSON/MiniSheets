@@ -24,13 +24,15 @@ public class Evaluator
     };
 
     private readonly WorkbookController _workbookController;
+    private readonly ValueParser _valueParser;
 
     private Workbook _workbook => _workbookController.GetWorkbook();
 
     public Evaluator
-        (WorkbookController workbookController)
+        (WorkbookController workbookController, ValueParser valueParser)
     {
         _workbookController = workbookController;
+        _valueParser = valueParser;
     }
 
     /// <summary>
@@ -88,53 +90,9 @@ public class Evaluator
             _ => new CellValue.Error.Name(),
         };
 
-    /// <summary>
-    /// Arithmetic rules as defined in section 3.5.3;<br/>
-    /// TODO: Should follow LocaleSettings.
-    /// </summary>
-    private CellValue ConvertTextByArithmeticRules(string text)
-    {
-        // We're assuming that the number here is canonized (WHICH IT SHOULD BE).
-        try
-        {
-            return new CellValue.Number
-                (Convert.ToDouble(text));
-        }
-        catch (OverflowException)
-        {
-            return new CellValue.Error.Num();
-        }
-        catch (FormatException) { }
-
-        try
-        {
-            DateOnly firstDate =
-                DateOnly.ParseExact
-                    (text, "yyyy-MM-dd");
-            return new CellValue.Date(firstDate);
-        }
-        catch (FormatException) { }
-
-        return new CellValue.Error.Value();
-    }
-
-    private CellValue EvaluateNumber(string canonizedText)
-    {
-        // We're assuming that the number here is canonized (WHICH IT SHOULD BE).
-        try
-        {
-            return new CellValue.Number
-                (Convert.ToDouble(canonizedText));
-        }
-        catch (FormatException)
-        {
-            return new CellValue.Error.Value();
-        }
-        catch (OverflowException)
-        {
-            return new CellValue.Error.Num();
-        }
-    }
+    private CellValue EvaluateNumber(string text)
+        => _valueParser.AttemptParseNumber(text)
+        ?? new CellValue.Error.Value();
 
     private CellValue EvaluateUnary(AstNode.Unary astUnary)
     {
@@ -195,7 +153,9 @@ public class Evaluator
                 => v,
 
             CellValue.Text v
-                => ConvertTextByArithmeticRules(v.Value),
+                => _valueParser.AttemptParseNumber(v.Value)
+                ?? _valueParser.AttemptParseDate  (v.Value)
+                ?? new CellValue.Error.Value(),
 
             CellValue.Bool v
                 => new CellValue.Number(v.Value ? 1 : 0),
@@ -219,60 +179,6 @@ public class Evaluator
                 => v with { Value = v.Value / 100 },
 
             {} v => v
-        };
-
-
-    private CellValue AttemptConvertEmptyByArithmetic(CellValue body)
-        => body switch
-        {
-            CellValue.Empty v
-                => new CellValue.Number(0),
-
-            _ => body
-        };
-
-    private CellValue AttemptConvertBoolByArithmetic(CellValue body)
-        => body switch
-        {
-            CellValue.Bool v
-                => new CellValue.Number(v.Value ? 1 : 0),
-
-            _ => body
-        };
-
-    private CellValue AttemptConvertTextByArithmetic(CellValue body)
-        => body switch
-        {
-            CellValue.Text v
-                => ConvertTextByArithmeticRules(v.Value),
-
-            _ => body
-        };
-
-    private CellValue AttemptConvertToText(CellValue body)
-        => body switch
-        {
-            CellValue.Empty   v => new CellValue.Text(""),
-            CellValue.Number  v => new CellValue.Text(v.Value.ToString()),
-            CellValue.Decimal v => new CellValue.Text(v.Value.ToString()),
-            CellValue.Text    v => v,
-            CellValue.Bool    v => new CellValue.Text(v.Value ? "TRUE" : "FALSE"),
-            CellValue.Date    v => new CellValue.Text(v.Value.ToString()),
-            CellValue.Error   v => v,
-
-            _ => throw new UnreachableException(body.ToString())
-        };
-
-    private CellValue AttemptConvertToBool(CellValue body)
-        => body switch
-        {
-            CellValue.Empty   v => new CellValue.Bool(false),
-            CellValue.Number  v => new CellValue.Bool(v.Value != 0),
-            CellValue.Decimal v => new CellValue.Bool(v.Value != 0),
-            CellValue.Bool    v => v,
-            CellValue.Error   v => v,
-
-            _ => new CellValue.Error.Value()
         };
 
     private CellValue EvaluateBinary(AstNode.Binary astBinary)
@@ -951,6 +857,20 @@ public class Evaluator
         return new CellValue.Text(joined);
     }
 
+    private CellValue AttemptConvertToText(CellValue body)
+        => body switch
+        {
+            CellValue.Empty   v => new CellValue.Text(""),
+            CellValue.Number  v => new CellValue.Text(v.Value.ToString()),
+            CellValue.Decimal v => new CellValue.Text(v.Value.ToString()),
+            CellValue.Text    v => v,
+            CellValue.Bool    v => new CellValue.Text(v.Value ? "TRUE" : "FALSE"),
+            CellValue.Date    v => new CellValue.Text(v.Value.ToString()),
+            CellValue.Error   v => v,
+
+            _ => throw new UnreachableException(body.ToString())
+        };
+
     private CellValue EvaluateFunctionIf(AstNode[] arguments)
     {
         if (arguments.Length != 2 && arguments.Length != 3) return new CellValue.Error.Generic();
@@ -1021,6 +941,18 @@ public class Evaluator
             ? new CellValue.Bool(result)
             : new CellValue.Error.Value();
     }
+
+    private CellValue AttemptConvertToBool(CellValue body)
+        => body switch
+        {
+            CellValue.Empty   v => new CellValue.Bool(false),
+            CellValue.Number  v => new CellValue.Bool(v.Value != 0),
+            CellValue.Decimal v => new CellValue.Bool(v.Value != 0),
+            CellValue.Bool    v => v,
+            CellValue.Error   v => v,
+
+            _ => new CellValue.Error.Value()
+        };
 
     private CellValue EvaluateFunctionToday(AstNode[] arguments)
     {

@@ -39,7 +39,7 @@ public class SpreadsheetEngine
         _styleManager = new StyleManager(_workbookController);
         _valueParser = new ValueParser(_localeSettings, _styleManager);
         _parser = new Parser(_formulaParser, _valueParser, _styleManager);
-        _evaluator = new Evaluator(_workbookController);
+        _evaluator = new Evaluator(_workbookController, _valueParser);
         _valueFormatter = new ValueFormatter(_styleManager, _localeSettings);
 
         _workbookController.AddSubscriber(_recalculator);
@@ -57,7 +57,7 @@ public class SpreadsheetEngine
         foreach (var cellKpv in sheet.Cells)
         {
             Cell cell = cellKpv.Value;
-            cell.Ast = _parser.Parse(cell);
+            cell.Ast = _parser.Parse(cell.Raw, ref cell.StyleId);
         }
 
         RecalculationInfo recalculationInfo = _recalculator.CalculateSheet();
@@ -78,7 +78,7 @@ public class SpreadsheetEngine
         Cell cell = sheet.GetCell(cellKey);
 
         cell.Raw = text;
-        cell.Ast = _parser.Parse(cell);
+        cell.Ast = _parser.Parse(cell.Raw, ref cell.StyleId);
         Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
@@ -122,7 +122,8 @@ public class SpreadsheetEngine
             if (recalculatedCell.Ast is null)
             {
                 recalculatedCell.Raw = "";
-                recalculatedCell.Ast = _parser.Parse(recalculatedCell);
+                recalculatedCell.Ast =
+                    _parser.Parse(recalculatedCell.Raw, ref recalculatedCell.StyleId);
             }
             // Console.WriteLine($"DEBUG: CalculateCells.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);

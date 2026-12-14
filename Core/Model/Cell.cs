@@ -8,8 +8,8 @@ namespace MiniSheets.Core.Model;
 /// </summary>
 public class Cell
 {
-    public string Raw { get; set; } = "";
-    public int StyleId { get; set; } = 0;
-    public AstNode? Ast { get; set; } = null;
-    public CellValue Value { get; set; } = new CellValue.Empty();
+    public string Raw = "";
+    public int StyleId = 0;
+    public AstNode? Ast = null;
+    public CellValue Value = new CellValue.Empty();
 }

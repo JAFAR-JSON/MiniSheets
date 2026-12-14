@@ -38,25 +38,28 @@ public class ValueParser
         _styleManager = styleManager;
     }
 
-    public AstNode? AttemptParseBoolean(Cell cell)
-        => cell.Raw.ToUpper() switch
+    public CellValue? AttemptParseBoolean(string raw)
+        => raw.ToUpper() switch
         {
-            "TRUE"  => new AstNode.Literal(new CellValue.Bool(true )),
-            "FALSE" => new AstNode.Literal(new CellValue.Bool(false)),
+            "TRUE"  => new CellValue.Bool(true ),
+            "FALSE" => new CellValue.Bool(false),
             _ => null
         };
 
-    public AstNode? AttemptParseNumber(Cell cell)
+    public CellValue? AttemptParseNumber(string raw)
     {
-        return AttemptParseDecimal(cell.Raw) switch
+        return AttemptParseDecimal(raw) switch
         {
-            decimal d => new AstNode.Literal(new CellValue.Number((double) d)),
+            decimal d => new CellValue.Number((double) d),
             _ => null
         };
     }
 
     /// <summary>
-    /// Attempts to parse currency
+    /// Attempts to parse currency.
+    /// <param name="styleId">
+    /// The reference to a cell's style id.
+    /// </param>
     /// NOTE: Makes changes to cell's style in some cases.
     /// If finds currency text inside
     /// and the cell's format is general, will convert it to a currency cell.
@@ -64,12 +67,12 @@ public class ValueParser
     /// default currency.
     /// To see more, go to section 3.4.1 and check the "Handler's tried" column.
     /// </summary>
-    public AstNode? AttemptParseCurrency(Cell cell)
+    public CellValue? AttemptParseCurrency(string raw, ref int styleId)
     {
-        if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
+        if (_styleManager.GetStyle(styleId) is not CellStyle style)
             throw new UnreachableException();
 
-        if (AttemptParseCurrencyInner(cell.Raw) is (string withoutCurrency , CurrencyType currencyType))
+        if (AttemptParseCurrencyInner(raw) is (string withoutCurrency , CurrencyType currencyType))
         {
             if (style.Format is CellFormat.General)
                 style = style with
@@ -84,11 +87,11 @@ public class ValueParser
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
-        cell.StyleId = _styleManager.SetStyle(style);
+        styleId = _styleManager.SetStyle(style);
         // Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
 
-        return AttemptParseDecimal(cell.Raw) is decimal d
-            ? new AstNode.Literal(new CellValue.Decimal(d))
+        return AttemptParseDecimal(raw) is decimal d
+            ? new CellValue.Decimal(d)
             : null;
     }
 
@@ -140,21 +143,21 @@ public class ValueParser
         }
     }
 
-    public AstNode? AttemptParseDate(Cell cell)
+    public CellValue? AttemptParseDate(string raw)
     {
-        string text = cell.Raw.Trim();
+        string text = raw.Trim();
 
         return AttemptParseDateWithFormat(text, _localeSettings.ShortDate)
             ?? AttemptParseDateWithFormat(text, "yyyy-MM-dd")
             ?? null;
     }
 
-    private AstNode? AttemptParseDateWithFormat(string text, string format)
+    private CellValue? AttemptParseDateWithFormat(string text, string format)
     {
         try
         {
             DateOnly date = DateOnly.ParseExact(text, format);
-            return new AstNode.Literal(new CellValue.Date(date));
+            return new CellValue.Date(date);
         }
         catch (FormatException) {}
 

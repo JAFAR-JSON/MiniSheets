@@ -24,44 +24,45 @@ public class Parser
         _styleManager  = styleManager ;
     }
 
-    public AstNode Parse(Cell cell)
+    public AstNode Parse(string raw, ref int styleId)
     {
-        string text = cell.Raw;
-        CellFormat format = _styleManager.GetStyle(cell.StyleId).Format;
+        CellFormat format = _styleManager.GetStyle(styleId).Format;
 
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(raw))
         {
             return new AstNode.Literal(new CellValue.Empty());
         }
 
-        if (text.Length >= 1 && text[0] == '\'')
+        if (raw.Length >= 1 && raw[0] == '\'')
         {
-            return new AstNode.Literal(new CellValue.Text(text.Substring(1)));
+            return new AstNode.Literal(new CellValue.Text(raw.Substring(1)));
         }
-        else if (text.Length >= 1 && text[0] == '=')
+        else if (raw.Length >= 1 && raw[0] == '=')
         {
             return format is CellFormat.Text
-                ? new AstNode.Literal(new CellValue.Text(text))
-                : _formulaParser.ParseFormula(text);
+                ? new AstNode.Literal(new CellValue.Text(raw))
+                : _formulaParser.ParseFormula(raw);
         }
 
-        return format switch
+        CellValue cellValue = format switch
         {
-            CellFormat.General => _valueParser.AttemptParseBoolean(cell)
-                ?? _valueParser.AttemptParseNumber(cell)
-                ?? _valueParser.AttemptParseCurrency(cell)
-                ?? _valueParser.AttemptParseDate(cell)
-                ?? new AstNode.Literal(new CellValue.Text(text)),
+            CellFormat.General => _valueParser.AttemptParseBoolean(raw)
+                ?? _valueParser.AttemptParseNumber(raw)
+                ?? _valueParser.AttemptParseCurrency(raw, ref styleId)
+                ?? _valueParser.AttemptParseDate(raw)
+                ?? new CellValue.Text(raw),
 
-            CellFormat.Text => new AstNode.Literal(new CellValue.Text(text)),
+            CellFormat.Text => new CellValue.Text(raw),
 
-            CellFormat.Number   => _valueParser.AttemptParseNumber  (cell) ?? ReturnError(),
-            CellFormat.Currency => _valueParser.AttemptParseCurrency(cell) ?? ReturnError(),
-            CellFormat.Date     => _valueParser.AttemptParseDate    (cell) ?? ReturnError(),
+            CellFormat.Number   => _valueParser.AttemptParseNumber  (raw) ?? ReturnError(),
+            CellFormat.Currency => _valueParser.AttemptParseCurrency(raw, ref styleId) ?? ReturnError(),
+            CellFormat.Date     => _valueParser.AttemptParseDate    (raw) ?? ReturnError(),
             _ => ReturnError()
         };
+
+        return new AstNode.Literal(cellValue);
     }
 
-    private AstNode ReturnError()
-        => new AstNode.Literal(new CellValue.Error.Value());
+    private CellValue ReturnError()
+        => new CellValue.Error.Value();
 }
