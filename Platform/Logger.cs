@@ -45,8 +45,6 @@ public class Logger
         }
     }
 
-    // When the file reaches 1 MB it is renamed to minisheets.1.log,
-    // replacing the older one, and a new file is started.
     private string _logFilename
     {
         get
@@ -78,34 +76,40 @@ public class Logger
 
     public void Log(LoggerErrorLevel errorLevel, string message, Exception? e)
     {
-        Directory.CreateDirectory(_logDirectoryPath);
-
-        using (var writer = File.AppendText(_logFullPath))
+        try
         {
-            // Console.WriteLine($"Log({new StackFrame(1).GetMethod()?.DeclaringType?.FullName})");
+            Directory.CreateDirectory(_logDirectoryPath);
 
-            string timestamp = DateTime.UtcNow.ToString("O");
-            string componentName = new StackFrame(1).GetMethod()
-                ?.DeclaringType
-                ?.FullName ?? "[ComponentNameNotFound]";
-
-            writer.WriteLine
-                ($"{timestamp} {errorLevel.ToString()} {componentName} {message}");
-
-            if (e is not null && e.StackTrace is {} stackTrace)
+            using (var writer = File.AppendText(_logFullPath))
             {
-                string[] lines = stackTrace.Split("\n");
-                foreach (var line in lines)
+
+                string timestamp = DateTime.UtcNow.ToString("O");
+                string componentName = new StackFrame(1).GetMethod()
+                    ?.DeclaringType
+                    ?.FullName ?? "[ComponentNameNotFound]";
+
+                writer.WriteLine
+                    ($"{timestamp} {errorLevel.ToString()} {componentName} {message}");
+
+                if (e is not null && e.StackTrace is {} stackTrace)
                 {
-                    writer.WriteLine($"\t" + line);
+                    string[] lines = stackTrace.Split("\n");
+                    foreach (var line in lines)
+                    {
+                        writer.WriteLine($"\t" + line);
+                    }
                 }
             }
+        }
+        catch (Exception)
+        {
+            // The log failure should not stop the program from logging steps.
         }
     }
 
     private long GetFileSize(string filename)
     {
-        FileInfo file = new FileInfo(filename);
+        FileInfo file = new FileInfo(_logDirectoryPath + filename);
 
         if (!file.Exists)
         {
