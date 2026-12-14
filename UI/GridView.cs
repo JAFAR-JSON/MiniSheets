@@ -13,6 +13,7 @@ using MiniSheets.State;
 using MiniSheets.Shared;
 using MiniSheets.IO;
 using Avalonia.Collections;
+using MiniSheets.Platform;
 using Avalonia.Controls.Shapes;
 
 namespace MiniSheets.UI;
@@ -1275,6 +1276,7 @@ public class GridView : Border
         int columnCount = Math.Min(requestedColumnCount, MaxColumns);
         if (csvValues.Count > MaxRows || requestedColumnCount > MaxColumns)
         {
+            new Logger().Log(LoggerErrorLevel.WARN, $"CSV cut at the limits ({MaxRows} rows, {MaxColumns} columns)");
             StatusTextChanged?.Invoke(this, $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
         }
 
