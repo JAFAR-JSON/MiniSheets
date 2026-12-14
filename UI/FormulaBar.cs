@@ -45,8 +45,8 @@ public class FormulaBar : Border
 
         _formulaTextBox.GotFocus += (_, _) =>
         {
-            StatusTextChanged?.Invoke(this, "Edit");
             FocusOnCellGrid?.Invoke(this, EventArgs.Empty);
+            StatusTextChanged?.Invoke(this, "Edit");   
         };
         _formulaTextBox.LostFocus += (_, _) =>
             EditFinished?.Invoke(this, EventArgs.Empty);

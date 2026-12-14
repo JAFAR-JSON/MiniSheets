@@ -25,6 +25,10 @@ public sealed class ToolBar : Border
     private Button? _textButton;
     private ComboBox? _formatComboBox;
 
+    public event EventHandler? NewClicked;
+    public event EventHandler? OpenClicked;
+    public event EventHandler? SaveClicked;
+
     public ToolBar()
     {
         Padding = new Thickness(8, 8, 10, 8);
@@ -111,6 +115,22 @@ public sealed class ToolBar : Border
         {
             button.Click += (_, _) => PasteButtonClicked?.Invoke(this, EventArgs.Empty);
         }
+        else if (title == "Cut")
+        {
+            button.Click += (_, _) => CutButtonClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "New")
+        {
+            button.Click += (_, _) => NewClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "Open")
+        {
+            button.Click += (_, _) => OpenClicked?.Invoke(this, EventArgs.Empty);
+        }
+        else if (title == "Save")
+        {
+            button.Click += (_, _) => SaveClicked?.Invoke(this, EventArgs.Empty);
+        }
         else if (title == "Undo")
         {
             button.Click += (_, _) => UndoButtonClicked?.Invoke(this, EventArgs.Empty);
@@ -118,10 +138,6 @@ public sealed class ToolBar : Border
         else if (title == "Redo")
         {
             button.Click += (_, _) => RedoButtonClicked?.Invoke(this, EventArgs.Empty);
-        }
-        else if (title == "Cut")
-        {
-            button.Click += (_, _) => CutButtonClicked?.Invoke(this, EventArgs.Empty);
         }
         else if (title == ".00+")
         {

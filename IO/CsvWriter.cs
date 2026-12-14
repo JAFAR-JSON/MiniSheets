@@ -25,7 +25,6 @@ public class CsvWriter
         {
             var rowIndex = cell.Key.Row - 1;
             var columnIndex = cell.Key.Column;
-            Console.WriteLine($"DEBUG: Writing cell at Row: {rowIndex + 1}, Column: {columnIndex}, Value: {cell.Value}");
 
             while (data.Count <= rowIndex)
             {
