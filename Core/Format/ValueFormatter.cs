@@ -23,6 +23,8 @@ public class ValueFormatter
         _localeSettings = localeSettings;
     }
 
+    // TODO: In DisplayCurrencyRule (and maybe DisplayNumberRule),
+    // trailing zeroes are not trimmed.
     public string Format(Cell cell)
         => cell.Value switch
         {
@@ -163,7 +165,7 @@ public class ValueFormatter
 
         string formattedNumber = d.ToString($"N{decimals}", numberFormat);
 
-        return _localeSettings.GetCurrentLocale() switch
+        return _localeSettings.CurrentLocale switch
         {
             LocaleType.EN_US => currencyType.ToCurrencySign() + formattedNumber,
             LocaleType.LT_LT => formattedNumber + " " + currencyType.ToCurrencySign(),

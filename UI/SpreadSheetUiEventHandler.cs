@@ -17,10 +17,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
-    private WorkbookStore _workbookStore;
+    private readonly WorkbookStore _workbookStore;
+    private readonly SettingsService _settingsService;
     private readonly LocaleSettings _localeSettings;
-    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private readonly WorkbookSerializer _workbookSerializer;
+
+    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private bool _closeConfirmed;
 
     private string? _workbookFilePath = null;
@@ -30,7 +32,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         ;
     private bool   _workbookIsDirty = false;
 
-    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
+    // TODO: This is not good.
+    // The UI should only ever rely on WorkbookStore rather than on the workbook,
+    // or any other element.
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, SettingsService settingsService, LocaleSettings localeSettings)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;
@@ -38,6 +43,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar = menuBar;
         _statusBar = statusBar;
         _workbookStore = workbookStore;
+        _settingsService = settingsService;
         _localeSettings = localeSettings;
         _workbookSerializer = new WorkbookSerializer();
 
