@@ -6,6 +6,7 @@ using Avalonia.Media;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Formula;
 using MiniSheets.Core.Model;
+using MiniSheets.Platform;
 using MiniSheets.State;
 
 namespace MiniSheets.UI;
@@ -28,6 +29,7 @@ internal sealed class MainWindow : Window
         var sheet = workbook.Sheet;
         var settingsService = new SettingsService();
         var localeSettings = new LocaleSettings(settingsService.Load());
+        new Logger().Log(LoggerErrorLevel.INFO, $"Started {Environment.OSVersion} {localeSettings.CurrentLocale}");
         var statusBar = new StatusBar(AppSettings.GetSystemDefaultLocaleString());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
         var workbookStore = new WorkbookStore(spreadsheetEngine);
