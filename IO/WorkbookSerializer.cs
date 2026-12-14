@@ -166,7 +166,7 @@ public class WorkbookSerializer
         (
             Format:    style.Format     != defaultStyle.Format     ? style.Format.ToString()   : null,
             Decimals:  style.Decimals   != defaultStyle.Decimals   ? style.Decimals            : null,
-            Currency:  style.Currency   != defaultStyle.Currency   ? style.Currency.ToString() : null,
+            Currency:  style.Currency   != defaultStyle.Currency   ? (style.Currency ?? defaultStyle.Currency).ToString() : null,
             Fill:      style.Fill       != defaultStyle.Fill       ? style.Fill                : null,
             TextColor: style.TextColor  != defaultStyle.TextColor  ? style.TextColor           : null,
             Borders:   style.HasBorders != defaultStyle.HasBorders ? style.HasBorders          : null

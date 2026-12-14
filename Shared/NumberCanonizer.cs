@@ -14,9 +14,16 @@ public static class NumberCanonizer
         string mantissa = parts[0];
 
         int exponent = 0;
-        if (parts.Length == 2 && Int32.TryParse(parts[1], out int parsedExponent))
+        if (parts.Length == 2)
         {
-            exponent = parsedExponent;
+            if (Int32.TryParse(parts[1], out int parsedExponent))
+            {
+                exponent = parsedExponent;
+            }
+            else
+            {
+                return null;
+            }
         }
 
         string[] decimalParts = mantissa.Split('.');

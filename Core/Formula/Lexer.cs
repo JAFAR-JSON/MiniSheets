@@ -3,13 +3,15 @@ using MiniSheets.Shared;
 
 namespace MiniSheets.Core.Formula;
 
-// NOT_SPECIFICATION: There was a `Parser` in the specification but no `Lexer`.
+/// <summary>
+/// Responsible for converting text into tokens, that are then used by the parser.
+/// NOTE: Doesn't exactly follow the specification,
+/// since there was a Parser in the specification but no Lexer.
+/// </summary>
 public class Lexer
 {
     private string _text = ""; // Stores the string that is being parsed.
     private int _current = 0; // Current position inside the `_text`.
-
-    public Lexer() {}
 
     public Token[]? TokenizeText(string text)
     {

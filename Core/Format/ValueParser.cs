@@ -7,19 +7,23 @@ using System.Diagnostics;
 
 namespace MiniSheets.Core.Format;
 
-// NOT_SPECIFICATION: This is a pretty big deviation from the specification,
-// as instead of having TypeHandler classes, we instead have the ValueParser alone.
-// This is because the there's just not enough logic inside any of the Handlers to
-// warrant having them as seperate classes.
-
-// TODO: Clean this whole class up and make sure it's correct,
-// because I'm 99% sure that the here logic is cooked.
+/// <summary>
+/// Takes a Cell and produces either an AstNode.Literal, or an AstNode tree. <br/>
+///
+/// This class deviated from the specification,
+/// as instead of having TypeHandler classes, we instead have the ValueParser alone.
+/// This is because the there's just not enough logic inside any of the Handlers individually to
+/// warrant having them as seperate classes.
+/// </summary>
 public class ValueParser
 {
-    private readonly Parser         _parser        ;
     private readonly LocaleSettings _localeSettings;
     private readonly StyleManager   _styleManager  ;
 
+    /// <summary>
+    /// Basically an immutable array of "USD", "$", "EUR", and so on.
+    /// Generated automatically from the CurrencyType enum.
+    /// </summary>
     private static ImmutableArray<string> _currencyStrings { get; } =
         ImmutableArray.CreateRange<string>(
             new string[] { }
@@ -28,77 +32,45 @@ public class ValueParser
         );
 
     public ValueParser
-        (Parser parser, LocaleSettings localeSettings, StyleManager styleManager)
+        (LocaleSettings localeSettings, StyleManager styleManager)
     {
-        _parser = parser;
         _localeSettings = localeSettings;
         _styleManager = styleManager;
     }
 
-    public AstNode Parse(Cell cell)
-    {
-        string text = cell.Raw;
-        CellFormat format = _styleManager.GetStyle(cell.StyleId).Format;
-
-        if (string.IsNullOrEmpty(text))
+    public CellValue? AttemptParseBoolean(string raw)
+        => raw.ToUpper() switch
         {
-            return new AstNode.Literal(new CellValue.Empty());
-        }
-
-        if (text.Length >= 1 && text[0] == '\'')
-        {
-            return new AstNode.Literal(new CellValue.Text(text.Substring(1)));
-        }
-        else if (text.Length >= 1 && text[0] == '=')
-        {
-            return format is CellFormat.Text
-                ? new AstNode.Literal(new CellValue.Text(text))
-                : _parser.ParseText(text.Substring(1));
-        }
-
-        return format switch
-        {
-            CellFormat.General => HandleBoolean(cell)
-                ?? HandleNumber(cell)
-                ?? HandleCurrency(cell)
-                ?? HandleDate(cell)
-                ?? new AstNode.Literal(new CellValue.Text(text)),
-
-            CellFormat.Text => new AstNode.Literal(new CellValue.Text(text)),
-
-            CellFormat.Number   => HandleNumber  (cell) ?? ReturnError(),
-            CellFormat.Currency => HandleCurrency(cell) ?? ReturnError(),
-            CellFormat.Date     => HandleDate    (cell) ?? ReturnError(),
-            _ => ReturnError()
-        };
-    }
-
-    private AstNode ReturnError()
-        => new AstNode.Literal(new CellValue.Error.Value());
-
-    public AstNode? HandleBoolean(Cell cell)
-        => cell.Raw.ToUpper() switch
-        {
-            "TRUE"  => new AstNode.Literal(new CellValue.Bool(true )),
-            "FALSE" => new AstNode.Literal(new CellValue.Bool(false)),
+            "TRUE"  => new CellValue.Bool(true ),
+            "FALSE" => new CellValue.Bool(false),
             _ => null
         };
 
-    private AstNode? HandleNumber(Cell cell)
-    {
-        return AttemptParseDecimal(cell.Raw) switch
+    public CellValue? AttemptParseNumber(string raw)
+        => AttemptParseDecimal(raw) switch
         {
-            decimal d => new AstNode.Literal(new CellValue.Number((double) d)),
+            decimal d => new CellValue.Number((double) d),
             _ => null
         };
-    }
 
-    private AstNode? HandleCurrency(Cell cell)
+    /// <summary>
+    /// Attempts to parse currency.
+    /// <param name="styleId">
+    /// The reference to a cell's style id.
+    /// </param>
+    /// NOTE: Makes changes to cell's style in some cases.
+    /// If finds currency text inside
+    /// and the cell's format is general, will convert it to a currency cell.
+    /// If it finds no currency text, it will set the cell's currency to the locale's
+    /// default currency.
+    /// To see more, go to section 3.4.1 and check the "Handler's tried" column.
+    /// </summary>
+    public CellValue? AttemptParseCurrency(string raw, ref int styleId)
     {
-        if (_styleManager.GetStyle(cell.StyleId) is not CellStyle style)
+        if (_styleManager.GetStyle(styleId) is not CellStyle style)
             throw new UnreachableException();
 
-        if (AttemptParseCurrency(cell.Raw) is (string withoutCurrency , CurrencyType currencyType))
+        if (AttemptParseCurrencyInner(raw) is (string withoutCurrency , CurrencyType currencyType))
         {
             if (style.Format is CellFormat.General)
                 style = style with
@@ -107,21 +79,33 @@ public class ValueParser
                     Decimals = 2,
                     Currency = currencyType,
                 };
+            else if (style.Format is CellFormat.Currency)
+                style = style with
+                {
+                    Currency = currencyType,
+                };
+
+            // Console.WriteLine($"DEBUG: AttemptParseCurrency(currencyType: {currencyType})");
+            raw = withoutCurrency;
         }
         else
         {
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
-        cell.StyleId = _styleManager.SetStyle(style);
-        // Console.WriteLine($"DEBUG: HandleCurrencyStyleChanges(style: {style})");
+        // Console.WriteLine($"DEBUG: AttemptParseCurrency(style: {style})");
+        // SetStyle has to happen inside of this 'if', since AttemptParseDecimal can fail.
+        if (AttemptParseDecimal(raw) is decimal d)
+        {
+            styleId = _styleManager.SetStyle(style);
+            // Console.WriteLine($"DEBUG: AttemptParseCurrenc.Success(styleId: {styleId})");
+            return new CellValue.Decimal(d);
+        }
 
-        return AttemptParseDecimal(cell.Raw) is decimal d
-            ? new AstNode.Literal(new CellValue.Decimal(d))
-            : null;
+        return null;
     }
 
-    private (string, CurrencyType)? AttemptParseCurrency(string initText)
+    private (string, CurrencyType)? AttemptParseCurrencyInner(string initText)
     {
         string text = initText.Trim();
         CurrencyType? currencyTypeOrNull = null;
@@ -149,17 +133,24 @@ public class ValueParser
     private decimal? AttemptParseDecimal(string text)
     {
         string? canonizedText = NumberCanonizer.Canonize(text);
+        // Console.WriteLine($"DEBUG: AttemptParseDecimal(canonizedText: {canonizedText})");
         if (canonizedText is null)
         {
             return null;
         }
 
         // I don't like this thing :/
-        var nfi = new NumberFormatInfo();
-        nfi.NumberDecimalSeparator = _localeSettings.DecimalSeperator  ;
-        nfi.NumberGroupSeparator   = _localeSettings.ThousandsSeperator;
+        var styles = NumberStyles.AllowThousands
+            | NumberStyles.AllowDecimalPoint
+            | NumberStyles.AllowExponent
+            | NumberStyles.AllowLeadingSign;
 
-        if (decimal.TryParse(canonizedText, nfi, out decimal convertedDecimal))
+        // ...Or this one, for that matter.
+        var nfi = new NumberFormatInfo();
+        nfi.NumberDecimalSeparator  = _localeSettings.DecimalSeperator  ;
+        nfi.NumberGroupSeparator    = _localeSettings.ThousandsSeperator;
+
+        if (decimal.TryParse(canonizedText, styles, nfi, out decimal convertedDecimal))
         {
             return convertedDecimal;
         }
@@ -169,21 +160,21 @@ public class ValueParser
         }
     }
 
-    public AstNode? HandleDate(Cell cell)
+    public CellValue? AttemptParseDate(string raw)
     {
-        string text = cell.Raw.Trim();
+        string text = raw.Trim();
 
-        return HandleDateWithFormat(text, _localeSettings.ShortDate)
-            ?? HandleDateWithFormat(text, "yyyy-MM-dd")
+        return AttemptParseDateWithFormat(text, _localeSettings.ShortDate)
+            ?? AttemptParseDateWithFormat(text, "yyyy-MM-dd")
             ?? null;
     }
 
-    private AstNode? HandleDateWithFormat(string text, string format)
+    private CellValue? AttemptParseDateWithFormat(string text, string format)
     {
         try
         {
             DateOnly date = DateOnly.ParseExact(text, format);
-            return new AstNode.Literal(new CellValue.Date(date));
+            return new CellValue.Date(date);
         }
         catch (FormatException) {}
 
