@@ -2,5 +2,11 @@ namespace MiniSheets.UI.Models;
 
 public enum MessageBoxEnum
 {
-    UnsavedChanges
+    UnsavedChanges,
+    SaveFailed,
+    InvalidWorkbook,
+    NewerVersion,
+    ReadFailed,
+    ImportCut,
+    ImportReadFailed
 }
