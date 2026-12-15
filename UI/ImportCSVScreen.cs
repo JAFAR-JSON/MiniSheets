@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MiniSheets.Platform;
 using MiniSheets.IO;
 using MiniSheets.Shared;
 using MiniSheets.UI;
+using MiniSheets.UI.Models;
 
 public class ImportCSVScreen : Window
 {
@@ -330,7 +332,7 @@ public class ImportCSVScreen : Window
         int rowCount = _csvReader?.GetRowCount() ?? 0;
         int columnCount = _csvReader?.GetColumnCount() ?? 0;
 
-        var importButton = new Button
+        var  = new Button
         {
             Content = "Import",
             MinWidth = 48,
@@ -361,14 +363,24 @@ public class ImportCSVScreen : Window
             importButton.IsEnabled = false;
         }
 
-        importButton.Click += (_, _) =>
+        importButton.Click += async (_, _) =>
         {
             bool isFirstRowHeader = hasHeadersCheckBox?.IsChecked ?? false;
 
             if (_csvReader != null)
             {
-                _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
+                bool cutAtLimits = _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
+                string filePath = _csvReader.GetFilePath();
+                string fileName = Path.GetFileName(filePath);
+                new Logger().Log(LoggerErrorLevel.INFO, $"Imported {filePath}");
                 Close();
+
+                if (cutAtLimits)
+                {
+                    new Logger().Log(LoggerErrorLevel.WARN, $"CSV data cut at the limits ({filePath})");
+                    if (TopLevel.GetTopLevel(_gridView) is Window owner)
+                        await new MessageBox(MessageBoxEnum.ImportCut, fileName).ShowDialog<string?>(owner);
+                }
             }
         };
 
