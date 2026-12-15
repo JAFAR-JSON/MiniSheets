@@ -111,16 +111,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
-        if (_gridView.CancelPendingCut())
+        if (_gridView.CancelPendingCut() || !_workbookStore.CanUndo)
             return;
         _workbookStore.Undo();
+        MarkDirty(sender, e);
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
-        if (_gridView.CancelPendingCut())
+        if (_gridView.CancelPendingCut() || !_workbookStore.CanRedo)
             return;
         _workbookStore.Redo();
+        MarkDirty(sender, e);
     }
 
     private void RefreshVisibleCells(object? sender, string text)
@@ -245,11 +247,13 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (path == null)
             return;
 
+        var fileName = Path.GetFileName(path);
         try
         {
             var text = FileService.Load(path); 
             var workbook = _workbookSerializer.Deserialize(text);
             _gridView.LoadWorkbook(workbook);
+            _gridView.GoToCell("A", "1");
 
             _workbookFilePath = path;
             _workbookIsDirty = false;
@@ -257,9 +261,20 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
         }
+        catch (IOException ex)
+        {
+            await ShowMessage(MessageBoxEnum.ReadFailed, fileName, ex.Message);
+        }
+        catch (WorkbookFileException ex)
+        {
+            if (ex.IsNewerVersion)
+                await ShowMessage(MessageBoxEnum.NewerVersion, fileName);
+            else
+                await ShowMessage(MessageBoxEnum.InvalidFile, fileName);
+        }
         catch (Exception)
         {
-            _statusBar.SetStatusText("Could not open the file");
+            await ShowMessage(MessageBoxEnum.InvalidFile, fileName);
         }
     }
 
@@ -276,7 +291,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private async void SaveAsClicked(object? sender, EventArgs e)
     {
-        var path = await DialogService.PickSaveFile();
+        var path = await DialogService.PickSaveFile(_workbookFilename);
         if (path == null)
             return;
 
@@ -290,6 +305,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         var style = _workbookStore.GetCellStyle(cellKey);
         _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals + 1 });
+        MarkDirty(sender, e);
     }
 
     private async void DecreaseDecimalsClicked(object? sender, EventArgs e)
@@ -299,6 +315,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         var style = _workbookStore.GetCellStyle(cellKey);
         _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals - 1 });
+        MarkDirty(sender, e);
     }
 
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
@@ -382,10 +399,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Saved");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            _statusBar.SetStatusText("Could not save the file");
+            _ = ShowMessage(MessageBoxEnum.SaveFailed, Path.GetFileName(path), ex.Message);
         }
+    }
+
+    private async Task ShowMessage(MessageBoxEnum message, string fileName, string osMessage = "")
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        await new MessageBox(message, fileName, osMessage).ShowDialog<string?>(window);
     }
 
     private void ExitClicked(object? sender, EventArgs e)
@@ -450,7 +475,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             var path = _workbookFilePath;
             if (path == null)
             {
-                path = await DialogService.PickSaveFile();
+                path = await DialogService.PickSaveFile(_workbookFilename);
                 if (path == null)
                     return false;
             }
