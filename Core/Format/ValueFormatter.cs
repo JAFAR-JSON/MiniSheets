@@ -95,7 +95,7 @@ public class ValueFormatter
 
         var numberFormat = new NumberFormatInfo();
         numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
 
         return d.ToString(format, numberFormat);
     }
@@ -125,7 +125,7 @@ public class ValueFormatter
 
         var numberFormat = new NumberFormatInfo();
         numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
 
         return d.ToString(format, numberFormat);
     }
@@ -142,7 +142,7 @@ public class ValueFormatter
 
         var numberFormat = new NumberFormatInfo();
         numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
 
         return d.ToString($"N{decimals}", numberFormat);
     }
@@ -158,7 +158,7 @@ public class ValueFormatter
 
         var numberFormat = new NumberFormatInfo();
         numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberDecimalSeparator = _localeSettings.ThousandsSeperator;
+        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
 
         if (style.Currency is not CurrencyType currencyType)
             currencyType = _localeSettings.DefaultCurrency;
