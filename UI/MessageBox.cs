@@ -10,6 +10,7 @@ public class MessageBox : Window
 {
     private readonly TextBlock _textBlock;
     private readonly StackPanel _buttonPanel;
+    private readonly Border _icon;
 
     public MessageBox(MessageBoxEnum message, string fileName, string? detail = null)
     {
@@ -34,11 +35,24 @@ public class MessageBox : Window
             Spacing = 8
         };
 
+        _icon = new Border
+        {
+            Width = 28,
+            Height = 28,
+            CornerRadius = new CornerRadius(14),
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 0, 12, 0)
+        };
+
+        var textPanel = new DockPanel();
+        textPanel.Children.Add(_icon);
+        textPanel.Children.Add(_textBlock);
+
         var panel = new StackPanel
         {
             Margin = new Thickness(15, 15, 15, 10)
         };
-        panel.Children.Add(_textBlock);
+        panel.Children.Add(textPanel);
         panel.Children.Add(_buttonPanel);
 
         Content = panel;
@@ -53,6 +67,7 @@ public class MessageBox : Window
             case MessageBoxEnum.UnsavedChanges:
                 Title = "MiniSheets";
                 _textBlock.Text = $"Save changes to \"{fileName}\" before closing?";
+                SetIcon("?", "#0070C0");
                 AddButton("Save").IsDefault = true;
                 AddButton("Don't save");
                 AddButton("Cancel").IsCancel = true;
@@ -101,6 +116,20 @@ public class MessageBox : Window
         var button = AddButton("OK");
         button.IsDefault = true;
         button.IsCancel = true;
+    }
+
+    private void SetIcon(string symbol, string colour)
+    {
+        _icon.Background = new SolidColorBrush(Color.Parse(colour));
+        _icon.Child = new TextBlock
+        {
+            Text = symbol,
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
     }
 
     // Returns the button text as result
