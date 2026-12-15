@@ -203,7 +203,7 @@ public class Evaluator
 
             case BinaryAstNodeOperator.Divide:
                 return EvaluateBinaryArithmetic
-                    (left, right , (l, r) => l / r , (l, r) => l / r);
+                    (left, right , (l, r) => r != 0 ? l / r : throw new DivideByZeroException() , (l, r) => l / r);
 
             case BinaryAstNodeOperator.Join:
                 return EvaluateBinaryJoin(left, right);
@@ -280,10 +280,15 @@ public class Evaluator
 
         var evalNumbers = CellValue (double left, double right) =>
         {
-            var result = doubleFunc(left, right);
-            return !double.IsInfinity(result)
-                ? new CellValue.Number(result)
-                : new CellValue.Error.Num();
+            try
+            {
+                var result = doubleFunc(left, right);
+                return !double.IsInfinity(result)
+                    ? new CellValue.Number(result)
+                    : new CellValue.Error.Num();
+            }
+            catch (DivideByZeroException)
+                { return new CellValue.Error.DivBy0(); }
         };
 
         var evalDecimals = CellValue (decimal left, decimal right) =>
@@ -292,6 +297,8 @@ public class Evaluator
                 { return new CellValue.Decimal(checked(decimalFunc(left, right))); }
             catch (OverflowException)
                 { return new CellValue.Error.Num(); }
+            catch (DivideByZeroException)
+                { return new CellValue.Error.DivBy0(); }
         };
 
         return (left, right) switch
