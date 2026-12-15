@@ -300,6 +300,36 @@ public class GridView : Border
             e.Handled = true;
         };
 
+        // On hover
+        cell.PointerEntered += async (_, e) =>
+        {
+            var cellKey = GetCellKey(cell);
+            var cellValue = _workbookStore.GetCellValue(cellKey);
+
+            if (cellValue is CellValue.Error err)
+            {
+                var tooltipMessage = err switch
+                {
+                    CellValue.Error.Generic => "The formula cannot be parsed, is too long or too deep, or a function got the wrong number of arguments",
+                    CellValue.Error.Name    => "Unknown function name",
+                    CellValue.Error.Ref     => "Reference outside A1:ZZ10000, or to a deleted row or column",
+                    CellValue.Error.Value   => "Wrong type of operand, or a range where one value is expected",
+                    CellValue.Error.DivBy0  => "Division by zero",
+                    CellValue.Error.Num     => "Invalid numeric result (overflow, date out of range)",
+                    CellValue.Error.Circ    => "The cell is part of a circular reference",
+                    _ => "",
+                };
+                ToolTip.SetTip(cell, tooltipMessage);
+                ToolTip.SetShowDelay(cell, 1000);
+            }
+        };
+
+        // On dehover
+        cell.PointerExited += async (_, e) =>
+        {
+            ToolTip.SetTip(cell, null);
+        };
+
         cell.AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Source == cell && HandleUndoRedoCommand(e))
