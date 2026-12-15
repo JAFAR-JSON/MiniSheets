@@ -96,13 +96,20 @@ public class SettingsService
 
             if (JsonSerializer.Deserialize<AppSettings>(text, _jsonContext.AppSettings) is AppSettings appSettings)
                 settings = appSettings;
+            else
+            {
+                new Logger().Log(LoggerErrorLevel.WARN, "Invalid settings.json replaced by defaults");
+                Save(settings);
+            }
         }
         catch (IOException)
         {
+            new Logger().Log(LoggerErrorLevel.WARN, "Missing or invalid settings.json replaced by defaults");
             Save(settings);
         }
         catch (JsonException)
         {
+            new Logger().Log(LoggerErrorLevel.WARN, "Invalid settings.json replaced by defaults");
             Save(settings);
         }
 
