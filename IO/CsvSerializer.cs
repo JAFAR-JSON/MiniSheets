@@ -5,14 +5,18 @@ namespace MiniSheets.IO;
 public class CsvSerializer
 {
     private const int maxCellLength = 32767;
+    private const int maxRowCount = 10000;
+    private const int maxColumnCount = 702;
     
     public Workbook Deserialize(List<List<string>> csvContent)
     {
         var workbook = new Workbook();
         Sheet sheet = new Sheet();
-        for (int row = 0; row < csvContent.Count; row++)
+        int rowCount = Math.Min(csvContent.Count, maxRowCount);
+        for (int row = 0; row < rowCount; row++)
         {
-            for (int col = 0; col < csvContent[row].Count; col++)
+            var columnCount = Math.Min(csvContent[row].Count, maxColumnCount);
+            for (int col = 0; col < columnCount; col++)
             {
                 var cellKey = new CellKey(col, row + 1);
                 var value = csvContent[row][col];
