@@ -283,7 +283,7 @@ public class Evaluator
             try
             {
                 var result = doubleFunc(left, right);
-                return !double.IsInfinity(result)
+                return !double.IsInfinity(result) && !double.IsNaN(result)
                     ? new CellValue.Number(result)
                     : new CellValue.Error.Num();
             }
