@@ -3,7 +3,7 @@ using MiniSheets.UI.Models;
 
 namespace MiniSheets.UI;
 
-// Class that handles keyboard input
+// Class that handles keyboard input in GridView
 public sealed class KeyboardHandler
 {
     private const int MaxRows = 10000;

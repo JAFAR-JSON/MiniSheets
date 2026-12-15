@@ -485,15 +485,6 @@ public class GridView : Border
         nextCell.Focus();
     }
 
-    private static string GetFormattedCellText(Border cell)
-        => cell.Child switch
-        {
-            TextBlock textBlock => textBlock.Text ?? string.Empty,
-            TextBox textBox => textBox.Text ?? string.Empty,
-            Grid contentGrid => contentGrid.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? string.Empty,
-            _ => string.Empty
-        };
-
     public void CellClicked()
     {
         CancelPendingCut();
@@ -740,20 +731,6 @@ public class GridView : Border
         => _selectedCell switch
         {
             Border border => GridRenderer.GetCellKey(border),
-            _ => null
-        };
-
-    public string? GetSelectedCellText()
-        => _selectedCell switch
-        {
-            Border border => GetFormattedCellText(border),
-            _ => null
-        };
-
-    public CellValue? GetSelectedCellValue()
-        => GetSelectedCellKey() switch
-        {
-            CellKey cellKey => _workbookStore.GetCellValue(cellKey),
             _ => null
         };
 

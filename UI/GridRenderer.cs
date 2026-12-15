@@ -17,7 +17,7 @@ public class GridRenderer
     private const double CellHeight = 30;
     private const int InitialRows = 20;
     private const int InitialColumns = 20;
-    private const int MaxRows = 10_000;
+    private const int MaxRows = 10000;
     private const int MaxColumns = 702;
     private const int ScrollBuffer = 5;
     private const int RowHeaderWidth = 45;
@@ -39,11 +39,7 @@ public class GridRenderer
     public Border? SelectedCell { get; set; }
     public Border? EditingCell { get; set; }
 
-    public GridRenderer(
-        Grid grid,
-        ScrollViewer scrollViewer,
-        Dictionary<CellKey, Border> visibleCells,
-        WorkbookStore workbookStore)
+    public GridRenderer(Grid grid, ScrollViewer scrollViewer, Dictionary<CellKey, Border> visibleCells,WorkbookStore workbookStore)
     {
         _grid = grid;
         _scrollViewer = scrollViewer;
