@@ -363,24 +363,24 @@ public class ImportCSVScreen : Window
             importButton.IsEnabled = false;
         }
 
-        importButton.Click += async (_, _) =>
+        importButton.Click += (_, _) =>
         {
             bool isFirstRowHeader = hasHeadersCheckBox?.IsChecked ?? false;
 
             if (_csvReader != null)
             {
-                bool cutAtLimits = _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
+                _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
                 string filePath = _csvReader.GetFilePath();
-                string fileName = Path.GetFileName(filePath);
                 new Logger().Log(LoggerErrorLevel.INFO, $"Imported {filePath}");
                 Close();
 
-                if (cutAtLimits)
-                {
-                    new Logger().Log(LoggerErrorLevel.WARN, $"CSV data cut at the limits ({filePath})");
-                    if (TopLevel.GetTopLevel(_gridView) is Window owner)
-                        await new MessageBox(MessageBoxEnum.ImportCut, fileName).ShowDialog<string?>(owner);
-                }
+                // Needs to be fixed in the future inside the GridView.cs (M-09)
+                // if (cutAtLimits)
+                // {
+                //     new Logger().Log(LoggerErrorLevel.WARN, $"CSV data cut at the limits ({filePath})");
+                //     if (TopLevel.GetTopLevel(_gridView) is Window owner)
+                //         await new MessageBox(MessageBoxEnum.ImportCut, fileName).ShowDialog<string?>(owner);
+                // }
             }
         };
 
