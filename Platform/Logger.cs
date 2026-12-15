@@ -15,7 +15,7 @@ public class Logger
     /// <summary>
     /// This isn't necessary, but I'm developing on Linux, so I want this.
     /// </summary>
-    private string _logDirectoryPath 
+    private string _logDirectoryPath
     {
         get
         {
@@ -45,22 +45,19 @@ public class Logger
         }
     }
 
-    // When the file reaches 1 MB it is renamed to minisheets.1.log,
-    // replacing the older one, and a new file is started.
     private string _logFilename
     {
         get
         {
             string filename = "minisheets.log";
-            int i = 0;
 
             try
             {
-                while (GetFileSize(filename) > 1024 * 1024)
-                {
-                    ++i;
-                    filename = $"minisheets.{i}.log";
-                }
+                if (GetFileSize(_logDirectoryPath + filename) >= 1024 * 1024)
+                    File.Move(
+                        _logDirectoryPath + filename,
+                        _logDirectoryPath + "minisheets.1.log",
+                        overwrite: true);
             }
             catch (FileNotFoundException) { }
 
@@ -78,30 +75,46 @@ public class Logger
 
     public void Log(LoggerErrorLevel errorLevel, string message, Exception? e)
     {
-        Directory.CreateDirectory(_logDirectoryPath);
-
-        using (var writer = File.AppendText(_logFullPath))
+        try
         {
-            // Console.WriteLine($"Log({new StackFrame(1).GetMethod()?.DeclaringType?.FullName})");
+            Directory.CreateDirectory(_logDirectoryPath);
 
-            string timestamp = DateTime.UtcNow.ToString("O");
-            string componentName = new StackFrame(1).GetMethod()
-                ?.DeclaringType
-                ?.FullName ?? "[ComponentNameNotFound]";
-
-            writer.WriteLine
-                ($"{timestamp} {errorLevel.ToString()} {componentName} {message}");
-
-            if (e is not null && e.StackTrace is {} stackTrace)
+            using (var writer = File.AppendText(_logFullPath))
             {
-                string[] lines = stackTrace.Split("\n");
-                foreach (var line in lines)
+
+                string timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'");
+                string text = message.Replace("\r", " ").Replace("\n", " ");
+
+                Type? type = new StackFrame(1).GetMethod()?.DeclaringType;
+                if (type == typeof(Logger))
+                    type = new StackFrame(2).GetMethod()?.DeclaringType;
+                while (type != null && type.Name.StartsWith("<"))
+                    type = type.DeclaringType;
+                string componentName = type?.Name ?? "[ComponentNameNotFound]";
+
+                writer.WriteLine
+                    ($"{timestamp} {errorLevel.ToString()} {componentName} {text}");
+
+                if (e is not null && e.StackTrace is {} stackTrace)
                 {
-                    writer.WriteLine($"\t" + line);
+                    string[] lines = stackTrace.Split("\n");
+                    foreach (var line in lines)
+                    {
+                        if (line.Trim().Length == 0)
+                            continue;
+                        writer.WriteLine("    " + line.Trim());
+                    }
                 }
             }
         }
+        catch (Exception)
+        {
+            // The log failure should not stop the program from logging steps, so it is ignored.
+        }
     }
+
+    public static string OsError(Exception exception)
+        => $"{exception.HResult} {exception.Message}";
 
     private long GetFileSize(string filename)
     {
