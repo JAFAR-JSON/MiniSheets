@@ -100,24 +100,15 @@ public class SpreadsheetEngine
         List<CellKey> cellKeys = recalculationInfo.SortedEvaluationOrder;
         Sheet sheet = _workbook.Sheet;
 
-        // Console.WriteLine($"DEBUG: CalculateCells.Circular(dependencyCount: {recalculationInfo.Circular.Count})");
         foreach (var cellKey in recalculationInfo.Circular)
         {
             Cell cell = _workbook.GetCell(cellKey);
             cell.Value = new CellValue.Error.Circ();
-            // Console.WriteLine($"DEBUG: CalculateCells.CircularKey(column: {c.Column}, row: {c.Row})");
         }
         cellKeys.AddRange(recalculationInfo.Circular);
 
-        // Console.WriteLine($"DEBUG: CalculateCell.BeforeLoop(dependencyCount: {cellKeys.Count}, raw: {cell.Raw}, ast: {cell.Ast})");
-        // foreach (var c in cellKeys)
-        // {
-        //     Console.WriteLine($"DEBUG: CalculateCell.KeyInCellKeys(column: {c.Column}, row: {c.Row})");
-        // }
-
         foreach (CellKey recalculatedCellKey in cellKeys)
         {
-            // Console.WriteLine($"DEBUG: CalculateCells.RecalculatedKey(column: {recalculatedCellKey.Column}, row: {recalculatedCellKey.Row});");
             Cell recalculatedCell = sheet.GetCell(recalculatedCellKey);
             if (recalculatedCell.Ast is null)
             {
@@ -125,9 +116,7 @@ public class SpreadsheetEngine
                 recalculatedCell.Ast =
                     _parser.Parse(recalculatedCell.Raw, ref recalculatedCell.StyleId);
             }
-            // Console.WriteLine($"DEBUG: CalculateCells.Ast({recalculatedCell.Ast})");
             recalculatedCell.Value = _evaluator.Evaluate(recalculatedCell.Ast);
-            // Console.WriteLine($"DEBUG: CalculateCell.Value({recalculatedCell.Value})");
         }
 
         return cellKeys;
