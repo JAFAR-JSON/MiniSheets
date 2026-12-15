@@ -70,6 +70,9 @@ public class WorkbookStore : ISpreadsheetEventPublisher
         catch (IndexOutOfRangeException) { }
     }
 
+    public bool CanUndo => _commandHistory.CanUndo;
+    public bool CanRedo => _commandHistory.CanRedo;
+
     public void SetWorkbook(Workbook workbook)
     {
         var command =
