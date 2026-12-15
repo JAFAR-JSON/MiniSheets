@@ -3,7 +3,6 @@ namespace MiniSheets.UI.Models;
 public enum KeyboardAction
 {
     None,
-    Ignore,
     CancelPendingCut,
     CancelEdit,
     ClearContents,

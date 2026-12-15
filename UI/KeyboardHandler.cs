@@ -26,7 +26,7 @@ public sealed class KeyboardHandler
             return keyEvent.Key switch
             {
                 Key.Escape => KeyboardAction.CancelEdit,
-                Key.Up or Key.Down => KeyboardAction.Ignore,
+                Key.Up or Key.Down => KeyboardAction.None,
                 Key.Enter or Key.Tab => KeyboardAction.Navigate,
                 _ => KeyboardAction.None
             };
@@ -120,13 +120,6 @@ public sealed class KeyboardHandler
 
     private static bool HasCommandModifier(KeyEventArgs keyEvent)
         => (keyEvent.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-}
-
-public enum KeyboardContext
-{
-    Cell,
-    EnterMode,
-    EditMode
 }
 
 
