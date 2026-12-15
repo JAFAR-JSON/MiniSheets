@@ -332,7 +332,7 @@ public class ImportCSVScreen : Window
         int rowCount = _csvReader?.GetRowCount() ?? 0;
         int columnCount = _csvReader?.GetColumnCount() ?? 0;
 
-        var  = new Button
+        var importButton = new Button
         {
             Content = "Import",
             MinWidth = 48,
