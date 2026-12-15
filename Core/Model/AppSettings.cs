@@ -23,6 +23,11 @@ public class AppSettings
     private bool _isUsingSystemDefault = true;
     public bool IsUsingSystemDefault { get => _isUsingSystemDefault; }
 
+    public void SetSystemDefaultLocale()
+    {
+        Locale = GetSystemDefaultLocale();
+    }
+
     public static string GetSystemDefaultLocaleString()
     {
         CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;

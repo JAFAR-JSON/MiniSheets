@@ -4,12 +4,15 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
+using MiniSheets.State;
 
 namespace MiniSheets.UI;
 
 public class Settings : Window
 {
-    private readonly LocaleSettings _localeSettings;
+    private readonly AppSettings _appSettings;
+    private readonly SettingsService _settingsService;
+
     private StackPanel _locale;
 
     private ComboBox? _localeComboBox;
@@ -18,9 +21,11 @@ public class Settings : Window
     public event EventHandler<string>? ChangeLocaleBarText;
     public event EventHandler<string>? RefreshVisibleCells;
 
-    public Settings(LocaleSettings localeSettings)
+    public Settings(AppSettings appSettings, SettingsService settingsService)
     {
-        _localeSettings = localeSettings;
+        _appSettings = appSettings;
+        _settingsService = settingsService;
+
         Title = "Settings";
         Width = 420;
         Height = 175;
@@ -69,9 +74,9 @@ public class Settings : Window
         };
 
         string locale = AppSettings.GetSystemDefaultLocaleString();
-        int selectedLocaleIndex = _localeSettings.IsUsingSystemDefault
+        int selectedLocaleIndex = _appSettings.IsUsingSystemDefault
             ? 0
-            : _localeSettings.CurrentLocale switch
+            : _appSettings.Locale switch
             {
                 LocaleType.EN_US => 1,
                 LocaleType.LT_LT => 2,
@@ -105,17 +110,17 @@ public class Settings : Window
         switch (_localeComboBox?.SelectedIndex)
         {
             case 0:
-                _localeSettings.SetDefaultLocale();
+                _appSettings.SetSystemDefaultLocale();
                 ChangeLocaleBarText?.Invoke(this, AppSettings.GetSystemDefaultLocaleString());
                 RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             case 1:
-                _localeSettings.CurrentLocale = LocaleType.EN_US;
+                _appSettings.Locale = LocaleType.EN_US;
                 ChangeLocaleBarText?.Invoke(this, FormatLocaleType(LocaleType.EN_US));
                 RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
             case 2:
-                _localeSettings.CurrentLocale = LocaleType.LT_LT;
+                _appSettings.Locale = LocaleType.LT_LT;
                 ChangeLocaleBarText?.Invoke(this, FormatLocaleType(LocaleType.LT_LT));
                 RefreshVisibleCells?.Invoke(this, string.Empty);
                 break;
@@ -178,7 +183,7 @@ public class Settings : Window
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Child = new TextBlock
             {
-                Text = GetLocaleExampleText(_localeSettings.CurrentLocale),
+                Text = GetLocaleExampleText(_appSettings.Locale),
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Stretch
@@ -231,6 +236,8 @@ public class Settings : Window
         saveButton.Click += (_, _) =>
         {
             SetLocaleType();
+
+            _settingsService.Save(_appSettings);
 
             Close();
         };

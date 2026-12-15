@@ -1,34 +1,14 @@
 using MiniSheets.Platform;
 using MiniSheets.Core.Model;
-using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 
 namespace MiniSheets.State;
 
 public class SettingsService
 {
-    /// <summary>
-    /// Copied this from WorkbookSerializer.
-    /// </summary>
-    // private static readonly AppSettingsJsonContext _jsonContext = new
-    // (
-    //     new JsonSerializerOptions
-    //     {
-    //         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    //         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    //         WriteIndented = true,
-    //         NewLine = "\n",
-    //         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    //     }
-    // );
-
-    private readonly AppSettingsJsonContext _jsonContext;
+   private readonly AppSettingsJsonContext _jsonContext;
 
     public SettingsService()
     {

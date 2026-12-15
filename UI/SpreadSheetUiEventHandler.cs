@@ -19,6 +19,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly StatusBar _statusBar;
     private readonly WorkbookStore _workbookStore;
     private readonly SettingsService _settingsService;
+    private readonly AppSettings _appSettings;
     private readonly LocaleSettings _localeSettings;
     private readonly WorkbookSerializer _workbookSerializer;
 
@@ -35,7 +36,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     // TODO: This is not good.
     // The UI should only ever rely on WorkbookStore rather than on the workbook,
     // or any other element.
-    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, SettingsService settingsService, LocaleSettings localeSettings)
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, SettingsService settingsService, AppSettings appSettings, LocaleSettings localeSettings)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;
@@ -44,6 +45,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _statusBar = statusBar;
         _workbookStore = workbookStore;
         _settingsService = settingsService;
+        _appSettings = appSettings;
         _localeSettings = localeSettings;
         _workbookSerializer = new WorkbookSerializer();
 
@@ -103,7 +105,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void OpenSettingsScreen(object? sender, EventArgs e)
     {
-        var settingsScreen = new Settings(_localeSettings);
+        var settingsScreen = new Settings(_appSettings, _settingsService);
         settingsScreen.ChangeLocaleBarText += SetLocaleText;
         settingsScreen.RefreshVisibleCells += RefreshVisibleCells;
         settingsScreen.Show();
