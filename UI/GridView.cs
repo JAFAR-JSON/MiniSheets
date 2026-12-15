@@ -863,16 +863,18 @@ public class GridView : Border
         switch (keyEvent.Key)
         {
             case Key.Z:
-                if (CancelPendingCut())
+                if (CancelPendingCut() || !_workbookStore.CanUndo)
                     return true;
                 _workbookStore.Undo();
                 RefreshVisibleCells();
+                CellContentChanged?.Invoke(this, EventArgs.Empty);
                 return true;
             case Key.Y:
-                if (CancelPendingCut())
+                if (CancelPendingCut() || !_workbookStore.CanRedo)
                     return true;
                 _workbookStore.Redo();
                 RefreshVisibleCells();
+                CellContentChanged?.Invoke(this, EventArgs.Empty);
                 return true;
             default:
                 return false;
