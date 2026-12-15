@@ -1,6 +1,7 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
+using MiniSheets.Platform;
 using MiniSheets.UI;
 
 namespace MiniSheets;
@@ -10,7 +11,24 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        AppDomain.CurrentDomain.UnhandledException += LogUnhandled;
+
+        try
+        {
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        }
+        finally
+        {
+            new Logger().Log(LoggerErrorLevel.INFO, "Exit");
+        }
+    }
+
+    private static void LogUnhandled(object sender, UnhandledExceptionEventArgs eventArgs)
+    {
+        if (eventArgs.ExceptionObject is not Exception exception)
+            return;
+
+        new Logger().Log(LoggerErrorLevel.ERROR, exception.Message, exception);
     }
 
     private static AppBuilder BuildAvaloniaApp()
