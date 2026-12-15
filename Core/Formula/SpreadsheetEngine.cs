@@ -77,7 +77,8 @@ public class SpreadsheetEngine
         Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
-        cell.Raw = text;
+        // Formulas are stored upper-case
+        cell.Raw = text.StartsWith("=") ? ToUpperOutsideQuotes(text) : text;
         cell.Ast = _parser.Parse(cell.Raw, ref cell.StyleId);
         // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
@@ -86,6 +87,22 @@ public class SpreadsheetEngine
         List<CellKey> cellKeys = CalculateCells(recalculationInfo);
 
         return new SpreadsheetEvent.CellsChanged(cellKeys);
+    }
+
+    private string ToUpperOutsideQuotes(string text)
+    {
+        char[] characters = text.ToCharArray();
+        bool insideQuotes = false;
+
+        for (int i = 0; i < characters.Length; i++)
+        {
+            if (characters[i] == '"')
+                insideQuotes = !insideQuotes;
+            else if (!insideQuotes)
+                characters[i] = char.ToUpperInvariant(characters[i]);
+        }
+
+        return new string(characters);
     }
 
     /// <summary>
