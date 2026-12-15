@@ -7,6 +7,10 @@ public static class FileService
         var tempPath = path + ".tmp";
         try
         {
+            var directoryPath = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directoryPath))
+                Directory.CreateDirectory(directoryPath);
+
             File.WriteAllText(tempPath, text); // This function can call wayyy too many exceptions.
 
             // Old file stays if writing fails
