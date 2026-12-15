@@ -653,7 +653,8 @@ public class GridView : Border
             UpdateCellContent(cellKey, text, cell);
         }
 
-        cell.Child = _gridRenderer.CreateCellTextBlock(_workbookStore.GetFormattedCellText(cellKey));
+        var formattedText = _workbookStore.GetFormattedCellText(cellKey);
+        cell.Child = _gridRenderer.CreateCellTextBlock(formattedText);
         RefreshVisibleCell(cellKey, cell);
     }
 

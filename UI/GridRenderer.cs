@@ -67,8 +67,6 @@ public class GridRenderer
         }
     }
 
-
-    // Creates the visual part of a cell. GridView attaches interaction handlers.
     public Border CreateCell(CellKey cellKey, bool isHeader, bool isPendingCut)
     {
         var cell = new Border
