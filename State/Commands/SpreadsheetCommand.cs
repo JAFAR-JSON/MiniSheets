@@ -1,5 +1,8 @@
 namespace MiniSheets.State;
 
+/// <summary>
+/// Parent class to all SpreadsheetCommands.
+/// </summary>
 public abstract class SpreadsheetCommand
 {
     private bool _hasBeenExecuted = false;

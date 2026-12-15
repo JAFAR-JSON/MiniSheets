@@ -15,8 +15,10 @@ internal sealed class MainWindow : Window
     public MainWindow()
     {
         Title = "MiniSheets - Untitled";
-        Width = 960;
-        Height = 600;
+        Width = 1280;
+        Height = 800;
+        MinWidth = 800;
+        MinHeight = 600;
 
         var menuBar = new MenuBar();
         var formulaBar = new FormulaBar();
@@ -24,15 +26,17 @@ internal sealed class MainWindow : Window
 
         var workbook = new Workbook();
         var sheet = workbook.Sheet;
-        var localeSettings = new LocaleSettings();
-        var statusBar = new StatusBar(localeSettings.GetSystemDefaultLocale());
+        var settingsService = new SettingsService();
+        var localeSettings = new LocaleSettings(settingsService.Load());
+        var statusBar = new StatusBar(AppSettings.GetSystemDefaultLocaleString());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
         var workbookStore = new WorkbookStore(spreadsheetEngine);
         var gridView = new GridView(workbookStore);
         var uiHandler = new SpreadSheetUiEventHandler
-          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, localeSettings);
+          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, settingsService, localeSettings);
         workbookStore.AddSubscriber(uiHandler);
         Closing += uiHandler.WindowClosing;
+        KeyDown += uiHandler.WindowKeyDown;
 
         DockPanel.SetDock(menuBar, Dock.Top);
         DockPanel.SetDock(toolBar, Dock.Top);

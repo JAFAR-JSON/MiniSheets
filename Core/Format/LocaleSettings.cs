@@ -4,44 +4,32 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Format;
 
-// seperators, date, currency
+/// <summary>
+/// Returns strings representing the various settings defined in section 3.12.
+/// Returned strings depend on the current locale, set withing the class.
+/// </summary>
 public class LocaleSettings
 {
-    public LocaleType CurrentLocale { get; set; }
+    private readonly AppSettings _appSettings;
+
+    public LocaleType CurrentLocale
+    {
+        get => _appSettings.Locale;
+        set
+        {
+            _appSettings.Locale = value;
+        }
+    }
     public bool IsUsingSystemDefault = true;
 
-    public LocaleSettings()
+    public LocaleSettings(AppSettings appSettings)
     {
-        SetDefaultLocale();
+        _appSettings = appSettings;
     }
 
     public void SetDefaultLocale()
     {
-        CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
-        var locale = currentCulture.Name switch
-        {
-            "lt-LT" => LocaleType.LT_LT,
-            _ => LocaleType.EN_US
-        };
-        CurrentLocale = locale;
-        IsUsingSystemDefault = true;
-    }
-
-    public string GetSystemDefaultLocale()
-    {
-        CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
-        return currentCulture.Name;
-    }
-
-    public LocaleType GetCurrentLocale()
-    {
-        return CurrentLocale;
-    }
-
-    public void SetLocale(LocaleType locale)
-    {
-        IsUsingSystemDefault = false;
-        CurrentLocale = locale;
+        CurrentLocale = AppSettings.GetSystemDefaultLocale();
     }
 
     public string DecimalSeperator

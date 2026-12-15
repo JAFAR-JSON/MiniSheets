@@ -3,6 +3,13 @@ using MiniSheets.Shared;
 
 namespace MiniSheets.Core.Formula;
 
+/// <summary>
+/// Owns the dependency graph.
+/// Is the subscriber in the subscriber/publisher pattern.
+/// Any time the Workbook stored in WorkbookController is changed,
+/// the Recalculator is marked as dirty.
+/// Then, when asked to CalculateCell, it Recalculates the sheet first.
+/// </summary>
 public class Recalculator : IWorkbookChangedSubscriber
 {
     private readonly WorkbookController  _workbookController;
@@ -22,7 +29,7 @@ public class Recalculator : IWorkbookChangedSubscriber
     }
 
     /// <summary>
-    /// Discards any existing state.
+    /// Calculates the sheet, discards any existing state.
     /// </summary>
     public RecalculationInfo CalculateSheet()
     {
@@ -49,7 +56,11 @@ public class Recalculator : IWorkbookChangedSubscriber
         return new RecalculationInfo(sortedGraph.Item1, sortedGraph.Item2);
     }
 
-    // TODO: This is quite inefficient, fix later.
+    /// <summary>
+    /// Calculates the cell identified by the given key, discards any existing state.
+    /// If the sheet hasn't been calculated yet, then recalculates the sheet first.
+    /// TODO: This is quite inefficient, fix later.
+    /// </summary>
     public RecalculationInfo CalculateCell(CellKey cellKey)
     {
         RecalculationInfo existingInfo = new RecalculationInfo(new(), new());
@@ -121,9 +132,11 @@ public class Recalculator : IWorkbookChangedSubscriber
         }
     }
 
-    // TODO: I think it might be a good idea to refactor this in the future,
-    // since this is not very performant, though I feel like that would require
-    // modifying DependencyGraph, which might take a while.
+    /// <summary>
+    /// TODO: I think it might be a good idea to refactor this in the future,
+    /// since this is not very performant, though I feel like that would require
+    /// modifying DependencyGraph, which might take a while.
+    /// </summary>
     private List<CellKey> GetRangeDependencies(AstNode.Primary.Range range)
     {
         CanonRange canonRange = RangeCanonizer.GetCanonRange(range);

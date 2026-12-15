@@ -6,8 +6,8 @@ namespace MiniSheets.Core.Formula;
 /// <summary>
 /// Topological sorting using Kahn's algorhitm.
 /// Works on value types only.
-/// Have to manually sort after every change.
-/// https://rosettacode.org/wiki/Topological_sort#C#
+/// Have to manually sort after every change. See:
+/// <see> https://rosettacode.org/wiki/Topological_sort#C# </see>
 /// </summary>
 public class DependencyGraph<ValueType> where ValueType : notnull
 {

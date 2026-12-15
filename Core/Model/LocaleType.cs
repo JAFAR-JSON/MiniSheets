@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace MiniSheets.Core.Model;
 
 public enum LocaleType
 {
-    // SYSTEM, // I don't really understand how this stuff works.
+    [JsonStringEnumMemberName("en-US")]
     EN_US,
+    [JsonStringEnumMemberName("lt-LT")]
     LT_LT
 }

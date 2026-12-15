@@ -3,6 +3,9 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.Core.Formula;
 
+/// <summary>
+/// Exposed APIs for manipulation of styles, as they are defined in the Workbook.
+/// </summary>
 public class StyleManager
 {
     private readonly WorkbookController _workbookController;

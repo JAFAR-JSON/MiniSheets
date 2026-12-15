@@ -3,6 +3,18 @@ using MiniSheets.Core.Model;
 
 namespace MiniSheets.State;
 
+/// <summary>
+/// Wrapper to SpreadsheetEngine, and the intended way for the UI to interact with it.
+/// Implements the Command design pattern for undo/redo behaviour,
+/// and the Subscriber/Publisher pattern for publishing the results of said operations.<br/>
+/// The sequence of events looks like this:
+/// <list type="bullet">
+///     <item> Specific WorkbookStore function is called. </item>
+///     <item> A command is created to represent the aforementioned operation </item>
+///     <item> The execution of the instruction is delegated to CommandHistory. </item>
+///     <item> Once execution is complete, an event is returned, which is then used to notify subscribers. </item>
+/// </list>
+/// </summary>
 public class WorkbookStore : ISpreadsheetEventPublisher
 {
     private readonly SpreadsheetEngine _spreadsheetEngine;

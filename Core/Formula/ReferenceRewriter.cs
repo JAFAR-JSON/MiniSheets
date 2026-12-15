@@ -4,10 +4,18 @@ using System.Diagnostics;
 
 namespace MiniSheets.Core.Formula;
 
+/// <summary>
+/// Responsible for rewriting references (for stuff like moving or pasting cells).
+/// This is done by taking a cell and then returning a string with the applied transformations.
+/// </summary>
 public class ReferenceRewriter
 {
     private readonly Queue<AstNode.Primary.Cell> _cellsToChangeQueue = new();
 
+    /// <summary>
+    /// Takes a cell, and returns it's raw input,
+    /// with the columns and rows moved by the degree specified in the function arguments.
+    /// <summary>
     public string? MoveReferences(Cell cell, int columnsRight, int rowsDown)
     {
         if (cell.Ast is not AstNode cellAst)
@@ -36,7 +44,7 @@ public class ReferenceRewriter
         return result;
     }
 
-    public void MoveReferencesInAst(AstNode ast, int columnsRight, int rowsDown)
+    private void MoveReferencesInAst(AstNode ast, int columnsRight, int rowsDown)
     {
         switch (ast)
         {
@@ -66,7 +74,7 @@ public class ReferenceRewriter
         }
     }
 
-    public void MoveReferencesCellInAst(AstNode.Primary.Cell cell, int columnsRight, int rowsDown)
+    private void MoveReferencesCellInAst(AstNode.Primary.Cell cell, int columnsRight, int rowsDown)
     {
         int newColumn = cell.isColumnFixed
             ? cell.Column
@@ -91,12 +99,16 @@ public class ReferenceRewriter
         _cellsToChangeQueue.Enqueue(newCell);
     }
 
-    public void MoveReferencesRangeInAst(AstNode.Primary.Range range, int columnsRight, int rowsDown)
+    private void MoveReferencesRangeInAst(AstNode.Primary.Range range, int columnsRight, int rowsDown)
     {
         MoveReferencesCellInAst(range.Start, columnsRight, rowsDown);
         MoveReferencesCellInAst(range.End  , columnsRight, rowsDown);
     }
 
+    /// <summary>
+    /// Takes a cell, and returns it's raw input,
+    /// with all of the old cell references replaced by new references.
+    /// <summary>
     public string? ReplaceReferences(Cell cell, CellKey oldKey, CellKey newKey)
     {
         if (cell.Ast is not AstNode cellAst)

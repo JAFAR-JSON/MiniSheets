@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
@@ -16,10 +17,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly ToolBar _toolBar;
     private readonly MenuBar _menuBar;
     private readonly StatusBar _statusBar;
-    private WorkbookStore _workbookStore;
+    private readonly WorkbookStore _workbookStore;
+    private readonly SettingsService _settingsService;
     private readonly LocaleSettings _localeSettings;
-    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private readonly WorkbookSerializer _workbookSerializer;
+
+    private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private bool _closeConfirmed;
 
     private string? _workbookFilePath = null;
@@ -29,7 +32,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         ;
     private bool   _workbookIsDirty = false;
 
-    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, LocaleSettings localeSettings)
+    // TODO: This is not good.
+    // The UI should only ever rely on WorkbookStore rather than on the workbook,
+    // or any other element.
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, SettingsService settingsService, LocaleSettings localeSettings)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;
@@ -37,6 +43,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar = menuBar;
         _statusBar = statusBar;
         _workbookStore = workbookStore;
+        _settingsService = settingsService;
         _localeSettings = localeSettings;
         _workbookSerializer = new WorkbookSerializer();
 
@@ -55,6 +62,10 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
         _menuBar.FillClicked += ShowFillPalette;
         _menuBar.TextColourClicked += ShowTextPalette;
+        _menuBar.FormatClicked += FormatSelected;
+        _menuBar.CurrencyClicked += CurrencySelected;
+        _menuBar.IncreaseDecimalsClicked += IncreaseDecimalsClicked;
+        _menuBar.DecreaseDecimalsClicked += DecreaseDecimalsClicked;
         _menuBar.UndoButtonClicked += UndoButtonClicked;
         _menuBar.RedoButtonClicked += RedoButtonClicked;
         _menuBar.CopyButtonClicked += CopySelectedCellContent;
@@ -82,6 +93,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _toolBar.CurrencySelected += CurrencySelected;
         _toolBar.FillColourSelected += FillColourSelected;
         _toolBar.TextColourSelected += TextColourSelected;
+        _toolBar.FormatSelected += FormatSelected;
     }
 
     private void FinishFormulaBarEdit(object? sender, EventArgs e)
@@ -158,6 +170,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private void UpdateFormulaBar(object? sender, (string cellName, string text) e)
     {
         _formulaBar.SetSelectedCell(e.cellName, e.text);
+
+        if (_gridView.GetSelectedCellKey() is CellKey cellKey)
+            _toolBar.ShowFormat(_workbookStore.GetCellStyle(cellKey).Format);
     }
 
     private void MoveDownToNextCell(object? sender, string text)
@@ -315,7 +330,21 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             Format = CellFormat.Currency,
             Currency = e.CurrencyString.ToCurrency()
         });
+        _toolBar.ShowFormat(CellFormat.Currency);
         MarkDirty(sender, e);
+    }
+
+    private void FormatSelected(object? sender, CellFormat format)
+    {
+        if (_gridView.GetSelectedCellKey() is not CellKey cellKey) return;
+        var style = _workbookStore.GetCellStyle(cellKey);
+
+        // Selecting a cell also calls this
+        if (style.Format == format) return;
+
+        _workbookStore.SetCellStyle(cellKey, style with { Format = format, Decimals = 2, Currency = null });
+        _toolBar.ShowFormat(format);
+        MarkDirty(sender, EventArgs.Empty);
     }
 
     private void ShowFillPalette(object? sender, EventArgs e)
@@ -405,6 +434,29 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         _closeConfirmed = true;
         ExitClicked(sender, e);
+    }
+
+    internal void WindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            return;
+
+        if (e.Key != Key.N && e.Key != Key.O && e.Key != Key.S)
+            return;
+
+        // Finish editing the cell first
+        _gridView.FinishEditing();
+        _gridView.FinishFormulaBarEdit();
+        e.Handled = true;
+
+        if (e.Key == Key.N)
+            NewClicked(sender, e);
+        else if (e.Key == Key.O)
+            OpenClicked(sender, e);
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            SaveAsClicked(sender, e);
+        else
+            SaveClicked(sender, e);
     }
 
     // If the user cancelled it will return false

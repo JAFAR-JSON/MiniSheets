@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MiniSheets.Core.Model;
 using MiniSheets.UI.Models;
 
 namespace MiniSheets.UI;
@@ -12,6 +14,10 @@ public sealed class MenuBar : Border
     public event EventHandler? BordersClicked;
     public event EventHandler? FillClicked;
     public event EventHandler? TextColourClicked;
+    public event EventHandler<CellFormat>? FormatClicked;
+    public event EventHandler<CurrencySelectedEventArgs>? CurrencyClicked;
+    public event EventHandler? IncreaseDecimalsClicked;
+    public event EventHandler? DecreaseDecimalsClicked;
 
     public event EventHandler? UndoButtonClicked;
     public event EventHandler? RedoButtonClicked;
@@ -50,6 +56,14 @@ public sealed class MenuBar : Border
         ["Exit"] = FileActionsEnum.Exit
     };
 
+    private readonly Dictionary<string, string> _shortcuts = new()
+    {
+        ["New"] = "Ctrl+N",
+        ["Open"] = "Ctrl+O",
+        ["Save"] = "Ctrl+S",
+        ["Save As"] = "Ctrl+Shift+S"
+    };
+
     public MenuBar()
     {
         Padding = new Thickness(6, 2);
@@ -62,7 +76,7 @@ public sealed class MenuBar : Border
             {
                 CreateMenuButton("File", "New", "Open", "Save", "Save As", "Import CSV", "Export CSV", "Settings", "Exit"),
                 CreateMenuButton("Edit", "Undo", "Redo", "Cut", "Copy", "Paste"),
-                CreateMenuButton("Format", "Fill colour", "Text colour", "Increase decimals", "Decrease decimals", "Borders"),
+                CreateMenuButton("Format", "Number format", "Fill colour", "Text colour", "Increase decimals", "Decrease decimals", "Borders"),
             }
         };
     }
@@ -79,6 +93,11 @@ public sealed class MenuBar : Border
                 Header = item
             };
 
+            if (_shortcuts.ContainsKey(item))
+            {
+                menuItem.InputGesture = KeyGesture.Parse(_shortcuts[item]);
+            }
+
             if (item == "Borders")
             {
                 menuItem.Click += (_, _) => BordersClicked?.Invoke(this, EventArgs.Empty);
@@ -90,6 +109,18 @@ public sealed class MenuBar : Border
             else if (item == "Text colour")
             {
                 menuItem.Click += (_, _) => TextColourClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Increase decimals")
+            {
+                menuItem.Click += (_, _) => IncreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Decrease decimals")
+            {
+                menuItem.Click += (_, _) => DecreaseDecimalsClicked?.Invoke(this, EventArgs.Empty);
+            }
+            else if (item == "Number format")
+            {
+                AddNumberFormatItems(menuItem);
             }
             else if (_editActions.ContainsKey(item))
             {
@@ -116,6 +147,36 @@ public sealed class MenuBar : Border
             BorderThickness = new Thickness(0),
             Flyout = menu
         };
+    }
+
+    private void AddNumberFormatItems(MenuItem numberFormatItem)
+    {
+        foreach (var format in Enum.GetValues<CellFormat>())
+        {
+            var formatItem = new MenuItem
+            {
+                Header = format.ToString()
+            };
+
+            if (format == CellFormat.Currency)
+            {
+                foreach (var currency in new[] { "Locale default", "EUR", "USD", "GBP" })
+                {
+                    var currencyItem = new MenuItem
+                    {
+                        Header = currency
+                    };
+                    currencyItem.Click += (_, _) => CurrencyClicked?.Invoke(this, new CurrencySelectedEventArgs(currency));
+                    formatItem.Items.Add(currencyItem);
+                }
+            }
+            else
+            {
+                formatItem.Click += (_, _) => FormatClicked?.Invoke(this, format);
+            }
+
+            numberFormatItem.Items.Add(formatItem);
+        }
     }
 
     private void HandleEditActions(EditActionsEnum action)
