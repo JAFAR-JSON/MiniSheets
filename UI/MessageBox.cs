@@ -11,7 +11,7 @@ public class MessageBox : Window
     private readonly TextBlock _textBlock;
     private readonly StackPanel _buttonPanel;
 
-    public MessageBox(MessageBoxEnum message, string fileName)
+    public MessageBox(MessageBoxEnum message, string fileName, string? detail = null)
     {
         Width = 380;
         SizeToContent = SizeToContent.Height;
@@ -43,10 +43,10 @@ public class MessageBox : Window
 
         Content = panel;
 
-        SetMessage(message, fileName);
+        SetMessage(message, fileName, detail ?? "");
     }
 
-    private void SetMessage(MessageBoxEnum message, string fileName)
+    private void SetMessage(MessageBoxEnum message, string fileName, string detail)
     {
         switch (message)
         {
@@ -57,7 +57,50 @@ public class MessageBox : Window
                 AddButton("Don't save");
                 AddButton("Cancel").IsCancel = true;
                 break;
+
+            case MessageBoxEnum.SaveFailed:
+                Title = "Save failed";
+                _textBlock.Text = $"Could not save \"{fileName}\". {detail}\nThe file on disk was not changed.";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.InvalidWorkbook:
+                Title = "Cannot open file";
+                _textBlock.Text = $"\"{fileName}\" is not a valid MiniSheets workbook.";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.NewerVersion:
+                Title = "Cannot open file";
+                _textBlock.Text = $"\"{fileName}\" was saved by a newer version of MiniSheets.";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.ReadFailed:
+                Title = "Cannot open file";
+                _textBlock.Text = $"Could not read \"{fileName}\". {detail}";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.ImportCut:
+                Title = "Import CSV";
+                _textBlock.Text = $"Only the first 10 000 rows and 702 columns of \"{fileName}\" were imported.";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.ImportReadFailed:
+                Title = "Import CSV";
+                _textBlock.Text = $"Could not read \"{fileName}\" as UTF-8 text. {detail}";
+                AddOkButton();
+                break;
         }
+    }
+
+    private void AddOkButton()
+    {
+        var button = AddButton("OK");
+        button.IsDefault = true;
+        button.IsCancel = true;
     }
 
     // Returns the button text as result
