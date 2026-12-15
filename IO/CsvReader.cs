@@ -13,6 +13,9 @@ public class CsvReader
     private string FilePath = "";
     public List<List<string>> Results { get; private set; } = new List<List<string>>();
 
+    public string? ReadError { get; private set; }
+    public Exception? ReadException { get; private set; }
+
     public CsvReader(string delimiter = ",")
     {
         Delimiter = delimiter;
@@ -21,6 +24,8 @@ public class CsvReader
     public string ReadCsv(string filePath, bool refresh = false)
     {
         var fullText = "";
+        ReadError = null;
+        ReadException = null;
         try
         {
             // Allow to open if it is already opened by another process
@@ -50,11 +55,18 @@ public class CsvReader
         }
         catch (DecoderFallbackException exception)
         {
-            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+            ReadError = exception.Message;
+            ReadException = exception;
         }
         catch (IOException exception)
         {
-            Console.WriteLine($"Could not read \"{FileName}\" as UTF-8 text. {exception.Message}");
+            ReadError = exception.Message;
+            ReadException = exception;
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            ReadError = exception.Message;
+            ReadException = exception;
         }
 
         return fullText;
@@ -248,6 +260,11 @@ public class CsvReader
     public string GetFileName()
     {
         return FileName;
+    }
+
+    public string GetFilePath()
+    {
+        return FilePath;
     }
 
     public string GetDelimiter()
