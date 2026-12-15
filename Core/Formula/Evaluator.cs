@@ -187,6 +187,11 @@ public class Evaluator
         CellValue right = Evaluate(astBinary.Right);
         BinaryAstNodeOperator binaryOperator = astBinary.Op;
 
+        if (left is CellValue.Error)
+            return left;
+        if (right is CellValue.Error)
+            return right;
+
         switch (binaryOperator)
         {
             case BinaryAstNodeOperator.Add:
@@ -314,6 +319,12 @@ public class Evaluator
 
             (CellValue.Decimal l, CellValue.Decimal r)
                 => evalDecimals(l.Value, r.Value),
+
+            (CellValue.Error l, _)
+                => l,
+
+            (_, CellValue.Error r)
+                => r,
 
             _ => new CellValue.Error.Generic()
         };
