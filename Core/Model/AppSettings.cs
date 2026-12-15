@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace MiniSheets.Core.Model;
 
@@ -18,6 +19,7 @@ public class AppSettings
     public int AutoSaveMinutes { get; set; } = 5;
     public AppWindow Window { get; set; } = new();
 
+    [JsonIgnore]
     private bool _isUsingSystemDefault = true;
     public bool IsUsingSystemDefault { get => _isUsingSystemDefault; }
 
@@ -34,3 +36,6 @@ public class AppSettings
             _ => LocaleType.EN_US
         };
 }
+
+[JsonSerializable(typeof(AppSettings))]
+public partial class AppSettingsJsonContext : JsonSerializerContext;

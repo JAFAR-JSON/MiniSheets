@@ -1,11 +1,51 @@
 using MiniSheets.Platform;
 using MiniSheets.Core.Model;
+using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace MiniSheets.State;
 
 public class SettingsService
 {
+    /// <summary>
+    /// Copied this from WorkbookSerializer.
+    /// </summary>
+    // private static readonly AppSettingsJsonContext _jsonContext = new
+    // (
+    //     new JsonSerializerOptions
+    //     {
+    //         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    //         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    //         WriteIndented = true,
+    //         NewLine = "\n",
+    //         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    //     }
+    // );
+
+    private readonly AppSettingsJsonContext _jsonContext;
+
+    public SettingsService()
+    {
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            WriteIndented = true,
+            NewLine = "\n",
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        options.Converters.Add(new JsonStringEnumConverter<LocaleType>());
+
+        _jsonContext = new AppSettingsJsonContext(options);
+    }
+
     /// <summary>
     /// This isn't necessary, but I'm developing on Linux, so I want this.
     /// </summary>
@@ -48,32 +88,33 @@ public class SettingsService
 
     public AppSettings Load()
     {
+        AppSettings settings = new AppSettings();
+
         try
         {
             string text = FileService.Load(_logFullPath);
 
-            if (JsonSerializer.Deserialize<AppSettings>(text) is not AppSettings settings)
-                settings = new AppSettings();
-
-            return settings;
+            if (JsonSerializer.Deserialize<AppSettings>(text, _jsonContext.AppSettings) is AppSettings appSettings)
+                settings = appSettings;
         }
         catch (IOException)
         {
-            var appSettings = new AppSettings();
-            Save(appSettings);
-            return appSettings;
+            Save(settings);
         }
         catch (JsonException)
         {
-            return new AppSettings();
+            Save(settings);
         }
+
+        return settings;
     }
 
     public void Save(AppSettings settings)
     {
         try
         {
-            var text = JsonSerializer.Serialize(settings);
+            var text = JsonSerializer.Serialize
+                (settings, _jsonContext.AppSettings);
             FileService.Save(_logFullPath, text);
         }
         catch (NotSupportedException e)
