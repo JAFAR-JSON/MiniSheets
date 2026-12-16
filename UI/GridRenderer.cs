@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -15,6 +16,11 @@ public class GridRenderer
 {
     private const double CellWidth = 110;
     private const double CellHeight = 30;
+    private const double CellFontSize = 14;
+    private const double CellTextPadding = 4;
+    private const double CellGridline = 0.6;
+    private const double CellStyleBorder = 1.2;
+    private const string OverflowText = "###";
     private const int InitialRows = 20;
     private const int InitialColumns = 20;
     private const int MaxRows = 10000;
@@ -69,20 +75,17 @@ public class GridRenderer
 
     public Border CreateCell(CellKey cellKey, bool isHeader, bool isPendingCut)
     {
+        var fontWeight = isHeader ? FontWeight.Bold : FontWeight.Normal;
+        var textBlock = CreateCellTextBlock(
+            DisplayText(cellKey, null, fontWeight));
+        textBlock.FontWeight = fontWeight;
+        textBlock.Foreground = GetCellForeground(cellKey);
+
         var cell = new Border
         {
             Background = GetCellFill(cellKey),
-            Child = new TextBlock
-            {
-                Text = _workbookStore.GetFormattedCellText(cellKey),
-                FontSize = 14,
-                FontWeight = isHeader ? FontWeight.Bold : FontWeight.Normal,
-                Foreground = GetCellForeground(cellKey),
-                Padding = new Thickness(4, 0, 0, 0),
-                TextAlignment = TextAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Left
-            },
+            Child = textBlock,
+            ClipToBounds = true,
             Focusable = true
         };
 
@@ -101,11 +104,15 @@ public class GridRenderer
         return new TextBlock
         {
             Text = text,
-            FontSize = 14,
+            FontFamily = FontFamily.Default,
+            FontSize = CellFontSize,
             TextAlignment = TextAlignment.Left,
-            Padding = new Thickness(4, 0, 0, 0),
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.None,
+            Padding = new Thickness(CellTextPadding, 0, CellTextPadding, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Left
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ClipToBounds = true
         };
     }
 
@@ -156,7 +163,7 @@ public class GridRenderer
         if (textBlock == null)
             return;
 
-        textBlock.Text = textOverride ?? _workbookStore.GetFormattedCellText(cellKey);
+        textBlock.Text = DisplayText(cellKey, textOverride, textBlock.FontWeight);
         textBlock.Foreground = GetCellForeground(cellKey);
     }
 
@@ -610,7 +617,62 @@ public class GridRenderer
 
         return header;
     }
+    // Adds the symbol "#" when the text inside a cell overflows
+    private string DisplayText(CellKey cellKey, string? textOverride, FontWeight fontWeight)
+    {
+        if (textOverride != null)
+            return textOverride;
 
+        string text = _workbookStore.GetFormattedCellText(cellKey);
+        if (text.Length == 0)
+            return text;
+
+        if (_workbookStore.GetCellValue(cellKey) is not (
+            CellValue.Number or CellValue.Decimal or CellValue.Date))
+            return text;
+
+        double available = AvailableTextWidth(cellKey);
+        if (MeasureTextWidth(text, fontWeight) <= available)
+            return text;
+
+        return OverflowText;
+    }
+
+    private double AvailableTextWidth(CellKey cellKey)
+    {
+        double border = _workbookStore.GetCellStyle(cellKey)?.HasBorders == true
+            ? CellStyleBorder
+            : CellGridline;
+
+        return Math.Max(0, ColumnPixelWidth(cellKey) - CellTextPadding * 2 - border * 2);
+    }
+
+    private double ColumnPixelWidth(CellKey cellKey)
+    {
+        int gridColumn = cellKey.Column + 1;
+        if ((uint)gridColumn < (uint)_grid.ColumnDefinitions.Count)
+        {
+            GridLength width = _grid.ColumnDefinitions[gridColumn].Width;
+            if (width.IsAbsolute && width.Value > 0)
+                return width.Value;
+        }
+
+        return CellWidth;
+    }
+
+    private static double MeasureTextWidth(string text, FontWeight fontWeight)
+    {
+        var formatted = new FormattedText(
+            text,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Default, FontStyle.Normal, fontWeight),
+            CellFontSize,
+            Brushes.Black);
+
+        return formatted.WidthIncludingTrailingWhitespace;
+    }
+    
     private static string GetColumnName(int index)
         => ColumnEncodingConverter.Encode(index) ?? "";
 }
