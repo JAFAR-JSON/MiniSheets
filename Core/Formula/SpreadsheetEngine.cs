@@ -77,9 +77,12 @@ public class SpreadsheetEngine
         Sheet sheet = _workbook.Sheet;
         Cell cell = sheet.GetCell(cellKey);
 
-        // Formulas are stored upper-case
-        cell.Raw = text.StartsWith("=") ? ToUpperOutsideQuotes(text) : text;
-        cell.Ast = _parser.Parse(cell.Raw, ref cell.StyleId);
+        cell.Ast = _parser.Parse(text, ref cell.StyleId);
+
+        // Only valid formulas are stored upper-case
+        bool isFormula = text.StartsWith('=') && cell.Ast is not AstNode.Primary.Error.Generic
+            && _styleManager.GetStyle(cell.StyleId).Format is not CellFormat.Text;
+        cell.Raw = isFormula ? _parser.ToUpperOutsideQuotes(text) : text;
         // Console.WriteLine($"DEBUG: SetCellText(column: {cellKey.Column}, row: {cellKey.Row}, raw: \"{cell.Raw}\", ast: {cell.Ast})");
 
         RecalculationInfo recalculationInfo = _recalculator.CalculateCell(cellKey);
@@ -87,22 +90,6 @@ public class SpreadsheetEngine
         List<CellKey> cellKeys = CalculateCells(recalculationInfo);
 
         return new SpreadsheetEvent.CellsChanged(cellKeys);
-    }
-
-    private string ToUpperOutsideQuotes(string text)
-    {
-        char[] characters = text.ToCharArray();
-        bool insideQuotes = false;
-
-        for (int i = 0; i < characters.Length; i++)
-        {
-            if (characters[i] == '"')
-                insideQuotes = !insideQuotes;
-            else if (!insideQuotes)
-                characters[i] = char.ToUpperInvariant(characters[i]);
-        }
-
-        return new string(characters);
     }
 
     /// <summary>
@@ -144,7 +131,12 @@ public class SpreadsheetEngine
         Cell cell = _workbook.GetCell(cellKey);
 
         cell.StyleId = _styleManager.SetStyle(style);
-        return SetCellText(cellKey, cell.Raw); 
+        string raw = cell.Raw;
+        SpreadsheetEvent.CellsChanged cellsChanged = SetCellText(cellKey, raw);
+
+        // Format change keeps raw input
+        cell.Raw = raw;
+        return cellsChanged;
     }
 
     public SpreadsheetEvent.CellsChanged SetCellStyleAndText(CellKey cellKey, CellStyle style, string text)
