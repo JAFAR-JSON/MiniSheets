@@ -152,7 +152,7 @@ public class GridView : Border
         // On hover
         cell.PointerEntered += async (_, e) =>
         {
-            var cellKey = GetCellKey(cell);
+            var cellKey = GridRenderer.GetCellKey(cell);
             var cellValue = _workbookStore.GetCellValue(cellKey);
 
             if (cellValue is CellValue.Error err)
