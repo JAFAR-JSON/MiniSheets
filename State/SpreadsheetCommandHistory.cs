@@ -1,6 +1,7 @@
 namespace MiniSheets.State;
 
 /// <summary>
+/// Implements the Command design pattern for undo/redo behaviour.
 /// Responsible for executing the functions associated with individual SpreadsheetCommands,
 /// and storing them.
 /// </summary>
