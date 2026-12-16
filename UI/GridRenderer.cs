@@ -143,21 +143,133 @@ public class GridRenderer
             textBox.Text = _workbookStore.GetRawCellText(cellKey);
             textBox.Background = GetCellFill(cellKey);
             textBox.Foreground = GetCellForeground(cellKey);
+            RemoveErrorIndicator(cell);
             return;
         }
 
-        TextBlock? textBlock = cell.Child switch
-        {
-            TextBlock directTextBlock => directTextBlock,
-            Grid grid => grid.Children.OfType<TextBlock>().FirstOrDefault(),
-            _ => null
-        };
+        bool hasError = _workbookStore.GetCellValue(cellKey) is CellValue.Error;
+
+        if (hasError)
+            CreateErrorIndicator(cell);
+        else
+            RemoveErrorIndicator(cell);
+
+        TextBlock? textBlock = FindTextBlock(cell.Child);
 
         if (textBlock == null)
             return;
 
         textBlock.Text = textOverride ?? _workbookStore.GetFormattedCellText(cellKey);
         textBlock.Foreground = GetCellForeground(cellKey);
+    }
+
+    private static TextBlock? FindTextBlock(Control? control)
+    {
+        if (control is TextBlock textBlock)
+            return textBlock;
+
+        if (control is Panel panel)
+        {
+            foreach (var child in panel.Children)
+            {
+                var found = FindTextBlock(child);
+                if (found != null)
+                    return found;
+            }
+        }
+
+        return null;
+    }
+
+    private void CreateErrorIndicator(Border cell)
+    {
+        Grid? container = GetOrCreateContainer(cell);
+        if (container == null || HasErrorTriangle(container))
+            return;
+
+        var triangle = new Polygon
+        {
+            Points = new Points { new Point(0, 0), new Point(8, 0), new Point(0, 8) },
+            Fill = Brushes.Red,
+            Width = 8,
+            Height = 8,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            IsHitTestVisible = true
+        };
+
+        triangle.PointerEntered += (_, _) =>
+        {
+            var cellKey = GetCellKey(cell);
+            var cellValue = _workbookStore.GetCellValue(cellKey);
+
+            if (cellValue is CellValue.Error err)
+            {
+                var tooltipMessage = err switch
+                {
+                    CellValue.Error.Generic => "The formula cannot be parsed, is too long or too deep, or a function got the wrong number of arguments",
+                    CellValue.Error.Name    => "Unknown function name",
+                    CellValue.Error.Ref     => "Reference outside A1:ZZ10000, or to a deleted row or column",
+                    CellValue.Error.Value   => "Wrong type of operand, or a range where one value is expected",
+                    CellValue.Error.DivBy0  => "Division by zero",
+                    CellValue.Error.Num     => "Invalid numeric result (overflow, date out of range)",
+                    CellValue.Error.Circ    => "The cell is part of a circular reference",
+                    _ => ""
+                };
+
+                ToolTip.SetTip(triangle, tooltipMessage);
+                ToolTip.SetShowDelay(triangle, 1000);
+            }
+        };
+
+        triangle.PointerExited += (_, _) =>
+        {
+            ToolTip.SetTip(triangle, null);
+        };
+
+        container.Children.Add(triangle);
+    }
+
+    private Grid? GetOrCreateContainer(Border cell)
+    {
+        if (cell.Child is Grid existingGrid)
+            return existingGrid;
+
+        if (cell.Child is TextBlock textBlock)
+        {
+            var grid = new Grid();
+            cell.Child = null;
+            grid.Children.Add(textBlock);
+            cell.Child = grid;
+            return grid;
+        }
+
+        return null;
+    }
+
+    private static bool HasErrorTriangle(Grid grid)
+    {
+        return grid.Children.OfType<Polygon>().Any();
+    }
+
+    private static void RemoveErrorIndicator(Border cell)
+    {
+        if (cell.Child is not Grid container)
+            return;
+
+        var triangle = container.Children.OfType<Polygon>().FirstOrDefault();
+
+        if (triangle != null)
+            container.Children.Remove(triangle);
+
+        var remaining = container.Children.ToList();
+
+        if (remaining.Count == 1)
+        {
+            var content = remaining[0];
+            container.Children.Remove(content);
+            cell.Child = content;
+        }
     }
 
     public IBrush GetCellFill(CellKey cellKey)
