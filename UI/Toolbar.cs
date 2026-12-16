@@ -24,6 +24,8 @@ public sealed class ToolBar : Border
     private Button? _fillButton;
     private Button? _textButton;
     private ComboBox? _formatComboBox;
+    private ComboBox? _currencyComboBox;
+    private bool _isUpdatingCurrency;
 
     public event EventHandler? NewClicked;
     public event EventHandler? OpenClicked;
@@ -228,6 +230,16 @@ public sealed class ToolBar : Border
             _formatComboBox.SelectedItem = format;
     }
 
+    public void ShowCurrency(CurrencyType? currency)
+    {
+        if (_currencyComboBox != null)
+        {
+            _isUpdatingCurrency = true;
+            _currencyComboBox.SelectedItem = currency?.ToCurrencyCode() ?? "Default";
+            _isUpdatingCurrency = false;
+        }
+    }
+
     private ComboBox CreateFormatComboBox()
     {
         var comboBox = new ComboBox
@@ -288,10 +300,11 @@ public sealed class ToolBar : Border
         comboBox.SelectionChanged += (_, e)
             =>
             {
-                if (comboBox.SelectedItem is string selectedItem)
+                if (!_isUpdatingCurrency && comboBox.SelectedItem is string selectedItem)
                     CurrencySelected?.Invoke(this, new CurrencySelectedEventArgs(selectedItem));
             };
 
+        _currencyComboBox = comboBox;
         return comboBox;
     }
 }

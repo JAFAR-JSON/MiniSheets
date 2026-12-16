@@ -28,7 +28,7 @@ public class ValueParser
         ImmutableArray.CreateRange<string>(
             new string[] { }
                 .Concat(Enum.GetValues<CurrencyType>().Select(currencyType => currencyType.ToCurrencyCode()))
-                .Concat(Enum.GetValues<CurrencyType>().Select(currencyType => currencyType.ToCurrencyCode()))
+                .Concat(Enum.GetValues<CurrencyType>().Select(currencyType => currencyType.ToCurrencySign()))
         );
 
     public ValueParser
@@ -61,8 +61,8 @@ public class ValueParser
     /// NOTE: Makes changes to cell's style in some cases.
     /// If finds currency text inside
     /// and the cell's format is general, will convert it to a currency cell.
-    /// If it finds no currency text, it will set the cell's currency to the locale's
-    /// default currency.
+    /// If it finds no currency text and the cell has no currency, it will set the
+    /// cell's currency to the locale's default currency.
     /// To see more, go to section 3.4.1 and check the "Handler's tried" column.
     /// </summary>
     public CellValue? AttemptParseCurrency(string raw, ref int styleId)
@@ -85,20 +85,17 @@ public class ValueParser
                     Currency = currencyType,
                 };
 
-            // Console.WriteLine($"DEBUG: AttemptParseCurrency(currencyType: {currencyType})");
             raw = withoutCurrency;
         }
-        else
+        else if (style.Format == CellFormat.Currency && style.Currency is null)
         {
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
 
-        // Console.WriteLine($"DEBUG: AttemptParseCurrency(style: {style})");
         // SetStyle has to happen inside of this 'if', since AttemptParseDecimal can fail.
         if (AttemptParseDecimal(raw) is decimal d)
         {
             styleId = _styleManager.SetStyle(style);
-            // Console.WriteLine($"DEBUG: AttemptParseCurrenc.Success(styleId: {styleId})");
             return new CellValue.Decimal(d);
         }
 
@@ -110,18 +107,25 @@ public class ValueParser
         string text = initText.Trim();
         CurrencyType? currencyTypeOrNull = null;
 
-        if (_currencyStrings.FirstOrDefault(c => text.StartsWith(c)) is string startCurrencyString)
+        string? startCurrencyString = _currencyStrings.FirstOrDefault(c =>
+            text.StartsWith(c, StringComparison.OrdinalIgnoreCase) &&
+            text.Length > c.Length);
+
+        if (startCurrencyString is not null)
         {
-            text = text.Substring(startCurrencyString.Length, text.Length - 1);
+            text = text.Substring(startCurrencyString.Length).Trim();
             currencyTypeOrNull = startCurrencyString.ToCurrency();
         }
 
-        if (_currencyStrings.FirstOrDefault(c => text.EndsWith(c)) is string endCurrencyString)
+        string? endCurrencyString = _currencyStrings.FirstOrDefault(c =>
+            text.EndsWith(c, StringComparison.OrdinalIgnoreCase) &&
+            text.Length > c.Length);
+
+        if (endCurrencyString is not null)
         {
             if (currencyTypeOrNull is not null)
                 return null;
-
-            text = text.Substring(0, text.Length - endCurrencyString.Length - 1);
+            text = text.Substring(0, text.Length - endCurrencyString.Length).Trim();
             currencyTypeOrNull = endCurrencyString.ToCurrency();
         }
 
@@ -133,19 +137,17 @@ public class ValueParser
     private decimal? AttemptParseDecimal(string text)
     {
         string? canonizedText = NumberCanonizer.Canonize(text);
-        // Console.WriteLine($"DEBUG: AttemptParseDecimal(canonizedText: {canonizedText})");
+
         if (canonizedText is null)
         {
             return null;
         }
 
-        // I don't like this thing :/
         var styles = NumberStyles.AllowThousands
             | NumberStyles.AllowDecimalPoint
             | NumberStyles.AllowExponent
             | NumberStyles.AllowLeadingSign;
 
-        // ...Or this one, for that matter.
         var nfi = new NumberFormatInfo();
         nfi.NumberDecimalSeparator  = _localeSettings.DecimalSeperator  ;
         nfi.NumberGroupSeparator    = _localeSettings.ThousandsSeperator;
@@ -180,20 +182,4 @@ public class ValueParser
 
         return null;
     }
-
-    private bool IsDigit(char character)
-        => character switch
-        {
-            '0' => true,
-            '1' => true,
-            '2' => true,
-            '3' => true,
-            '4' => true,
-            '5' => true,
-            '6' => true,
-            '7' => true,
-            '8' => true,
-            '9' => true,
-            _ => false,
-        };
 }

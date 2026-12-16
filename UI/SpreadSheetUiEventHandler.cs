@@ -171,7 +171,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _formulaBar.SetSelectedCell(e.cellName, e.text);
 
         if (_gridView.GetSelectedCellKey() is CellKey cellKey)
-            _toolBar.ShowFormat(_workbookStore.GetCellStyle(cellKey).Format);
+        {
+            var style = _workbookStore.GetCellStyle(cellKey);
+            _toolBar.ShowFormat(style.Format);
+            //_toolBar.ShowCurrency(style.Format == CellFormat.Currency ? style.Currency : null);
+        }
     }
 
     private void MoveDownToNextCell(object? sender, string text)
@@ -335,12 +339,14 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         // Console.WriteLine($"DEBUG: CurrencySelected({e.CurrencyString})");
         _gridView.CancelPendingCut();
+        var currency = e.CurrencyString.ToCurrency();
         _workbookStore.SetCellStyle(cellKey, style with
         {
             Format = CellFormat.Currency,
-            Currency = e.CurrencyString.ToCurrency()
+            Currency = currency
         });
         _toolBar.ShowFormat(CellFormat.Currency);
+        _toolBar.ShowCurrency(currency);
         MarkDirty(sender, e);
     }
 
@@ -352,8 +358,19 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         // Selecting a cell also calls this
         if (style.Format == format) return;
 
-        _workbookStore.SetCellStyle(cellKey, style with { Format = format, Decimals = 2, Currency = null });
+        _workbookStore.SetCellStyle(cellKey, style with
+        {
+            Format = format,
+            Decimals = 2,
+            Currency = format == CellFormat.Currency
+            ? style.Currency ?? _localeSettings.DefaultCurrency
+            : null
+        });
+
         _toolBar.ShowFormat(format);
+        _toolBar.ShowCurrency(format == CellFormat.Currency
+            ? style.Currency ?? _localeSettings.DefaultCurrency
+            : null);
         MarkDirty(sender, EventArgs.Empty);
     }
 
