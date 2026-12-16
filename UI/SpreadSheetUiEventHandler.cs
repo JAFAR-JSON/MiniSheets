@@ -43,7 +43,6 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _statusBar = statusBar;
         _workbookStore = workbookStore;
         _settingsService = settingsService;
-        _appSettings = appSettings;
         _localeSettings = localeSettings;
         _keyboardHandler = keyboardHandler;
         _workbookSerializer = new WorkbookSerializer();
