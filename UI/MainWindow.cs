@@ -39,7 +39,7 @@ internal sealed class MainWindow : Window
         var keyboardHandler = new KeyboardHandler();
         var gridView = new GridView(workbookStore, keyboardHandler);
         var uiHandler = new SpreadSheetUiEventHandler
-          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, settingsService, localeSettings, keyboardHandler);
+          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, settingsService, localeSettings, appSettings, keyboardHandler);
         workbookStore.AddSubscriber(uiHandler);
         Closing += uiHandler.WindowClosing;
         KeyDown += uiHandler.WindowKeyDown;
