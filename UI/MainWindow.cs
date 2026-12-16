@@ -35,9 +35,10 @@ internal sealed class MainWindow : Window
         var statusBar = new StatusBar(AppSettings.GetSystemDefaultLocaleString());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
         var workbookStore = new WorkbookStore(spreadsheetEngine);
-        var gridView = new GridView(workbookStore);
+        var keyboardHandler = new KeyboardHandler();
+        var gridView = new GridView(workbookStore, keyboardHandler);
         var uiHandler = new SpreadSheetUiEventHandler
-          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, settingsService, localeSettings);
+          (workbookStore, gridView, formulaBar, menuBar, toolBar, statusBar, settingsService, localeSettings, keyboardHandler);
         workbookStore.AddSubscriber(uiHandler);
         Closing += uiHandler.WindowClosing;
         KeyDown += uiHandler.WindowKeyDown;
