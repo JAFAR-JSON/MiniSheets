@@ -19,6 +19,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly StatusBar _statusBar;
     private readonly WorkbookStore _workbookStore;
     private readonly SettingsService _settingsService;
+    private readonly AppSettings _appSettings;
     private readonly LocaleSettings _localeSettings;
     private readonly WorkbookSerializer _workbookSerializer;
     private readonly KeyboardHandler _keyboardHandler;
@@ -42,6 +43,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _statusBar = statusBar;
         _workbookStore = workbookStore;
         _settingsService = settingsService;
+        _appSettings = appSettings;
         _localeSettings = localeSettings;
         _keyboardHandler = keyboardHandler;
         _workbookSerializer = new WorkbookSerializer();
@@ -102,7 +104,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void OpenSettingsScreen(object? sender, EventArgs e)
     {
-        var settingsScreen = new Settings(_localeSettings);
+        var settingsScreen = new Settings(_appSettings, _settingsService);
         settingsScreen.ChangeLocaleBarText += SetLocaleText;
         settingsScreen.RefreshVisibleCells += RefreshVisibleCells;
         settingsScreen.Show();

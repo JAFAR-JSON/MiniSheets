@@ -1,32 +1,14 @@
 using MiniSheets.Platform;
 using MiniSheets.Core.Model;
-using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text;
-using System.Text.Json.Serialization.Metadata;
 
 namespace MiniSheets.State;
 
 public class SettingsService
 {
-    /// <summary>
-    /// Copied this from WorkbookSerializer.
-    /// </summary>
-    // private static readonly AppSettingsJsonContext _jsonContext = new
-    // (
-    //     new JsonSerializerOptions
-    //     {
-    //         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    //         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    //         WriteIndented = true,
-    //         NewLine = "\n",
-    //         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    //     }
-    // );
-
-    private readonly AppSettingsJsonContext _jsonContext;
+   private readonly AppSettingsJsonContext _jsonContext;
 
     public SettingsService()
     {
@@ -47,7 +29,7 @@ public class SettingsService
     /// <summary>
     /// This isn't necessary, but I'm developing on Linux, so I want this.
     /// </summary>
-    private string _logDirectoryPath 
+    private string _directoryPath 
     {
         get
         {
@@ -77,11 +59,11 @@ public class SettingsService
         }
     }
 
-    private string _logFilename => "settings.json";
+    private string _filename => "settings.json";
 
-    private string _logFullPath
+    private string _fullPath
     {
-        get => _logDirectoryPath + _logFilename;
+        get => _directoryPath + _filename;
     }
 
     public AppSettings Load()
@@ -90,7 +72,7 @@ public class SettingsService
 
         try
         {
-            string text = FileService.Load(_logFullPath);
+            string text = FileService.Load(_fullPath);
 
             if (JsonSerializer.Deserialize<AppSettings>(text, _jsonContext.AppSettings) is AppSettings appSettings)
                 settings = appSettings;
@@ -116,11 +98,13 @@ public class SettingsService
 
     public void Save(AppSettings settings)
     {
+        Directory.CreateDirectory(_directoryPath);
+
         try
         {
             var text = JsonSerializer.Serialize
                 (settings, _jsonContext.AppSettings);
-            FileService.Save(_logFullPath, text);
+            FileService.Save(_fullPath, text);
         }
         catch (NotSupportedException e)
         {
