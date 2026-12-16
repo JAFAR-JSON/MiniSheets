@@ -71,8 +71,7 @@ public class CsvWriter
         }
         catch (IOException ex)
         {
-            // Change this to message box pop up later
-            Console.WriteLine($"Could not export to \"{fileName}\": {ex.Message}");
+            throw new IOException($"Could not export to \"{fileName}\": {ex.Message}", ex);
         }
     }
 

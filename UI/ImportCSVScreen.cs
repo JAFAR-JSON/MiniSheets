@@ -369,18 +369,10 @@ public class ImportCSVScreen : Window
 
             if (_csvReader != null)
             {
-                _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
+                _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader, _csvReader.GetFilePath());
                 string filePath = _csvReader.GetFilePath();
                 Logger.Log(LoggerErrorLevel.INFO, $"Imported {filePath}");
                 Close();
-
-                // Needs to be fixed in the future inside the GridView.cs (M-09)
-                // if (cutAtLimits)
-                // {
-                //     new Logger().Log(LoggerErrorLevel.WARN, $"CSV data cut at the limits ({filePath})");
-                //     if (TopLevel.GetTopLevel(_gridView) is Window owner)
-                //         await new MessageBox(MessageBoxEnum.ImportCut, fileName).ShowDialog<string?>(owner);
-                // }
             }
         };
 

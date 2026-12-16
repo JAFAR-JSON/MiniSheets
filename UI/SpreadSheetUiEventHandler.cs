@@ -57,6 +57,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _gridView.SelectedCellChanged += UpdateFormulaBar;
         _gridView.StatusTextChanged += ChangeStatusBarText;
         _gridView.CellContentChanged += MarkDirty;
+        _gridView.ShowMessageBox += ShowGridViewMessageBox;
         // When the "Borders" menu item is clicked, apply a border to the selected cell in the grid view
         _menuBar.BordersClicked += ApplyBorderToSelectedCell;
         _menuBar.FillClicked += ShowFillPalette;
@@ -498,6 +499,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         }
 
         return result == "Don't save";
+    }
+
+    private async void ShowGridViewMessageBox(object? sender, (MessageBoxEnum message, string fileName, string? detail) e)
+    {
+        await ShowMessage(e.message, e.fileName, e.detail);
     }
     
     private async Task ShowMessage(MessageBoxEnum message, string name, string? detail = null)

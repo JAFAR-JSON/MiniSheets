@@ -8,6 +8,8 @@ using Avalonia.Media.TextFormatting;
 using MiniSheets.Core.Format;
 using MiniSheets.Core.Model;
 using MiniSheets.IO;
+using MiniSheets.UI;
+using MiniSheets.UI.Models;
 
 public class ExportCSVScreen : Window
 {
@@ -206,10 +208,25 @@ public class ExportCSVScreen : Window
         if (string.IsNullOrEmpty(filePath))
             return;
 
-        csvWriter.WriteCsv(filePath, fileName, _sheet);
+        try
+        {
+            csvWriter.WriteCsv(filePath, fileName, _sheet);
 
-        ChangeStatusBarText?.Invoke(this, $"Exported Sheet1 to \"{fileName}\"");
+            ChangeStatusBarText?.Invoke(this, $"Exported Sheet1 to \"{fileName}\"");
 
-        Close();
+            Close();
+        }
+        catch (IOException ex)
+        {
+            await ShowExportFailed(fileName, ex.Message);
+        }
+    }
+
+    private async Task ShowExportFailed(string fileName, string detail)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window window)
+            return;
+
+        await new MessageBox(MessageBoxEnum.ExportFailed, fileName, detail).ShowDialog<string?>(window);
     }
 }

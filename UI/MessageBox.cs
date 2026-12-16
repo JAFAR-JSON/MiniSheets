@@ -79,6 +79,12 @@ public class MessageBox : Window
                 AddOkButton();
                 break;
 
+            case MessageBoxEnum.ExportFailed:
+                Title = "Export CSV";
+                _textBlock.Text = $"Could not export to \"{fileName}\". {detail}";
+                AddOkButton();
+                break;
+
             case MessageBoxEnum.InvalidWorkbook:
                 Title = "Cannot open file";
                 _textBlock.Text = $"\"{fileName}\" is not a valid MiniSheets workbook.";

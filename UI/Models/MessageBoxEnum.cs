@@ -4,6 +4,7 @@ public enum MessageBoxEnum
 {
     UnsavedChanges,
     SaveFailed,
+    ExportFailed,
     InvalidWorkbook,
     NewerVersion,
     ReadFailed,
