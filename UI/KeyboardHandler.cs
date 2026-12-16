@@ -122,6 +122,26 @@ public sealed class KeyboardHandler
         return true;
     }
 
+    // Used for getting file actions
+    public KeyboardAction GetApplicationAction(KeyEventArgs keyEvent)
+    {
+        if (!HasCommandModifier(keyEvent))
+            return KeyboardAction.None;
+
+        return keyEvent.Key switch
+        {
+            Key.N => KeyboardAction.NewWorkbook,
+            Key.O => KeyboardAction.OpenWorkbook,
+
+            Key.S when keyEvent.KeyModifiers.HasFlag(KeyModifiers.Shift)
+                => KeyboardAction.SaveWorkbookAs,
+
+            Key.S => KeyboardAction.SaveWorkbook,
+
+            _ => KeyboardAction.None
+        };
+    }
+
     private static bool IsNavigationKey(Key key)
         => key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down or Key.Tab or Key.PageUp or Key.PageDown or Key.Home;
 

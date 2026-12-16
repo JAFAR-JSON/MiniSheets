@@ -52,10 +52,11 @@ public class GridView : Border
     private readonly GridRenderer _gridRenderer;
     private readonly KeyboardHandler _keyboardHandler;
 
-    public GridView(WorkbookStore workbookStore)
+    public GridView(WorkbookStore workbookStore, KeyboardHandler keyboardHandler)
     {
         _workbookStore = workbookStore;
         _clipboard = new Clipboard(workbookStore);
+        _keyboardHandler = keyboardHandler;
         // Clipboard events
         _clipboard.PendingCutChanged += (_, cellKey) =>
         {
@@ -92,7 +93,6 @@ public class GridView : Border
         Child = _scrollViewer;
 
         _gridRenderer = new GridRenderer(_grid, _scrollViewer, _visibleCells, _workbookStore);
-        _keyboardHandler = new KeyboardHandler();
         _scrollViewer.ScrollChanged += (_, _) => OnScrollChanged();
         AttachedToVisualTree += (_, _) =>
         {

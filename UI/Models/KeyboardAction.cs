@@ -14,4 +14,8 @@ public enum KeyboardAction
     Edit,
     Navigate,
     StartInput,
+    NewWorkbook,
+    OpenWorkbook,
+    SaveWorkbook,
+    SaveWorkbookAs
 }
