@@ -20,6 +20,12 @@ public class Sheet
 
     public Cell GetCell(CellKey cellKey)
     {
+        if (cellKey.Column < 0
+            || cellKey.Column > 702
+            || cellKey.Row < 0
+            || cellKey.Row > 10_000)
+            throw new ArgumentOutOfRangeException("Provided cellKey is out of range of the Sheet's grid.");
+
         if (Cells.TryGetValue(cellKey, out Cell? cell) && cell is not null)
         {
             return cell;
