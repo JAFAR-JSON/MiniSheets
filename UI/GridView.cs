@@ -466,8 +466,9 @@ public class GridView : Border
 
     private void EnterOrArrowPressedOnCell(int currentRow, int currentColumn, KeyEventArgs keyEvent)
     {
+        int visibleRows = Math.Max(1, (int)(_scrollViewer.Viewport.Height / CellHeight));
         if (!_keyboardHandler.TryGetNavigationTarget(
-                currentRow, currentColumn, keyEvent,
+                currentRow, currentColumn, keyEvent, visibleRows,
                 out int targetRow, out int targetColumn))
             return;
 

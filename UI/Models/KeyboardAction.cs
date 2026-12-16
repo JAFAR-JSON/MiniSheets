@@ -13,5 +13,5 @@ public enum KeyboardAction
     Cut,
     Edit,
     Navigate,
-    StartInput
+    StartInput,
 }

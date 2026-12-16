@@ -47,6 +47,7 @@ public sealed class KeyboardHandler
                 Key.C => KeyboardAction.Copy,
                 Key.V => KeyboardAction.Paste,
                 Key.X => KeyboardAction.Cut,
+                Key.Home => KeyboardAction.Navigate,
                 _ => KeyboardAction.None
             };
         }
@@ -66,12 +67,14 @@ public sealed class KeyboardHandler
         int currentRow,
         int currentColumn,
         KeyEventArgs keyEvent,
+        int pageSize,
         out int targetRow,
         out int targetColumn)
     {
         targetRow = currentRow;
         targetColumn = currentColumn;
         bool shiftPressed = (keyEvent.KeyModifiers & KeyModifiers.Shift) != 0;
+        bool ctrlPressed = (keyEvent.KeyModifiers & KeyModifiers.Control) != 0;
 
         switch (keyEvent.Key)
         {
@@ -99,6 +102,19 @@ public sealed class KeyboardHandler
             case Key.Enter when shiftPressed && currentRow > 0:
                 targetRow--;
                 break;
+            case Key.PageUp when currentRow > 0:
+                targetRow = Math.Max(0, currentRow - pageSize);
+                break;
+            case Key.PageDown when currentRow < MaxRows - 1:
+                targetRow = Math.Min(MaxRows - 1, currentRow + pageSize);
+                break;
+            case Key.Home when ctrlPressed:
+                targetRow = 0;
+                targetColumn = 1;
+                break;
+            case Key.Home when !ctrlPressed:
+                targetColumn = 1;
+                break;
             default:
                 return false;
         }
@@ -107,7 +123,7 @@ public sealed class KeyboardHandler
     }
 
     private static bool IsNavigationKey(Key key)
-        => key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down or Key.Tab;
+        => key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down or Key.Tab or Key.PageUp or Key.PageDown or Key.Home;
 
     private static bool IsInputKey(KeyEventArgs keyEvent)
     {
