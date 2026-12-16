@@ -228,7 +228,6 @@ public sealed class ToolBar : Border
     {
         if (_formatComboBox != null)
             _formatComboBox.SelectedItem = format;
-        Console.WriteLine($"DEBUG: ShowFormat({format})");
     }
 
     public void ShowCurrency(CurrencyType? currency)
