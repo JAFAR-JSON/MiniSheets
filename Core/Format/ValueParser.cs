@@ -61,8 +61,8 @@ public class ValueParser
     /// NOTE: Makes changes to cell's style in some cases.
     /// If finds currency text inside
     /// and the cell's format is general, will convert it to a currency cell.
-    /// If it finds no currency text, it will set the cell's currency to the locale's
-    /// default currency.
+    /// If it finds no currency text and the cell has no currency, it will set the
+    /// cell's currency to the locale's default currency.
     /// To see more, go to section 3.4.1 and check the "Handler's tried" column.
     /// </summary>
     public CellValue? AttemptParseCurrency(string raw, ref int styleId)
@@ -88,7 +88,7 @@ public class ValueParser
             // Console.WriteLine($"DEBUG: AttemptParseCurrency(currencyType: {currencyType})");
             raw = withoutCurrency;
         }
-        else
+        else if (style.Currency is null)
         {
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }

@@ -69,6 +69,7 @@ public class ValueFormatter
         return style.Format switch
         {
             CellFormat.General  => DisplayGeneralNumberRule(style, d),
+            //CellFormat.Number   => DisplayNumberRule(style, (double) d),
             CellFormat.Currency => DisplayCurrencyRule(style, d),
             CellFormat.Date     => DisplayGeneralNumberRule(style, d),
             _ => throw new UnreachableException($"Cell that stores decimals cannot be of format '{style.Format}'.")
