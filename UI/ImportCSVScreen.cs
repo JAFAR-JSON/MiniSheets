@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MiniSheets.Platform;
 using MiniSheets.IO;
 using MiniSheets.Shared;
 using MiniSheets.UI;
+using MiniSheets.UI.Models;
 
 public class ImportCSVScreen : Window
 {
@@ -368,7 +370,17 @@ public class ImportCSVScreen : Window
             if (_csvReader != null)
             {
                 _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
+                string filePath = _csvReader.GetFilePath();
+                Logger.Log(LoggerErrorLevel.INFO, $"Imported {filePath}");
                 Close();
+
+                // Needs to be fixed in the future inside the GridView.cs (M-09)
+                // if (cutAtLimits)
+                // {
+                //     new Logger().Log(LoggerErrorLevel.WARN, $"CSV data cut at the limits ({filePath})");
+                //     if (TopLevel.GetTopLevel(_gridView) is Window owner)
+                //         await new MessageBox(MessageBoxEnum.ImportCut, fileName).ShowDialog<string?>(owner);
+                // }
             }
         };
 

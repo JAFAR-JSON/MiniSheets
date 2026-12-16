@@ -7,15 +7,15 @@ namespace MiniSheets.Platform;
 /// I know we're choosing not to support any OS that is not Windows,
 /// but I want to be able to develop things on Linux.
 /// </summary>
-public class Logger
+public static class Logger
 {
-    private bool _isWindows =
+    private static bool _isWindows =
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
     /// <summary>
     /// This isn't necessary, but I'm developing on Linux, so I want this.
     /// </summary>
-    private string _logDirectoryPath 
+    private static string _logDirectoryPath
     {
         get
         {
@@ -45,22 +45,19 @@ public class Logger
         }
     }
 
-    // When the file reaches 1 MB it is renamed to minisheets.1.log,
-    // replacing the older one, and a new file is started.
-    private string _logFilename
+    private static string _logFilename
     {
         get
         {
             string filename = "minisheets.log";
-            int i = 0;
 
             try
             {
-                while (GetFileSize(filename) > 1024 * 1024)
-                {
-                    ++i;
-                    filename = $"minisheets.{i}.log";
-                }
+                if (GetFileSize(_logDirectoryPath + filename) >= 1024 * 1024)
+                    File.Move(
+                        _logDirectoryPath + filename,
+                        _logDirectoryPath + "minisheets.1.log",
+                        overwrite: true);
             }
             catch (FileNotFoundException) { }
 
@@ -68,42 +65,58 @@ public class Logger
         }
     }
 
-    private string _logFullPath
+    private static string _logFullPath
     {
         get => _logDirectoryPath + _logFilename;
     }
 
-    public void Log(LoggerErrorLevel errorLevel, string message)
+    public static void Log(LoggerErrorLevel errorLevel, string message)
         => Log(errorLevel, message, null);
 
-    public void Log(LoggerErrorLevel errorLevel, string message, Exception? e)
+    public static void Log(LoggerErrorLevel errorLevel, string message, Exception? e)
     {
-        Directory.CreateDirectory(_logDirectoryPath);
-
-        using (var writer = File.AppendText(_logFullPath))
+        try
         {
-            // Console.WriteLine($"Log({new StackFrame(1).GetMethod()?.DeclaringType?.FullName})");
+            Directory.CreateDirectory(_logDirectoryPath);
 
-            string timestamp = DateTime.UtcNow.ToString("O");
-            string componentName = new StackFrame(1).GetMethod()
-                ?.DeclaringType
-                ?.FullName ?? "[ComponentNameNotFound]";
-
-            writer.WriteLine
-                ($"{timestamp} {errorLevel.ToString()} {componentName} {message}");
-
-            if (e is not null && e.StackTrace is {} stackTrace)
+            using (var writer = File.AppendText(_logFullPath))
             {
-                string[] lines = stackTrace.Split("\n");
-                foreach (var line in lines)
+
+                string timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'");
+                string text = message.Replace("\r", " ").Replace("\n", " ");
+
+                Type? type = new StackFrame(1).GetMethod()?.DeclaringType;
+                if (type == typeof(Logger))
+                    type = new StackFrame(2).GetMethod()?.DeclaringType;
+                while (type != null && type.Name.StartsWith("<"))
+                    type = type.DeclaringType;
+                string componentName = type?.Name ?? "[ComponentNameNotFound]";
+
+                writer.WriteLine
+                    ($"{timestamp} {errorLevel.ToString()} {componentName} {text}");
+
+                if (e is not null && e.StackTrace is {} stackTrace)
                 {
-                    writer.WriteLine($"\t" + line);
+                    string[] lines = stackTrace.Split("\n");
+                    foreach (var line in lines)
+                    {
+                        if (line.Trim().Length == 0)
+                            continue;
+                        writer.WriteLine("    " + line.Trim());
+                    }
                 }
             }
         }
+        catch (Exception)
+        {
+            // The log failure should not stop the program from logging steps, so it is ignored.
+        }
     }
 
-    private long GetFileSize(string filename)
+    public static string OsError(Exception exception)
+        => $"{exception.HResult} {exception.Message}";
+
+    private static long GetFileSize(string filename)
     {
         FileInfo file = new FileInfo(filename);
 

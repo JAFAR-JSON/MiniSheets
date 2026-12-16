@@ -4,18 +4,28 @@ public static class FileService
 {
     public static void Save(string path, string text)
     {
-        var tempPath = path + ".tmp";
+        string tempPath = path + ".tmp";
         try
         {
-            File.WriteAllText(tempPath, text); // This function can call wayyy too many exceptions.
-
-            // Old file stays if writing fails
-            File.Move(tempPath, path, true);
+            File.WriteAllText(tempPath, text);
+            if (File.Exists(path))
+                File.Replace(tempPath, path, null);
+            else
+                File.Move(tempPath, path);
         }
-        catch (Exception e) 
+        catch (Exception e)
         {
-            File.Delete(tempPath);
-            throw new IOException(e.Message, e);
+            try
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+            catch (Exception)
+            {
+                // The temp file is not needed, so it is ignored
+            }
+
+            throw new IOException(e.Message, e) { HResult = e.HResult }; // added this to preserve the original OS error code
         }
     }
 
@@ -27,7 +37,7 @@ public static class FileService
         }
         catch (Exception e)
         {
-            throw new IOException(e.Message, e);
+            throw new IOException(e.Message, e) { HResult = e.HResult }; // added this to preserve the original OS error code
         }
     }
 }
