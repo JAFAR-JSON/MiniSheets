@@ -170,12 +170,12 @@ public class SpreadsheetEngine
     /// then sets the source cell to it's default value.
     /// All cells that refer to source begin referring to target.
     /// </summary>
-    public SpreadsheetEvent.Sequence MoveCell(CellKey sourceKey, CellKey targetKey)
+    public SpreadsheetEvent.CellsChanged MoveCell(CellKey sourceKey, CellKey targetKey)
     {
-        List<SpreadsheetEvent> events = new();
+        List<CellKey> cells = new();
 
-        events.Add(SetCellStyleAndText
-            (targetKey, GetCellStyle(sourceKey), GetRawCellText(sourceKey)));
+        cells.AddRange(SetCellStyleAndText
+            (targetKey, GetCellStyle(sourceKey), GetRawCellText(sourceKey)).Cells);
 
         foreach (var kvp in _workbook.Sheet.Cells)
         {
@@ -198,13 +198,14 @@ public class SpreadsheetEngine
             if (replaced.Equals(cell.Raw))
                 continue;
 
-            events.Add(SetCellText(cellKey, replaced));
+             // This is so that calculation isn't done at every step
+            _workbook.GetCell(cellKey).Raw = replaced;
         }
 
-        events.Add(SetCellStyleAndText
-            (sourceKey, _styleManager.GetStyle(0), "")); // Not sure how the source cell is supposed to change.
+        cells.AddRange(SetCellStyleAndText
+            (sourceKey, _styleManager.GetStyle(0), "").Cells);
 
-        return new SpreadsheetEvent.Sequence(events);
+        return new SpreadsheetEvent.CellsChanged(cells);
     }
 
     /// <summary>
