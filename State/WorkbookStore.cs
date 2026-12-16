@@ -5,8 +5,8 @@ namespace MiniSheets.State;
 
 /// <summary>
 /// Wrapper to SpreadsheetEngine, and the intended way for the UI to interact with it.
-/// Implements the Command design pattern for undo/redo behaviour,
-/// and the Subscriber/Publisher pattern for publishing the results of said operations.<br/>
+/// Implements the Subscriber/Publisher pattern for publishing the results operations.<br/>
+/// Used CommandHistory do carry out commands.
 /// The sequence of events looks like this:
 /// <list type="bullet">
 ///     <item> Specific WorkbookStore function is called. </item>

@@ -21,6 +21,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
     private readonly SettingsService _settingsService;
     private readonly LocaleSettings _localeSettings;
     private readonly WorkbookSerializer _workbookSerializer;
+    private readonly KeyboardHandler _keyboardHandler;
 
     private Sheet Sheet => _workbookStore.GetWorkbook().Sheet;
     private bool _closeConfirmed;
@@ -32,10 +33,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         ;
     private bool   _workbookIsDirty = false;
 
-    // TODO: This is not good.
-    // The UI should only ever rely on WorkbookStore rather than on the workbook,
-    // or any other element.
-    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, SettingsService settingsService, LocaleSettings localeSettings)
+    public SpreadSheetUiEventHandler(WorkbookStore workbookStore, GridView gridView, FormulaBar formulaBar, MenuBar menuBar, ToolBar toolBar, StatusBar statusBar, SettingsService settingsService, LocaleSettings localeSettings, KeyboardHandler keyboardHandler)
     {
         _gridView = gridView;
         _formulaBar = formulaBar;
@@ -45,6 +43,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _workbookStore = workbookStore;
         _settingsService = settingsService;
         _localeSettings = localeSettings;
+        _keyboardHandler = keyboardHandler;
         _workbookSerializer = new WorkbookSerializer();
 
         // Subscribe to events
@@ -443,10 +442,9 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     internal void WindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
-            return;
+        var action = _keyboardHandler.GetApplicationAction(e);
 
-        if (e.Key != Key.N && e.Key != Key.O && e.Key != Key.S)
+        if (action == KeyboardAction.None)
             return;
 
         // Finish editing the cell first
@@ -454,14 +452,24 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         _gridView.FinishFormulaBarEdit();
         e.Handled = true;
 
-        if (e.Key == Key.N)
-            NewClicked(sender, e);
-        else if (e.Key == Key.O)
-            OpenClicked(sender, e);
-        else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-            SaveAsClicked(sender, e);
-        else
-            SaveClicked(sender, e);
+        switch (action)
+        {
+            case KeyboardAction.NewWorkbook:
+                NewClicked(sender, e);
+                break;
+
+            case KeyboardAction.OpenWorkbook:
+                OpenClicked(sender, e);
+                break;
+
+            case KeyboardAction.SaveWorkbook:
+                SaveClicked(sender, e);
+                break;
+
+            case KeyboardAction.SaveWorkbookAs:
+                SaveAsClicked(sender, e);
+                break;
+        }
     }
 
     // If the user cancelled it will return false

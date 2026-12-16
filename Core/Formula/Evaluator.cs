@@ -187,6 +187,11 @@ public class Evaluator
         CellValue right = Evaluate(astBinary.Right);
         BinaryAstNodeOperator binaryOperator = astBinary.Op;
 
+        if (left is CellValue.Error)
+            return left;
+        if (right is CellValue.Error)
+            return right;
+
         switch (binaryOperator)
         {
             case BinaryAstNodeOperator.Add:
@@ -203,7 +208,7 @@ public class Evaluator
 
             case BinaryAstNodeOperator.Divide:
                 return EvaluateBinaryArithmetic
-                    (left, right , (l, r) => l / r , (l, r) => l / r);
+                    (left, right , (l, r) => r != 0 ? l / r : throw new DivideByZeroException() , (l, r) => l / r);
 
             case BinaryAstNodeOperator.Join:
                 return EvaluateBinaryJoin(left, right);
@@ -280,10 +285,15 @@ public class Evaluator
 
         var evalNumbers = CellValue (double left, double right) =>
         {
-            var result = doubleFunc(left, right);
-            return !double.IsInfinity(result)
-                ? new CellValue.Number(result)
-                : new CellValue.Error.Num();
+            try
+            {
+                var result = doubleFunc(left, right);
+                return !double.IsInfinity(result) && !double.IsNaN(result)
+                    ? new CellValue.Number(result)
+                    : new CellValue.Error.Num();
+            }
+            catch (DivideByZeroException)
+                { return new CellValue.Error.DivBy0(); }
         };
 
         var evalDecimals = CellValue (decimal left, decimal right) =>
@@ -292,6 +302,8 @@ public class Evaluator
                 { return new CellValue.Decimal(checked(decimalFunc(left, right))); }
             catch (OverflowException)
                 { return new CellValue.Error.Num(); }
+            catch (DivideByZeroException)
+                { return new CellValue.Error.DivBy0(); }
         };
 
         return (left, right) switch
@@ -307,6 +319,12 @@ public class Evaluator
 
             (CellValue.Decimal l, CellValue.Decimal r)
                 => evalDecimals(l.Value, r.Value),
+
+            (CellValue.Error l, _)
+                => l,
+
+            (_, CellValue.Error r)
+                => r,
 
             _ => new CellValue.Error.Generic()
         };
