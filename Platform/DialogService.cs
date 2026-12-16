@@ -7,7 +7,7 @@ namespace MiniSheets.Platform;
 
 public static class DialogService
 {
-    public static async Task<string?> PickSaveFile()
+    public static async Task<string?> PickSaveFile(string fileName)
     {
         var storageProvider = GetStorageProvider();
         if (storageProvider == null)
@@ -17,7 +17,7 @@ public static class DialogService
         {
             Title = "Save as",
             DefaultExtension = "msheet",
-            SuggestedFileName = "Untitled",
+            SuggestedFileName = fileName,
             FileTypeChoices = new[]
             {
                 new FilePickerFileType("MiniSheets files") { Patterns = new[] { "*.msheet" } }

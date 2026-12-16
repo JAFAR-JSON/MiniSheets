@@ -10,6 +10,9 @@ public class SpreadsheetCommandHistory
     private int _positionInHistory = -1;
     private const int _maxHistorySize = 100;
 
+    public bool CanUndo => _positionInHistory >= 0;
+    public bool CanRedo => _positionInHistory + 1 < _commands.Count;
+
     public SpreadsheetEvent Do(SpreadsheetCommand command)
     {
         ++_positionInHistory;

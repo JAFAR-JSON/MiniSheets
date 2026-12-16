@@ -5,8 +5,6 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace MiniSheets.State;
@@ -96,13 +94,20 @@ public class SettingsService
 
             if (JsonSerializer.Deserialize<AppSettings>(text, _jsonContext.AppSettings) is AppSettings appSettings)
                 settings = appSettings;
+            else
+            {
+                Logger.Log(LoggerErrorLevel.WARN, "Invalid settings.json replaced by defaults");
+                Save(settings);
+            }
         }
         catch (IOException)
         {
+            Logger.Log(LoggerErrorLevel.WARN, "Missing or invalid settings.json replaced by defaults");
             Save(settings);
         }
         catch (JsonException)
         {
+            Logger.Log(LoggerErrorLevel.WARN, "Invalid settings.json replaced by defaults");
             Save(settings);
         }
 

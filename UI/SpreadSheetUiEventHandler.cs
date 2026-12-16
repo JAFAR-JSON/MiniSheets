@@ -111,16 +111,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
     private void UndoButtonClicked(object? sender, EventArgs e)
     {
-        if (_gridView.CancelPendingCut())
+        if (_gridView.CancelPendingCut() || !_workbookStore.CanUndo)
             return;
         _workbookStore.Undo();
+        MarkDirty(sender, e);
     }
 
     private void RedoButtonClicked(object? sender, EventArgs e)
     {
-        if (_gridView.CancelPendingCut())
+        if (_gridView.CancelPendingCut() || !_workbookStore.CanRedo)
             return;
         _workbookStore.Redo();
+        MarkDirty(sender, e);
     }
 
     private void RefreshVisibleCells(object? sender, string text)
@@ -219,6 +221,18 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             return;
 
         var csvText = csvReader.ReadCsv(filePath);
+        if (csvReader.ReadError != null)
+        {
+            string detail = csvReader.ReadException != null
+                ? Logger.OsError(csvReader.ReadException)
+                : csvReader.ReadError;
+            Logger.Log(
+                LoggerErrorLevel.ERROR,
+                $"Could not read \"{filePath}\" as UTF-8 text. {detail}",
+                csvReader.ReadException);
+            await ShowMessage(MessageBoxEnum.ImportReadFailed, Path.GetFileName(filePath), csvReader.ReadError);
+            return;
+        }
         csvReader.ParseCsv(csvText);
 
         var importCSVScreen = new ImportCSVScreen(csvReader, _gridView);
@@ -245,25 +259,37 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         if (path == null)
             return;
 
+        var fileName = Path.GetFileName(path);
         try
         {
             var text = FileService.Load(path); 
             var workbook = _workbookSerializer.Deserialize(text);
             _gridView.LoadWorkbook(workbook);
+            _gridView.GoToCell("A", "1");
 
             _workbookFilePath = path;
             _workbookIsDirty = false;
 
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
+            Logger.Log(LoggerErrorLevel.INFO, $"Opened {path}");
         }
-        catch (Exception)
+        catch (WorkbookFileException exception)
         {
-            _statusBar.SetStatusText("Could not open the file");
+            Logger.Log(LoggerErrorLevel.WARN, $"Rejected {path}: {exception.Message}");
+            var message = exception.IsNewerVersion
+                ? MessageBoxEnum.NewerVersion
+                : MessageBoxEnum.InvalidWorkbook;
+            await ShowMessage(message, Path.GetFileName(path));
+        }
+        catch (Exception exception)
+        {
+            Logger.Log(LoggerErrorLevel.ERROR, $"Open failed: {path}: {Logger.OsError(exception)}", exception);
+            await ShowMessage(MessageBoxEnum.ReadFailed, Path.GetFileName(path), exception.Message);
         }
     }
 
-    private void SaveClicked(object? sender, EventArgs e)
+    private async void SaveClicked(object? sender, EventArgs e)
     {
         if (_workbookFilePath is null)
         {
@@ -271,16 +297,16 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             return;
         }
 
-        SaveToFile(_workbookFilePath);
+        await SaveToFile(_workbookFilePath);
     }
 
     private async void SaveAsClicked(object? sender, EventArgs e)
     {
-        var path = await DialogService.PickSaveFile();
+        var path = await DialogService.PickSaveFile(_workbookFilename);
         if (path == null)
             return;
 
-        SaveToFile(path);
+        await SaveToFile(path);
     }
 
     private async void IncreaseDecimalsClicked(object? sender, EventArgs e)
@@ -290,6 +316,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         var style = _workbookStore.GetCellStyle(cellKey);
         _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals + 1 });
+        MarkDirty(sender, e);
     }
 
     private async void DecreaseDecimalsClicked(object? sender, EventArgs e)
@@ -299,6 +326,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
         var style = _workbookStore.GetCellStyle(cellKey);
         _workbookStore.SetCellStyle(cellKey, style with { Decimals = style.Decimals - 1 });
+        MarkDirty(sender, e);
     }
 
     private async void CurrencySelected(object? sender, CurrencySelectedEventArgs e)
@@ -367,7 +395,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         MarkDirty(sender, e);
     }
 
-    private void SaveToFile(string path)
+    private async Task SaveToFile(string path)
     {
         try
         {
@@ -381,10 +409,12 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Saved");
+            Logger.Log(LoggerErrorLevel.INFO, $"Saved {path}");
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            _statusBar.SetStatusText("Could not save the file");
+            Logger.Log(LoggerErrorLevel.ERROR, $"Save failed: {path}: {Logger.OsError(exception)}", exception);
+            await ShowMessage(MessageBoxEnum.SaveFailed, Path.GetFileName(path), exception.Message);
         }
     }
 
@@ -450,16 +480,24 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             var path = _workbookFilePath;
             if (path == null)
             {
-                path = await DialogService.PickSaveFile();
+                path = await DialogService.PickSaveFile(_workbookFilename);
                 if (path == null)
                     return false;
             }
 
-            SaveToFile(path);
+            await SaveToFile(path);
             return !_workbookIsDirty;
         }
 
         return result == "Don't save";
+    }
+    
+    private async Task ShowMessage(MessageBoxEnum message, string name, string? detail = null)
+    {
+        if (TopLevel.GetTopLevel(_gridView) is not Window window)
+            return;
+
+        await new MessageBox(message, name, detail).ShowDialog<string?>(window);
     }
 
     private void MarkDirty(object? sender, EventArgs e)
