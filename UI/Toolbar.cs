@@ -26,6 +26,7 @@ public sealed class ToolBar : Border
     private ComboBox? _formatComboBox;
     private ComboBox? _currencyComboBox;
     private bool _isUpdatingCurrency;
+    private bool _isUpdatingFormat;
 
     public event EventHandler? NewClicked;
     public event EventHandler? OpenClicked;
@@ -227,7 +228,11 @@ public sealed class ToolBar : Border
     public void ShowFormat(CellFormat format)
     {
         if (_formatComboBox != null)
+        {
+            _isUpdatingFormat = true;
             _formatComboBox.SelectedItem = format;
+            _isUpdatingFormat = false;
+        }
     }
 
     public void ShowCurrency(CurrencyType? currency)
@@ -265,7 +270,7 @@ public sealed class ToolBar : Border
         comboBox.SelectionChanged += (_, e)
             =>
             {
-                if (comboBox.SelectedItem is CellFormat format)
+                if (!_isUpdatingFormat && comboBox.SelectedItem is CellFormat format)
                     FormatSelected?.Invoke(this, format);
             };
 
