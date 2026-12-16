@@ -198,7 +198,8 @@ public class SpreadsheetEngine
             if (replaced.Equals(cell.Raw))
                 continue;
 
-             // This is so that calculation isn't done at every step
+             // This is so that evaluation isn't done at every step.
+             // Keep in mind that this is likely very fragile.
             _workbook.GetCell(cellKey).Raw = replaced;
         }
 
