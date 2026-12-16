@@ -141,10 +141,10 @@ public class ReferenceRewriter
                 ReplaceCellReferenceInAst(cell, oldKey, newKey);
                 break;
 
-            case AstNode.Primary.Range range:
-                ReplaceCellReferenceInAst(range.Start, oldKey, newKey);
-                ReplaceCellReferenceInAst(range.End, oldKey, newKey);
-                break;
+            // case AstNode.Primary.Range range:
+            //     ReplaceCellReferenceInAst(range.Start, oldKey, newKey);
+            //     ReplaceCellReferenceInAst(range.End, oldKey, newKey);
+            //     break;
 
             case AstNode.Call call:
                 foreach (var arg in call.Arguments)
