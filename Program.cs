@@ -19,7 +19,7 @@ internal static class Program
         }
         finally
         {
-            new Logger().Log(LoggerErrorLevel.INFO, "Exit");
+            Logger.Log(LoggerErrorLevel.INFO, "Exit");
         }
     }
 
@@ -28,7 +28,7 @@ internal static class Program
         if (eventArgs.ExceptionObject is not Exception exception)
             return;
 
-        new Logger().Log(LoggerErrorLevel.ERROR, exception.Message, exception);
+        Logger.Log(LoggerErrorLevel.ERROR, exception.Message, exception);
     }
 
     private static AppBuilder BuildAvaloniaApp()

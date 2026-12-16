@@ -371,7 +371,7 @@ public class ImportCSVScreen : Window
             {
                 _gridView.ImportCsvValues(_csvReader.Results, isFirstRowHeader);
                 string filePath = _csvReader.GetFilePath();
-                new Logger().Log(LoggerErrorLevel.INFO, $"Imported {filePath}");
+                Logger.Log(LoggerErrorLevel.INFO, $"Imported {filePath}");
                 Close();
 
                 // Needs to be fixed in the future inside the GridView.cs (M-09)

@@ -31,7 +31,7 @@ internal sealed class MainWindow : Window
         var localeSettings = new LocaleSettings(settingsService.Load());
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         string locale = localeSettings.CurrentLocale == LocaleType.LT_LT ? "lt-LT" : "en-US";
-        new Logger().Log(LoggerErrorLevel.INFO, $"Started {version} {Environment.OSVersion} {locale}");
+        Logger.Log(LoggerErrorLevel.INFO, $"Started {version} {Environment.OSVersion} {locale}");
         var statusBar = new StatusBar(AppSettings.GetSystemDefaultLocaleString());
         var spreadsheetEngine = new SpreadsheetEngine(workbook, localeSettings);
         var workbookStore = new WorkbookStore(spreadsheetEngine);

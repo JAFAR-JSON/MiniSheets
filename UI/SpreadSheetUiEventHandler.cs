@@ -226,7 +226,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
             string detail = csvReader.ReadException != null
                 ? Logger.OsError(csvReader.ReadException)
                 : csvReader.ReadError;
-            new Logger().Log(
+            Logger.Log(
                 LoggerErrorLevel.ERROR,
                 $"Could not read \"{filePath}\" as UTF-8 text. {detail}",
                 csvReader.ReadException);
@@ -272,11 +272,11 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Opened");
-            new Logger().Log(LoggerErrorLevel.INFO, $"Opened {path}");
+            Logger.Log(LoggerErrorLevel.INFO, $"Opened {path}");
         }
         catch (WorkbookFileException exception)
         {
-            new Logger().Log(LoggerErrorLevel.WARN, $"Rejected {path}: {exception.Message}");
+            Logger.Log(LoggerErrorLevel.WARN, $"Rejected {path}: {exception.Message}");
             var message = exception.IsNewerVersion
                 ? MessageBoxEnum.NewerVersion
                 : MessageBoxEnum.InvalidWorkbook;
@@ -284,7 +284,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         }
         catch (Exception exception)
         {
-            new Logger().Log(LoggerErrorLevel.ERROR, $"Open failed: {path}: {Logger.OsError(exception)}", exception);
+            Logger.Log(LoggerErrorLevel.ERROR, $"Open failed: {path}: {Logger.OsError(exception)}", exception);
             await ShowMessage(MessageBoxEnum.ReadFailed, Path.GetFileName(path), exception.Message);
         }
     }
@@ -409,21 +409,13 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
 
             UpdateMainWindowTitle();
             _statusBar.SetStatusText("Saved");
-            new Logger().Log(LoggerErrorLevel.INFO, $"Saved {path}");
+            Logger.Log(LoggerErrorLevel.INFO, $"Saved {path}");
         }
         catch (Exception exception)
         {
-            new Logger().Log(LoggerErrorLevel.ERROR, $"Save failed: {path}: {Logger.OsError(exception)}", exception);
+            Logger.Log(LoggerErrorLevel.ERROR, $"Save failed: {path}: {Logger.OsError(exception)}", exception);
             await ShowMessage(MessageBoxEnum.SaveFailed, Path.GetFileName(path), exception.Message);
         }
-    }
-
-    private async Task ShowMessage(MessageBoxEnum message, string fileName, string osMessage = "")
-    {
-        if (TopLevel.GetTopLevel(_gridView) is not Window window)
-            return;
-
-        await new MessageBox(message, fileName, osMessage).ShowDialog<string?>(window);
     }
 
     private void ExitClicked(object? sender, EventArgs e)

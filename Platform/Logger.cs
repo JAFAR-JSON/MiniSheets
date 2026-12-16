@@ -7,15 +7,15 @@ namespace MiniSheets.Platform;
 /// I know we're choosing not to support any OS that is not Windows,
 /// but I want to be able to develop things on Linux.
 /// </summary>
-public class Logger
+public static class Logger
 {
-    private bool _isWindows =
+    private static bool _isWindows =
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
     /// <summary>
     /// This isn't necessary, but I'm developing on Linux, so I want this.
     /// </summary>
-    private string _logDirectoryPath
+    private static string _logDirectoryPath
     {
         get
         {
@@ -45,7 +45,7 @@ public class Logger
         }
     }
 
-    private string _logFilename
+    private static string _logFilename
     {
         get
         {
@@ -65,15 +65,15 @@ public class Logger
         }
     }
 
-    private string _logFullPath
+    private static string _logFullPath
     {
         get => _logDirectoryPath + _logFilename;
     }
 
-    public void Log(LoggerErrorLevel errorLevel, string message)
+    public static void Log(LoggerErrorLevel errorLevel, string message)
         => Log(errorLevel, message, null);
 
-    public void Log(LoggerErrorLevel errorLevel, string message, Exception? e)
+    public static void Log(LoggerErrorLevel errorLevel, string message, Exception? e)
     {
         try
         {
@@ -116,7 +116,7 @@ public class Logger
     public static string OsError(Exception exception)
         => $"{exception.HResult} {exception.Message}";
 
-    private long GetFileSize(string filename)
+    private static long GetFileSize(string filename)
     {
         FileInfo file = new FileInfo(filename);
 
