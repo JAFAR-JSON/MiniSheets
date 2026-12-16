@@ -445,7 +445,7 @@ public class Evaluator
             CellValue.Decimal => (left, right is CellValue.Empty ? new CellValue.Decimal(0) : right),
             CellValue.Bool => (left, right is CellValue.Empty ? new CellValue.Bool(false) : right),
             CellValue.Text => (left, right is CellValue.Empty ? new CellValue.Text("") : right),
-            CellValue.Date => (left, new CellValue.Error.Value()),
+            CellValue.Date => (left, right is CellValue.Empty ? new CellValue.Error.Value() : right),
             _ => (left, right)
         };
 
