@@ -12,7 +12,7 @@ public class MessageBox : Window
     private readonly StackPanel _buttonPanel;
     private readonly Border _icon;
 
-    public MessageBox(MessageBoxEnum message, string fileName, string osMessage = "")
+    public MessageBox(MessageBoxEnum message, string fileName, string? detail = null)
     {
         Width = 380;
         SizeToContent = SizeToContent.Height;
@@ -57,10 +57,10 @@ public class MessageBox : Window
 
         Content = panel;
 
-        SetMessage(message, fileName, osMessage);
+        SetMessage(message, fileName, detail ?? "");
     }
 
-    private void SetMessage(MessageBoxEnum message, string fileName, string osMessage)
+    private void SetMessage(MessageBoxEnum message, string fileName, string detail)
     {
         switch (message)
         {
@@ -74,29 +74,45 @@ public class MessageBox : Window
                 break;
 
             case MessageBoxEnum.SaveFailed:
-                SetError("Save failed", $"Could not save \"{fileName}\". {osMessage} The file on disk was not changed.");
+                Title = "Save failed";
+                _textBlock.Text = $"Could not save \"{fileName}\". {detail}\nThe file on disk was not changed.";
+                AddOkButton();
                 break;
 
-            case MessageBoxEnum.InvalidFile:
-                SetError("Cannot open file", $"\"{fileName}\" is not a valid MiniSheets workbook.");
+            case MessageBoxEnum.InvalidWorkbook:
+                Title = "Cannot open file";
+                _textBlock.Text = $"\"{fileName}\" is not a valid MiniSheets workbook.";
+                AddOkButton();
                 break;
 
             case MessageBoxEnum.NewerVersion:
-                SetError("Cannot open file", $"\"{fileName}\" was saved by a newer version of MiniSheets.");
+                Title = "Cannot open file";
+                _textBlock.Text = $"\"{fileName}\" was saved by a newer version of MiniSheets.";
+                AddOkButton();
                 break;
 
             case MessageBoxEnum.ReadFailed:
-                SetError("Cannot open file", $"Could not read \"{fileName}\". {osMessage}");
+                Title = "Cannot open file";
+                _textBlock.Text = $"Could not read \"{fileName}\". {detail}";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.ImportCut:
+                Title = "Import CSV";
+                _textBlock.Text = $"Only the first 10 000 rows and 702 columns of \"{fileName}\" were imported.";
+                AddOkButton();
+                break;
+
+            case MessageBoxEnum.ImportReadFailed:
+                Title = "Import CSV";
+                _textBlock.Text = $"Could not read \"{fileName}\" as UTF-8 text. {detail}";
+                AddOkButton();
                 break;
         }
     }
 
-    private void SetError(string title, string text)
+    private void AddOkButton()
     {
-        Title = title;
-        _textBlock.Text = text;
-        SetIcon("!", "#C42B1C");
-
         var button = AddButton("OK");
         button.IsDefault = true;
         button.IsCancel = true;

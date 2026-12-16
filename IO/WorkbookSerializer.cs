@@ -14,6 +14,39 @@ public class WorkbookSerializer
 {
     public const string Format  = "minisheets";
     public const int    Version = 1;
+
+    public static string InvalidWorkbookText(string fileName)
+        => $"“{fileName}” is not a valid MiniSheets workbook.";
+
+    public static string NewerVersionText(string fileName)
+        => $"“{fileName}” was saved by a newer version of MiniSheets.";
+
+    public const string InvalidJsonCheck = "invalid JSON";
+    public const string InvalidFormatCheck = "invalid format";
+    public const string VersionAbove1Check = "version above 1";
+    public const string InvalidIdCheck = "invalid id";
+    public const string InvalidDateTimeCheck = "invalid date-time";
+    public const string SheetCountCheck = "not 1 to 32 sheets";
+    public const string DuplicateIdCheck = "duplicate id";
+    public const string DuplicateNameCheck = "duplicate name";
+    public const string NameRulesCheck = "name breaks the rules of 3.1";
+    public const string UnknownActiveSheetCheck = "unknown activeSheetId";
+    public const string CellKeyCheck = "cell key outside A1:ZZ10000";
+    public const string RawCheck = "raw longer than 32 767 characters or containing a line break";
+    public const string UnknownStyleIndexCheck = "unknown style index";
+    public const string InvalidStyleValueCheck = "invalid style value";
+    public const string SizeCheck = "size outside the limits of 5.1";
+    public const string Style0Check = "style 0: not {}";
+
+    public static string SheetCheck(int sheetNumber, string check)
+        => $"sheet {sheetNumber}: {check}";
+
+    public static string CellCheck(int sheetNumber, string cell, string check)
+        => $"sheet {sheetNumber}, cell {cell}: {check}";
+
+    public static string StyleCheck(int styleId)
+        => $"style {styleId}: {InvalidStyleValueCheck}";
+
     private const string dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
     private const DateTimeStyles dateStyles = DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal;
     private static readonly string[] dateFormats = { dateFormat, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'" };
@@ -112,12 +145,12 @@ public class WorkbookSerializer
         }
         catch (JsonException exception)
         {
-            throw new WorkbookFileException("invalid JSON", exception);
+            throw new WorkbookFileException(InvalidJsonCheck, exception);
         }
 
         if (file == null)
         {
-            throw new WorkbookFileException("invalid JSON");
+            throw new WorkbookFileException(InvalidJsonCheck);
         }
         _validator.Validate(file);
 
