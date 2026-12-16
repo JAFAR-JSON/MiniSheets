@@ -76,45 +76,18 @@ public class ValueFormatter
     }
 
     private string DisplayGeneralNumberRule(CellStyle style, double d)
-    {
-        // Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.double(d: {d})");
-        int decimals = style.Decimals < 0
-            ? 0
-            : (style.Decimals > 10 ? 10 : style.Decimals);
-
-        double abs = Math.Abs(d);
-
-        bool scientific = abs >= 1e15 || (abs > 0 && abs < 1e-10);
-
-        string format = "0";
-        if (decimals > 0)
-            format += "." + new string('#', decimals);
-
-        if (scientific)
-            format += "E+0";
-
-        var numberFormat = new NumberFormatInfo();
-        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
-
-        return d.ToString(format, numberFormat);
-    }
+        => DisplayGeneralNumberRule(style, (decimal) d);
 
     private string DisplayGeneralNumberRule(CellStyle style, decimal d)
     {
-        // Console.WriteLine($"DEBUG: DisplayGeneralNumberRule.decimal(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
+        int degree = GetOrderOfMagnitude(d);
 
-        decimal largeLimit = 1_000_000_000_000_000m;
-        decimal smallLimit = 0.0000000001m;
-
-        bool scientific =
-               d >= largeLimit
-            || d <= -largeLimit
-            || (d > 0m && d < smallLimit)
-            || (d < 0m && d > -smallLimit);
+        const int lowerLimit =  15;
+        const int upperLimit = -10;
+        bool scientific = d != 0 && (degree >= lowerLimit || degree < upperLimit);
 
         string format = "0";
         if (decimals > 0)
@@ -123,9 +96,11 @@ public class ValueFormatter
         if (scientific)
             format += "E+0";
 
-        var numberFormat = new NumberFormatInfo();
-        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
+        var numberFormat = new NumberFormatInfo
+        {
+            NumberDecimalSeparator = _localeSettings.DecimalSeperator,
+            NumberGroupSeparator   = _localeSettings.ThousandsSeperator
+        };
 
         return d.ToString(format, numberFormat);
     }
@@ -133,32 +108,34 @@ public class ValueFormatter
 
     private string DisplayNumberRule(CellStyle style, double d)
     {
-        // Console.WriteLine($"DEBUG: DisplayNumberRule(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
 
         double rounded = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
 
-        var numberFormat = new NumberFormatInfo();
-        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
+        var numberFormat = new NumberFormatInfo
+        {
+            NumberDecimalSeparator = _localeSettings.DecimalSeperator,
+            NumberGroupSeparator   = _localeSettings.ThousandsSeperator
+        };
 
         return d.ToString($"N{decimals}", numberFormat);
     }
 
     private string DisplayCurrencyRule(CellStyle style, decimal d)
     {
-        // Console.WriteLine($"DEBUG: DisplayCurrencyRule(d: {d})");
         int decimals = style.Decimals < 0
             ? 0
             : (style.Decimals > 10 ? 10 : style.Decimals);
 
         decimal rounded = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
 
-        var numberFormat = new NumberFormatInfo();
-        numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
-        numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
+        var numberFormat = new NumberFormatInfo
+        {
+            NumberDecimalSeparator = _localeSettings.DecimalSeperator,
+            NumberGroupSeparator   = _localeSettings.ThousandsSeperator
+        };
 
         if (style.Currency is not CurrencyType currencyType)
             currencyType = _localeSettings.DefaultCurrency;
@@ -171,5 +148,31 @@ public class ValueFormatter
             LocaleType.LT_LT => formattedNumber + " " + currencyType.ToCurrencySign(),
             _ => throw new UnreachableException("Unknown locale type found.")
         };
+    }
+
+    private int GetOrderOfMagnitude(double d)
+        => GetOrderOfMagnitude((decimal) d);
+
+    private int GetOrderOfMagnitude(decimal d)
+    {
+        if (d == 0)
+            return 0; // We assume 0 is 0 for our purposes.
+
+        decimal newD = Math.Abs(d);
+        int degree = 0;
+
+        while (newD >= 10)
+        {
+            newD /= 10;
+            degree++;
+        }
+
+        while (newD < 1)
+        {
+            newD *= 10;
+            degree--;
+        }
+
+        return degree;
     }
 }
