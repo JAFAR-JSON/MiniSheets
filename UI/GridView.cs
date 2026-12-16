@@ -45,6 +45,7 @@ public class GridView : Border
     public event EventHandler<(string cellName, string text)>? SelectedCellChanged;
     public event EventHandler<string>? StatusTextChanged;
     public event EventHandler? CellContentChanged;
+    public event EventHandler<(MessageBoxEnum message, string fileName, string? detail)>? ShowMessageBox;
 
     private List<CellKey> _dirtyCells = new();
 
@@ -686,7 +687,7 @@ public class GridView : Border
         SelectCellAt(row - 1, column);
     }
 
-    public void ImportCsvValues(List<List<string>> csvValues, bool isFirstRowHeader)
+    public void ImportCsvValues(List<List<string>> csvValues, bool isFirstRowHeader, string filePath)
     {
         if (csvValues.Count == 0)
             return;
@@ -696,8 +697,7 @@ public class GridView : Border
 
         if (exceedsGridLimits)
         {
-            StatusTextChanged?.Invoke(this,
-                $"CSV exceeds maximum size of {MaxRows} rows or {MaxColumns} columns. Further rows and columns have been dropped.");
+            ShowMessageBox?.Invoke(this, (MessageBoxEnum.ImportCut, filePath, null));
         }
 
         var limitedValues = csvValues
