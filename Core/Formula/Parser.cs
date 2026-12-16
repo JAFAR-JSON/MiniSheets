@@ -41,7 +41,7 @@ public class Parser
         {
             return format is CellFormat.Text
                 ? new AstNode.Literal(new CellValue.Text(raw))
-                : _formulaParser.ParseFormula(ToUpperOutsideQuotes(raw));
+                : _formulaParser.ParseFormula(raw);
         }
 
         CellValue cellValue = format switch
@@ -65,20 +65,4 @@ public class Parser
 
     private CellValue ReturnError()
         => new CellValue.Error.Value();
-
-    public string ToUpperOutsideQuotes(string text)
-    {
-        char[] characters = text.ToCharArray();
-        bool insideQuotes = false;
-
-        for (int i = 0; i < characters.Length; i++)
-        {
-            if (characters[i] == '"')
-                insideQuotes = !insideQuotes;
-            else if (!insideQuotes)
-                characters[i] = char.ToUpperInvariant(characters[i]);
-        }
-
-        return new string(characters);
-    }
 }
