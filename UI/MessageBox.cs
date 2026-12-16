@@ -10,8 +10,9 @@ public class MessageBox : Window
 {
     private readonly TextBlock _textBlock;
     private readonly StackPanel _buttonPanel;
+    private readonly Border _icon;
 
-    public MessageBox(MessageBoxEnum message, string fileName)
+    public MessageBox(MessageBoxEnum message, string fileName, string osMessage = "")
     {
         Width = 380;
         SizeToContent = SizeToContent.Height;
@@ -34,30 +35,85 @@ public class MessageBox : Window
             Spacing = 8
         };
 
+        _icon = new Border
+        {
+            Width = 28,
+            Height = 28,
+            CornerRadius = new CornerRadius(14),
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 0, 12, 0)
+        };
+
+        var textPanel = new DockPanel();
+        textPanel.Children.Add(_icon);
+        textPanel.Children.Add(_textBlock);
+
         var panel = new StackPanel
         {
             Margin = new Thickness(15, 15, 15, 10)
         };
-        panel.Children.Add(_textBlock);
+        panel.Children.Add(textPanel);
         panel.Children.Add(_buttonPanel);
 
         Content = panel;
 
-        SetMessage(message, fileName);
+        SetMessage(message, fileName, osMessage);
     }
 
-    private void SetMessage(MessageBoxEnum message, string fileName)
+    private void SetMessage(MessageBoxEnum message, string fileName, string osMessage)
     {
         switch (message)
         {
             case MessageBoxEnum.UnsavedChanges:
                 Title = "MiniSheets";
                 _textBlock.Text = $"Save changes to \"{fileName}\" before closing?";
+                SetIcon("?", "#0070C0");
                 AddButton("Save").IsDefault = true;
                 AddButton("Don't save");
                 AddButton("Cancel").IsCancel = true;
                 break;
+
+            case MessageBoxEnum.SaveFailed:
+                SetError("Save failed", $"Could not save \"{fileName}\". {osMessage} The file on disk was not changed.");
+                break;
+
+            case MessageBoxEnum.InvalidFile:
+                SetError("Cannot open file", $"\"{fileName}\" is not a valid MiniSheets workbook.");
+                break;
+
+            case MessageBoxEnum.NewerVersion:
+                SetError("Cannot open file", $"\"{fileName}\" was saved by a newer version of MiniSheets.");
+                break;
+
+            case MessageBoxEnum.ReadFailed:
+                SetError("Cannot open file", $"Could not read \"{fileName}\". {osMessage}");
+                break;
         }
+    }
+
+    private void SetError(string title, string text)
+    {
+        Title = title;
+        _textBlock.Text = text;
+        SetIcon("!", "#C42B1C");
+
+        var button = AddButton("OK");
+        button.IsDefault = true;
+        button.IsCancel = true;
+    }
+
+    private void SetIcon(string symbol, string colour)
+    {
+        _icon.Background = new SolidColorBrush(Color.Parse(colour));
+        _icon.Child = new TextBlock
+        {
+            Text = symbol,
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
     }
 
     // Returns the button text as result
