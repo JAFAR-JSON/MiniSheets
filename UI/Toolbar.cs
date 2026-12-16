@@ -228,12 +228,17 @@ public sealed class ToolBar : Border
     {
         if (_formatComboBox != null)
             _formatComboBox.SelectedItem = format;
+        Console.WriteLine($"DEBUG: ShowFormat({format})");
     }
 
     public void ShowCurrency(CurrencyType? currency)
     {
         if (_currencyComboBox != null)
+        {
+            _isUpdatingCurrency = true;
             _currencyComboBox.SelectedItem = currency?.ToCurrencyCode() ?? "Default";
+            _isUpdatingCurrency = false;
+        }
     }
 
     private ComboBox CreateFormatComboBox()

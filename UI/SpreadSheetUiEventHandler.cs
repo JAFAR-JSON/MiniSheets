@@ -175,7 +175,7 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         {
             var style = _workbookStore.GetCellStyle(cellKey);
             _toolBar.ShowFormat(style.Format);
-            _toolBar.ShowCurrency(style.Format == CellFormat.Currency ? style.Currency : null);
+            //_toolBar.ShowCurrency(style.Format == CellFormat.Currency ? style.Currency : null);
         }
     }
 
@@ -348,9 +348,19 @@ public class SpreadSheetUiEventHandler : ISpreadsheetEventSubscriber
         // Selecting a cell also calls this
         if (style.Format == format) return;
 
-        _workbookStore.SetCellStyle(cellKey, style with { Format = format, Decimals = 2, Currency = null });
+        _workbookStore.SetCellStyle(cellKey, style with
+        {
+            Format = format,
+            Decimals = 2,
+            Currency = format == CellFormat.Currency
+            ? style.Currency ?? _localeSettings.DefaultCurrency
+            : null
+        });
+
         _toolBar.ShowFormat(format);
-        _toolBar.ShowCurrency(null);
+        _toolBar.ShowCurrency(format == CellFormat.Currency
+            ? style.Currency ?? _localeSettings.DefaultCurrency
+            : null);
         MarkDirty(sender, EventArgs.Empty);
     }
 

@@ -69,7 +69,7 @@ public class ValueFormatter
         return style.Format switch
         {
             CellFormat.General  => DisplayGeneralNumberRule(style, d),
-            //CellFormat.Number   => DisplayNumberRule(style, (double) d),
+            CellFormat.Number   => DisplayNumberRule(style, (double) d),
             CellFormat.Currency => DisplayCurrencyRule(style, d),
             CellFormat.Date     => DisplayGeneralNumberRule(style, d),
             _ => throw new UnreachableException($"Cell that stores decimals cannot be of format '{style.Format}'.")
@@ -145,7 +145,7 @@ public class ValueFormatter
         numberFormat.NumberDecimalSeparator = _localeSettings.DecimalSeperator;
         numberFormat.NumberGroupSeparator = _localeSettings.ThousandsSeperator;
 
-        return d.ToString($"N{decimals}", numberFormat);
+        return rounded.ToString($"N{decimals}", numberFormat);
     }
 
     private string DisplayCurrencyRule(CellStyle style, decimal d)
@@ -164,7 +164,7 @@ public class ValueFormatter
         if (style.Currency is not CurrencyType currencyType)
             currencyType = _localeSettings.DefaultCurrency;
 
-        string formattedNumber = d.ToString($"N{decimals}", numberFormat);
+        string formattedNumber = rounded.ToString($"N{decimals}", numberFormat);
 
         return _localeSettings.CurrentLocale switch
         {

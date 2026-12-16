@@ -88,7 +88,7 @@ public class ValueParser
             // Console.WriteLine($"DEBUG: AttemptParseCurrency(currencyType: {currencyType})");
             raw = withoutCurrency;
         }
-        else if (style.Currency is null)
+        else if (style.Format == CellFormat.Currency && style.Currency is null)
         {
             style = style with { Currency = _localeSettings.DefaultCurrency };
         }
